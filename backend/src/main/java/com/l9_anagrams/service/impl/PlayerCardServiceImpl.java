@@ -24,7 +24,9 @@ import com.l9_anagrams.repo.CardDefinitionRepo;
 import com.l9_anagrams.repo.DeckRepo;
 import com.l9_anagrams.repo.PlayerCardRepo;
 import com.l9_anagrams.repo.PlayerRepo;
+import com.l9_anagrams.repo.TradeRepo;
 import com.l9_anagrams.service.PlayerCardService;
+import com.l9_anagrams.service.TradableCopiesCalculator;
 
 @Service
 public class PlayerCardServiceImpl implements PlayerCardService {
@@ -33,16 +35,22 @@ public class PlayerCardServiceImpl implements PlayerCardService {
 	private final PlayerRepo playerRepo;
 	private final CardDefinitionRepo cardDefinitionRepo;
 	private final DeckRepo deckRepo;
+	private final TradeRepo tradeRepo;
+	private final TradableCopiesCalculator tradableCopiesCalculator;
 
 	public PlayerCardServiceImpl(
 			PlayerCardRepo playerCardRepo,
 			PlayerRepo playerRepo,
 			CardDefinitionRepo cardDefinitionRepo,
-			DeckRepo deckRepo) {
+			DeckRepo deckRepo,
+			TradeRepo tradeRepo,
+			TradableCopiesCalculator tradableCopiesCalculator) {
 		this.playerCardRepo = playerCardRepo;
 		this.playerRepo = playerRepo;
 		this.cardDefinitionRepo = cardDefinitionRepo;
 		this.deckRepo = deckRepo;
+		this.tradeRepo = tradeRepo;
+		this.tradableCopiesCalculator = tradableCopiesCalculator;
 	}
 
 	@Override
@@ -85,6 +93,10 @@ public class PlayerCardServiceImpl implements PlayerCardService {
 			}
 		}
 
+		// Copie scambiabili (fuori dai mazzi, Sole iniziale escluso) e carte offerte in scambi aperti
+		TradableCopiesCalculator.Inventory inventory = tradableCopiesCalculator.inventoryOf(player);
+		Set<Long> offeredInOpenTrades = new HashSet<>(tradeRepo.findCardIdsOfferedInPendingTrades(player.getId()));
+
 		List<CollectionCardDto> cards = cardsByDefinition.entrySet().stream()
 				.map(entry -> {
 					List<PlayerCard> copies = entry.getValue();
@@ -95,9 +107,9 @@ public class PlayerCardServiceImpl implements PlayerCardService {
 					return new CollectionCardDto(
 							entry.getKey(),
 							quantity,
-							quantity,
+							inventory.tradableCopies(entry.getKey()),
 							inDeck,
-							false,
+							offeredInOpenTrades.contains(entry.getKey()),
 							false,
 							false,
 							null);
