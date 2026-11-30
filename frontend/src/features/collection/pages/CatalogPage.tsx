@@ -210,15 +210,7 @@ const CATALOG_CARDS: CatalogCard[] = [
   },
 ]
 
-const PLANETS: PlanetCode[] = [
-  'SOLE',
-  'LUNA',
-  'MARTE',
-  'GIOVE',
-  'SATURNO',
-  'MERCURIO',
-  'VENERE',
-]
+const PLANETS: PlanetCode[] = ['SOLE', 'LUNA', 'MARTE', 'GIOVE', 'SATURNO', 'MERCURIO', 'VENERE']
 const TIERS: Tier[] = ['COMMON', 'RARE', 'EPIC', 'LEGENDARY', 'ASCENDANT']
 const ELEMENTS: Element[] = ['FIRE', 'WATER', 'EARTH', 'AIR']
 
@@ -357,18 +349,25 @@ export function CatalogPage() {
                       </div>
                     </th>
                     <td>
-                      <span className={`catalog-element catalog-element--${card.element.toLowerCase()}`}>
+                      <span
+                        className={`catalog-element catalog-element--${card.element.toLowerCase()}`}
+                      >
                         {ELEMENT_LABELS[card.element]}
                       </span>
                     </td>
                     <td>
-                      <span className={`catalog-rarity catalog-rarity--${card.rarity.toLowerCase()}`}>
+                      <span
+                        className={`catalog-rarity catalog-rarity--${card.rarity.toLowerCase()}`}
+                      >
                         {TIER_LABELS[card.rarity]}
                       </span>
                     </td>
                     <td>{card.type}</td>
                     <td>
-                      <div className="catalog-stats" aria-label={`Attacco ${card.attack}, difesa ${card.defense}`}>
+                      <div
+                        className="catalog-stats"
+                        aria-label={`Attacco ${card.attack}, difesa ${card.defense}`}
+                      >
                         <span className="catalog-stats__attack">{card.attack}</span>
                         <span className="catalog-stats__defense">{card.defense}</span>
                       </div>
@@ -388,7 +387,6 @@ export function CatalogPage() {
             </table>
           </div>
         </TilePanel>
-
       </div>
     </main>
   )

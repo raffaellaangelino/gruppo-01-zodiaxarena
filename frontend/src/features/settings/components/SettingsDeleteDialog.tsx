@@ -9,11 +9,7 @@ interface SettingsDeleteDialogProps {
 }
 
 /** Conferma visiva dell'eliminazione account, senza eseguire operazioni offline. */
-export function SettingsDeleteDialog({
-  nickname,
-  onCancel,
-  onConfirm,
-}: SettingsDeleteDialogProps) {
+export function SettingsDeleteDialog({ nickname, onCancel, onConfirm }: SettingsDeleteDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const [confirmation, setConfirmation] = useState('')
   const canConfirm = confirmation === nickname

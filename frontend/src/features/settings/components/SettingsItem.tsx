@@ -54,7 +54,7 @@ export function SettingsSwitch({ label, checked, onChange }: SettingsSwitchProps
       role="switch"
       aria-checked={checked}
       aria-label={label}
-      className={`settings-switch${checked ? ' settings-switch--on' : ''}`}
+      className={`settings-switch${checked ? 'settings-switch--on' : ''}`}
       onClick={onChange}
     >
       <span />

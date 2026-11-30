@@ -4,7 +4,7 @@ import { Coin } from '@/components/ui/Coin'
 import { Icon } from '@/components/ui/Icon'
 import { SecondaryButton } from '@/components/ui/SecondaryButton'
 import { PACKS, type PackRarity } from '@/features/shop/packs'
- 
+
 const FAQ_TOPICS = [
   'Account e accesso',
   'Pacchetti e probabilità',

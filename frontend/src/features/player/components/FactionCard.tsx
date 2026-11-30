@@ -31,10 +31,7 @@ export function FactionCard({ faction, selected, current, onSelect }: FactionCar
   const god = GOD_LABELS[faction.god]
 
   return (
-    <TilePanel
-      as="article"
-      className={`faction-card ${selected ? 'faction-card--selected' : ''}`}
-    >
+    <TilePanel as="article" className={`faction-card ${selected ? 'faction-card--selected' : ''}`}>
       <button
         type="button"
         className="faction-card__button"
@@ -46,7 +43,11 @@ export function FactionCard({ faction, selected, current, onSelect }: FactionCar
           <img src={faction.image} alt="" />
           <span className="faction-card__art-shade" />
           <span className="faction-card__tag">
-            {current ? 'La tua Fazione' : selected ? 'Selezionata' : ELEMENT_LABELS[faction.element]}
+            {current
+              ? 'La tua Fazione'
+              : selected
+                ? 'Selezionata'
+                : ELEMENT_LABELS[faction.element]}
           </span>
         </span>
 
@@ -69,7 +70,11 @@ export function FactionCard({ faction, selected, current, onSelect }: FactionCar
           <span className="faction-card__bonus-label">Bonus</span>
           <span className="faction-card__effect">{god.effect}</span>
           <span className="faction-card__state">
-            {current ? 'Fazione attiva' : selected ? 'Anteprima selezionata' : 'Seleziona per i dettagli'}
+            {current
+              ? 'Fazione attiva'
+              : selected
+                ? 'Anteprima selezionata'
+                : 'Seleziona per i dettagli'}
           </span>
         </span>
       </button>
