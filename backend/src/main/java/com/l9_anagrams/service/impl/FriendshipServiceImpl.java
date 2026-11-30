@@ -8,6 +8,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.l9_anagrams.dto.FriendListDto;
 import com.l9_anagrams.dto.FriendRequestCreatedDto;
+import com.l9_anagrams.dto.FriendRequestEventDto;
 import com.l9_anagrams.dto.FriendRequestItemDto;
 import com.l9_anagrams.dto.FriendRequestListDto;
 import com.l9_anagrams.dto.FriendResponseDto;
@@ -20,16 +21,22 @@ import com.l9_anagrams.exception.ResourceNotFoundException;
 import com.l9_anagrams.repo.FriendshipRepo;
 import com.l9_anagrams.repo.PlayerRepo;
 import com.l9_anagrams.service.FriendshipService;
+import com.l9_anagrams.service.NotificationSseRegistry;
 
 @Service
 public class FriendshipServiceImpl implements FriendshipService {
 
     private final FriendshipRepo friendshipRepo;
     private final PlayerRepo playerRepo;
+    private final NotificationSseRegistry sseRegistry;
 
-    public FriendshipServiceImpl(FriendshipRepo friendshipRepo, PlayerRepo playerRepo) {
+    public FriendshipServiceImpl(
+            FriendshipRepo friendshipRepo,
+            PlayerRepo playerRepo,
+            NotificationSseRegistry sseRegistry) {
         this.friendshipRepo = friendshipRepo;
         this.playerRepo = playerRepo;
+        this.sseRegistry = sseRegistry;
     }
 
     @Override
@@ -68,6 +75,10 @@ public class FriendshipServiceImpl implements FriendshipService {
         friendship.setAcceptedAt(null);
 
         Friendship saved = friendshipRepo.save(friendship);
+
+        sseRegistry.send(addressee.getId(), "friend-request-received",
+                new FriendRequestEventDto(saved.getId(), FriendshipStatus.PENDING.name()));
+
         return new FriendRequestCreatedDto(saved.getId());
     }
 
@@ -125,6 +136,9 @@ public class FriendshipServiceImpl implements FriendshipService {
         friendship.setStatus(FriendshipStatus.ACCEPTED);
         friendship.setAcceptedAt(LocalDateTime.now());
         friendshipRepo.save(friendship);
+
+        sseRegistry.send(friendship.getRequester().getId(), "friend-request-accepted",
+                new FriendRequestEventDto(friendship.getId(), FriendshipStatus.ACCEPTED.name()));
     }
 
     @Override
@@ -139,7 +153,12 @@ public class FriendshipServiceImpl implements FriendshipService {
         }
 
         requirePending(friendship);
+        Long requesterId = friendship.getRequester().getId();
+        Long deletedFriendshipId = friendship.getId();
         friendshipRepo.delete(friendship);
+
+        sseRegistry.send(requesterId, "friend-request-declined",
+                new FriendRequestEventDto(deletedFriendshipId, "DECLINED"));
     }
 
     @Override
@@ -150,7 +169,14 @@ public class FriendshipServiceImpl implements FriendshipService {
                 .orElseThrow(() -> new ResourceNotFoundException("Friend request not found"));
 
         requirePending(friendship);
+        Long addresseeId = friendship.getRequester().getId().equals(friendship.getPlayerLow().getId())
+                ? friendship.getPlayerHigh().getId()
+                : friendship.getPlayerLow().getId();
+        Long deletedFriendshipId = friendship.getId();
         friendshipRepo.delete(friendship);
+
+        sseRegistry.send(addresseeId, "friend-request-withdrawn",
+                new FriendRequestEventDto(deletedFriendshipId, "WITHDRAWN"));
     }
 
     @Override
