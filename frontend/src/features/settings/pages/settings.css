@@ -126,6 +126,13 @@
   font: var(--za-type-caption);
 }
 
+/* Azione che il backend non ha ancora: si legge, non si preme. */
+.settings-item__soon {
+  color: var(--za-text-muted);
+  font: var(--za-type-caption);
+  white-space: nowrap;
+}
+
 .settings-item__action {
   padding: 0.25rem 0.1rem;
   border: 0;

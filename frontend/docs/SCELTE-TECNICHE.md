@@ -41,17 +41,17 @@ React ha una documentazione ampia, moltissimi tutorial e librerie già pronte (r
 Le entità di ZodiaxArena hanno strutture precise. Con TypeScript le definiamo con dei tipi, ad esempio:
 
 ```ts
-type Pianeta = "Sole" | "Marte" | "Luna" | "Giove" | "Saturno" | "Mercurio" | "Venere";
-type Elemento = "Fuoco" | "Acqua" | "Terra" | "Aria";
-type Tier = "Comune" | "Rara" | "Epica" | "Leggendaria";
+type Pianeta = 'Sole' | 'Marte' | 'Luna' | 'Giove' | 'Saturno' | 'Mercurio' | 'Venere'
+type Elemento = 'Fuoco' | 'Acqua' | 'Terra' | 'Aria'
+type Tier = 'Comune' | 'Rara' | 'Epica' | 'Leggendaria'
 
 interface Carta {
-  pianeta: Pianeta;
-  segno: string;
-  elemento: Elemento;
-  tier: Tier;
-  atk: number;
-  def: number;
+  pianeta: Pianeta
+  segno: string
+  elemento: Elemento
+  tier: Tier
+  atk: number
+  def: number
 }
 ```
 
@@ -76,12 +76,12 @@ In sintesi, abbiamo scelto React + TypeScript perché:
 
 ## 6. Alternative considerate
 
-| Alternativa | Perché non l'abbiamo scelta |
-| --- | --- |
+| Alternativa                 | Perché non l'abbiamo scelta                                                                                                    |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | HTML, CSS e JavaScript puri | Con tante schermate e la stessa carta in più punti il codice si duplicherebbe e diventerebbe difficile da mantenere in gruppo. |
-| JavaScript senza TypeScript | Più veloce all'inizio, ma gli errori sui dati (campi mancanti, valori sbagliati) emergono solo a progetto avviato. |
-| Angular | Più completo ma più pesante e con curva di apprendimento più ripida, poco adatto ai tempi del progetto. |
-| Vue | Valida alternativa, ma per noi React ha più materiale e più richiesta nel mercato del lavoro. |
+| JavaScript senza TypeScript | Più veloce all'inizio, ma gli errori sui dati (campi mancanti, valori sbagliati) emergono solo a progetto avviato.             |
+| Angular                     | Più completo ma più pesante e con curva di apprendimento più ripida, poco adatto ai tempi del progetto.                        |
+| Vue                         | Valida alternativa, ma per noi React ha più materiale e più richiesta nel mercato del lavoro.                                  |
 
 ## 7. Limiti e compromessi
 
@@ -89,7 +89,7 @@ Per essere onesti, la scelta ha dei limiti:
 
 - **Curva di apprendimento:** chi non conosce React e TypeScript deve dedicare tempo iniziale per imparare. Lo compensiamo con la documentazione e con l'aiuto reciproco nel team.
 - **TypeScript richiede più scrittura iniziale** (definire i tipi), ma ripaga in meno bug.
-- **SEO:** un'applicazione React "classica" (a pagina singola) è meno semplice da ottimizzare per i motori di ricerca. Il brief richiede SEO sulle pagine pubbliche (home, regolamento, FAQ, pagine statiche): per queste valuteremo soluzioni come il pre-rendering o un framework basato su React. *(Da confermare in base alla scelta finale del team.)*
+- **SEO:** un'applicazione React "classica" (a pagina singola) è meno semplice da ottimizzare per i motori di ricerca. Il brief richiede SEO sulle pagine pubbliche (home, regolamento, FAQ, pagine statiche): per queste valuteremo soluzioni come il pre-rendering o un framework basato su React. _(Da confermare in base alla scelta finale del team.)_
 - **I controlli di TypeScript valgono solo nel FrontEnd:** la validazione dei vincoli del mazzo deve comunque essere ripetuta lato server, come richiesto dal brief.
 
 ## 8. Conclusione

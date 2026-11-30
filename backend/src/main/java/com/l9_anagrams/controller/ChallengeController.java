@@ -20,7 +20,7 @@ import com.l9_anagrams.dto.ChallengeCreatedDto;
 import com.l9_anagrams.dto.ChallengeListResponseDto;
 import com.l9_anagrams.dto.MatchCreatedDto;
 import com.l9_anagrams.service.ChallengeService;
-import com.l9_anagrams.service.ChallengeSseRegistry;
+import com.l9_anagrams.service.NotificationSseRegistry;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -39,9 +39,9 @@ import jakarta.validation.Valid;
 @SecurityRequirement(name = "bearerAuth")
 public class ChallengeController {
 	private final ChallengeService challengeService;
-	private final ChallengeSseRegistry sseRegistry;
+	private final NotificationSseRegistry sseRegistry;
 
-	public ChallengeController(ChallengeService challengeService, ChallengeSseRegistry sseRegistry) {
+	public ChallengeController(ChallengeService challengeService, NotificationSseRegistry sseRegistry) {
 		this.challengeService = challengeService;
 		this.sseRegistry = sseRegistry;
 	}

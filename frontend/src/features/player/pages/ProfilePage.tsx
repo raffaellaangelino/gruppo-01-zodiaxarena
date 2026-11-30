@@ -7,10 +7,15 @@ import { Medallion } from '@/components/ui/Medallion'
 import { CollectionProgress } from '@/features/collection/components/CollectionProgress'
 import { useCollectionEntries } from '@/features/collection/queries'
 import { usePlayerSummary } from '@/features/player/queries'
+import { shouldUseMocks } from '@/config/env'
 import { profileStatsMock } from '@/mocks/profile'
 import { GOD_LABELS, SIGN_LABELS } from '@/domain/labels'
 import { PROFILE_FRIENDS } from '@/features/player/profileFriends'
 
+/**
+ * Profilo del giocatore. Vittorie, sconfitte, scambi e amici non hanno ancora un endpoint: si
+ * vedono solo con i dati di esempio (con l'etichetta), mai come numeri veri.
+ */
 export function ProfilePage() {
   const player = usePlayerSummary()
   const { entries, collection } = useCollectionEntries()
@@ -32,7 +37,7 @@ export function ProfilePage() {
       </header>
 
       <div className="mt-6 grid gap-5 xl:grid-cols-[22rem_minmax(0,1fr)]">
-        <section className="glass rounded-[14px] p-5" aria-labelledby="profile-user">
+        <section className="rounded-[14px] p-5 glass" aria-labelledby="profile-user">
           <div className="flex items-center gap-4">
             <Medallion size={72} variant="avatar">
               {player.faction ? (
@@ -44,12 +49,10 @@ export function ProfilePage() {
               )}
             </Medallion>
             <div>
-              <p id="profile-user" className="text-text type-h2-m xl:type-h2">
+              <p id="profile-user" className="type-h2-m text-text xl:type-h2">
                 {player.nickname}
               </p>
-              <p className="mt-1 text-text-muted type-meta">
-                Sole in {SIGN_LABELS[player.sign]}
-              </p>
+              <p className="mt-1 text-text-muted type-meta">Sole in {SIGN_LABELS[player.sign]}</p>
               {player.faction && (
                 <p className="mt-1 text-gold type-meta-strong">
                   Fazione {GOD_LABELS[player.faction.god].name}
@@ -59,27 +62,29 @@ export function ProfilePage() {
           </div>
         </section>
 
-        <section className="glass rounded-[14px] p-5" aria-labelledby="profile-progress">
+        <section className="rounded-[14px] p-5 glass" aria-labelledby="profile-progress">
           <h2 id="profile-progress" className="type-eyebrow tracking-[0.12em] text-gold uppercase">
             Avanzamento
           </h2>
           <div className="mt-4">
             <CollectionProgress progress={collection.progress} />
           </div>
-          <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <ProfileStat label="Vittorie" value={stats.wins} tone="success" />
-            <ProfileStat label="Sconfitte" value={stats.losses} tone="danger" />
-            <ProfileStat label="Scambi" value={stats.tradesCompleted} />
-            <ProfileStat label="Amici" value={stats.friends} />
-          </div>
+          {shouldUseMocks() && (
+            <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <ProfileStat label="Vittorie" value={stats.wins} tone="success" />
+              <ProfileStat label="Sconfitte" value={stats.losses} tone="danger" />
+              <ProfileStat label="Scambi" value={stats.tradesCompleted} />
+              <ProfileStat label="Amici" value={stats.friends} />
+            </div>
+          )}
         </section>
       </div>
 
-      <section className="glass mt-5 rounded-[14px] p-5" aria-labelledby="profile-showcase">
+      <section className="mt-5 rounded-[14px] p-5 glass" aria-labelledby="profile-showcase">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <p className="type-eyebrow tracking-[0.12em] text-gold uppercase">Vetrina</p>
-            <h2 id="profile-showcase" className="mt-2 text-text type-h2-m xl:type-h2">
+            <h2 id="profile-showcase" className="mt-2 type-h2-m text-text xl:type-h2">
               Le tue carte preferite
             </h2>
           </div>
@@ -110,38 +115,40 @@ export function ProfilePage() {
         )}
       </section>
 
-      <section className="glass mt-5 rounded-[14px] p-5" aria-labelledby="profile-friends">
-        <div>
-          <p className="type-eyebrow tracking-[0.12em] text-gold uppercase">Amici in evidenza</p>
-          <h2 id="profile-friends" className="mt-2 text-text type-h2-m xl:type-h2">
-            Tre compagni del tuo cielo
-          </h2>
-        </div>
-        <ul className="mt-5 grid gap-3 sm:grid-cols-3">
-          {PROFILE_FRIENDS.map((friend) => (
-            <li key={friend.id}>
-              <Link
-                to={`/profilo/giocatore/${friend.id}`}
-                aria-label={`Visualizza il profilo di ${friend.nickname}`}
-                className="flex min-h-24 items-center gap-3 rounded-[14px] border border-line-soft bg-bg-deep/35 p-4 text-text no-underline hover:border-gold/55"
-              >
-                <Medallion size={56} variant="avatar">
-                  <ElementEmblem element={friend.element} size={42} />
-                </Medallion>
-                <span className="min-w-0">
-                  <span className="block truncate type-body-strong">{friend.nickname}</span>
-                  <span className="mt-1 block text-gold type-meta">
-                    {GOD_LABELS[friend.faction].name}
+      {shouldUseMocks() && (
+        <section className="mt-5 rounded-[14px] p-5 glass" aria-labelledby="profile-friends">
+          <div>
+            <p className="type-eyebrow tracking-[0.12em] text-gold uppercase">Amici in evidenza</p>
+            <h2 id="profile-friends" className="mt-2 type-h2-m text-text xl:type-h2">
+              Tre compagni del tuo cielo
+            </h2>
+          </div>
+          <ul className="mt-5 grid gap-3 sm:grid-cols-3">
+            {PROFILE_FRIENDS.map((friend) => (
+              <li key={friend.id}>
+                <Link
+                  to={`/profilo/giocatore/${friend.id}`}
+                  aria-label={`Visualizza il profilo di ${friend.nickname}`}
+                  className="flex min-h-24 items-center gap-3 rounded-[14px] border border-line-soft bg-bg-deep/35 p-4 text-text no-underline hover:border-gold/55"
+                >
+                  <Medallion size={56} variant="avatar">
+                    <ElementEmblem element={friend.element} size={42} />
+                  </Medallion>
+                  <span className="min-w-0">
+                    <span className="block truncate type-body-strong">{friend.nickname}</span>
+                    <span className="mt-1 block text-gold type-meta">
+                      {GOD_LABELS[friend.faction].name}
+                    </span>
+                    <span className="mt-1 block text-text-muted type-meta">
+                      Sole in {SIGN_LABELS[friend.sign]}
+                    </span>
                   </span>
-                  <span className="mt-1 block text-text-muted type-meta">
-                    Sole in {SIGN_LABELS[friend.sign]}
-                  </span>
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </section>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </main>
   )
 }

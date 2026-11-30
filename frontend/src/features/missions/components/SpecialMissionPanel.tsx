@@ -1,4 +1,3 @@
-import marte from '@/assets/cards/marte.webp'
 import { PATHS } from '@/app/paths'
 import { TilePanel } from '@/components/panels/TilePanel'
 import { Coin } from '@/components/ui/Coin'
@@ -6,53 +5,49 @@ import { Icon } from '@/components/ui/Icon'
 import { LineTitle } from '@/components/ui/LineTitle'
 import { GoldLink } from '@/components/ui/GoldButton'
 
-/** Missione a tempo e riepilogo delle ricompense speciali. */
+/**
+ * Sfida speciale della settimana e nota sui crediti (tavola Missioni). Premi dell'economia del
+ * 12/11: 30 crediti, una volta al mese l'Ascendente del segno della stagione. Solo con i dati di
+ * esempio: la sfida speciale non esiste ancora nel backend.
+ */
 export function SpecialMissionPanel() {
   return (
     <div className="missions-aside">
       <TilePanel className="special-mission">
         <div className="special-mission__content">
           <LineTitle as="h2" textClassName="special-mission__title">
-            Missione speciale
+            Sfida speciale
           </LineTitle>
-          <div className="special-mission__timer">
-            <Icon name="scadenza" size={14} />
-            Disponibile ancora per 23 ore
-          </div>
-          <div className="special-mission__challenge">
-            <img src={marte} alt="" className="special-mission__art" />
-            <div>
-              <p className="special-mission__eyebrow">La prova dell&apos;Arena</p>
-              <h3>Dimostra il tuo valore</h3>
-              <p className="special-mission__description">
-                Completa una sfida contro un altro Custode.
-              </p>
-            </div>
-          </div>
+          <p className="special-mission__description">
+            Una volta a settimana, contro un avversario scelto dal torneo.
+          </p>
           <div className="special-mission__reward">
-            <span className="special-mission__reward-label">Ricompensa</span>
             <span className="special-mission__reward-item">
               <Coin size={19} />
-              100 crediti
+              +30 crediti
             </span>
             <span className="special-mission__reward-item">
-              <Icon name="carta" size={18} />
-              Carta speciale
+              <Icon name="ascendente" size={18} />
+              Ascendente del segno della stagione · una volta al mese
             </span>
           </div>
+          <div className="special-mission__timer">
+            <Icon name="scadenza" size={14} />
+            Disponibile fino a domenica
+          </div>
           <GoldLink to={PATHS.challenges} size="m" className="special-mission__action">
-            Accetta la missione
+            Gioca la sfida speciale
           </GoldLink>
         </div>
       </TilePanel>
 
       <TilePanel className="mission-note">
         <div className="mission-note__content">
-          <Icon name="ricompensa" size={24} />
-          <div>
-            <h2>Ogni impresa ha il suo premio</h2>
-            <p>Completa gli obiettivi per ottenere crediti e nuove ricompense.</p>
-          </div>
+          <Icon name="info" size={20} />
+          <p>
+            I crediti arrivano da soli quando completi una missione. Se salti un giorno non perdi
+            niente.
+          </p>
         </div>
       </TilePanel>
     </div>

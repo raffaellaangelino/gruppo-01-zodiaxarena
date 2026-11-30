@@ -10,11 +10,7 @@ interface SettingsSessionPanelProps {
 }
 
 /** Azioni della sessione e dell’account. */
-export function SettingsSessionPanel({
-  nickname,
-  message,
-  onDelete,
-}: SettingsSessionPanelProps) {
+export function SettingsSessionPanel({ nickname, message, onDelete }: SettingsSessionPanelProps) {
   return (
     <TilePanel as="aside" aria-label="Sessione" className="settings-session">
       <div className="settings-session__content">
