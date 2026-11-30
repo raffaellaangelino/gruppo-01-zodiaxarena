@@ -6,7 +6,8 @@ import { LineTitle } from '@/components/ui/LineTitle'
 export interface MissionTask {
   id: string
   title: string
-  description: string
+  /** Riga di spiegazione sotto il nome (facoltativa: la tavola scrive solo il nome). */
+  description?: string
   done: number
   total: number
   reward: number
@@ -47,7 +48,9 @@ function MissionTaskRow({ mission }: { mission: MissionTask }) {
     <li className={`mission-task${completed ? 'mission-task--complete' : ''}`}>
       <div className="mission-task__copy">
         <span className="mission-task__name">{mission.title}</span>
-        <span className="mission-task__description">{mission.description}</span>
+        {mission.description && (
+          <span className="mission-task__description">{mission.description}</span>
+        )}
       </div>
       <div className="mission-task__progress">
         <progress

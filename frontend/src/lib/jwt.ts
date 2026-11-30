@@ -26,6 +26,27 @@ export function getJwtExpiry(token: string): number | null {
 }
 
 /**
+ * Restituisce il soggetto del token: per il backend è l'email con cui il giocatore ha fatto
+ * l'accesso (`/players/me` non la manda).
+ *
+ * @param token Token JWT.
+ * @returns Il campo `sub`, oppure `null` se il token non è leggibile o non lo ha.
+ */
+export function getJwtSubject(token: string): string | null {
+  const payload = token.split('.')[1]
+  if (!payload) return null
+  try {
+    const base64 = payload.replace(/-/g, '+').replace(/_/g, '/')
+    const json = JSON.parse(atob(base64.padEnd(Math.ceil(base64.length / 4) * 4, '='))) as {
+      sub?: unknown
+    }
+    return typeof json.sub === 'string' ? json.sub : null
+  } catch {
+    return null
+  }
+}
+
+/**
  * Dice se il token è ancora valido in questo momento.
  *
  * @param token Token JWT.
