@@ -15,6 +15,8 @@ import { MatchReplayPage } from '@/features/matches/pages/MatchReplayPage'
 import { MatchVerdictPage } from '@/features/matches/pages/MatchVerdictPage'
 import { HomePage } from '@/features/home/pages/HomePage'
 import { GuidePage } from '@/features/guide/pages/GuidePage'
+import { PackOpeningPage } from '@/features/shop/pages/PackOpeningPage'
+import { ShopPage } from '@/features/shop/pages/ShopPage'
 import { PublicGuidePage } from '@/features/landing/pages/PublicGuidePage'
 import { PrivacyPage } from '@/features/legal/pages/PrivacyPage'
 import { OnboardingGate } from '@/features/onboarding/components/OnboardingGate'
@@ -35,7 +37,6 @@ import { NotificationsPage } from '@/features/notifications/pages/NotificationsP
 import { SettingsPage } from '@/features/settings/pages/SettingsPage'
 import { FriendsPage } from '@/features/friends/pages/FriendsPage'
 import { EditCardPage } from '@/features/collection/pages/EditCardPage'
-import { ShopPage } from '@/features/shop/pages/ShopPage'
 import { SectionPlaceholder } from '@/pages/SectionPlaceholder'
 import { AUTH_ENABLED } from '@/config/env'
 
@@ -85,7 +86,8 @@ export function AppRoutes() {
               <Route path={PATHS.playChallenge} element={<PlayChallengePage />} />
               <Route path={PATHS.match} element={<MatchReplayPage />} />
               <Route path={PATHS.matchVerdict} element={<MatchVerdictPage />} />
-              {/* Il tavolo dello scambio è a schermo intero, come nella tavola Scambi-Tavolo */}
+              {/* Apertura del pacchetto e tavolo dello scambio: a schermo intero, come nelle tavole */}
+              <Route path={PATHS.packOpening} element={<PackOpeningPage />} />
               <Route path={PATHS.newTrade} element={<NewTradePage />} />
             </Route>
             <Route element={<AppShell />}>
@@ -94,6 +96,7 @@ export function AppRoutes() {
               <Route path={PATHS.collection} element={<CollectionPage />} />
               <Route path={PATHS.editCard} element={<EditCardPage />} />
               <Route path={PATHS.deck} element={<SkyPage />} />
+              <Route path={PATHS.shop} element={<ShopPage />} />
               <Route element={<ChallengesLayout />}>
                 <Route path={PATHS.challenges} element={<ChallengesToPlayPage />} />
                 <Route path={PATHS.challengesSent} element={<ChallengesSentPage />} />
@@ -108,7 +111,6 @@ export function AppRoutes() {
               <Route path={PATHS.missions} element={<MissionsPage />} />
               <Route path={PATHS.settings} element={<SettingsPage />} />
               <Route path={PATHS.groups} element={<FriendsPage />} />
-              <Route path={PATHS.shop} element={<ShopPage />} />
               {PLACEHOLDERS.map(({ path, title }) => (
                 <Route key={path} path={path} element={<SectionPlaceholder title={title} />} />
               ))}

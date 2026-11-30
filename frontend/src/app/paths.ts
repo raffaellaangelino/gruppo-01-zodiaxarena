@@ -25,6 +25,8 @@ export const PATHS = {
   tradesClosed: '/scambi/conclusi',
   newTrade: '/scambi/nuovo',
   shop: '/negozio',
+  /** Modello del percorso: per un link usare {@link packOpeningPath}. */
+  packOpening: '/negozio/apertura/:openingId',
   missions: '/missioni',
   groups: '/gruppi',
   faction: '/fazione',
@@ -82,4 +84,17 @@ export function matchPath(matchId: number): string {
  */
 export function matchVerdictPath(matchId: number): string {
   return `/partite/${matchId}/verdetto`
+}
+
+/**
+ * L'apertura di un pacchetto (rivelazione e riepilogo).
+ *
+ * @param openingId Apertura.
+ * @param packCode Pacchetto aperto: la risposta del backend non lo dice, e senza la pagina non sa
+ *   nome e prezzo per "Aprine un altro". Sta nell'indirizzo, così resta anche ricaricando.
+ * @returns Il percorso.
+ */
+export function packOpeningPath(openingId: number, packCode?: string): string {
+  const base = `/negozio/apertura/${openingId}`
+  return packCode ? `${base}?pacchetto=${encodeURIComponent(packCode)}` : base
 }
