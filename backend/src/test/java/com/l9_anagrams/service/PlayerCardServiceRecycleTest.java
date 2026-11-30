@@ -17,6 +17,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.StreamSupport;
 
@@ -69,9 +70,12 @@ class PlayerCardServiceRecycleTest {
 	private final DeckRepo deckRepo = mock(DeckRepo.class);
 
 	private final TradeRepo tradeRepo = mock(TradeRepo.class);
+	// Le regole di invalidazione sono testate in TradeServiceRecycleTest: qui basta la chiamata
+	private final TradeService tradeService = mock(TradeService.class);
 
 	private final PlayerCardService service = new PlayerCardServiceImpl(playerCardRepo, playerRepo,
-			cardDefinitionRepo, deckRepo, tradeRepo, new TradableCopiesCalculator(playerCardRepo, deckRepo));
+			cardDefinitionRepo, deckRepo, tradeRepo, new TradableCopiesCalculator(playerCardRepo, deckRepo),
+			tradeService);
 
 	private final Player player = new Player();
 	/** Tutte le copie create dal test, per controllare quali risultano riciclate. */
@@ -104,7 +108,7 @@ class PlayerCardServiceRecycleTest {
 		when(playerCardRepo.findByPlayerId(PLAYER_ID))
 				.thenReturn(List.of(c10, c11, c12, c20, c30, c31, c40, c41));
 		when(deckRepo.findByPlayerId(PLAYER_ID)).thenReturn(List.of(fire, water));
-		when(playerCardRepo.saveAll(any())).thenAnswer(invocation -> invocation.getArgument(0));
+		when(playerCardRepo.saveAllAndFlush(any())).thenAnswer(invocation -> invocation.getArgument(0));
 		when(playerCardRepo.findOwnedCardDefinitionIdsByType(anyLong(), any())).thenReturn(List.of());
 		when(cardDefinitionRepo.findByType(any())).thenReturn(List.of());
 	}
@@ -120,6 +124,22 @@ class PlayerCardServiceRecycleTest {
 		assertEquals(105, player.getCredits());
 		assertTrue(response.invalidatedTrades().isEmpty());
 		assertEquals(List.of(12L), recycledIds());
+	}
+
+	@Test
+	void invalidatedTradesComeFromTradeServiceWithRecycledCards() {
+		when(tradeService.invalidateAfterRecycle(player, Set.of(COMMON, ASCENDANT))).thenReturn(List.of(12L, 15L));
+
+		RecycleResponseDto response = service.recycle(PLAYER_ID, items(item(COMMON, 2), item(ASCENDANT, 1)));
+
+		assertEquals(List.of(12L, 15L), response.invalidatedTrades());
+		verify(tradeService).invalidateAfterRecycle(player, Set.of(COMMON, ASCENDANT));
+	}
+
+	@Test
+	void rejectedRecycleDoesNotTouchTrades() {
+		assertCannotRecycle(items(item(LEGENDARY, 1)));
+		verify(tradeService, never()).invalidateAfterRecycle(any(), any());
 	}
 
 	@Test
@@ -233,7 +253,7 @@ class PlayerCardServiceRecycleTest {
 		ApiException error = assertThrows(ApiException.class, () -> service.recycle(PLAYER_ID, request));
 		assertEquals(HttpStatus.UNPROCESSABLE_CONTENT, error.getStatus());
 		assertEquals(ApiErrorCode.CANNOT_RECYCLE_LAST_COPY, error.getCode());
-		verify(playerCardRepo, never()).saveAll(any());
+		verify(playerCardRepo, never()).saveAllAndFlush(any());
 		assertTrue(allCopies.stream().noneMatch(PlayerCard::isRecycled));
 		assertEquals(100, player.getCredits());
 	}
@@ -241,7 +261,7 @@ class PlayerCardServiceRecycleTest {
 	private void assertBadRequest(RecycleRequestDto request) {
 		assertThrows(IllegalArgumentException.class, () -> service.recycle(PLAYER_ID, request));
 		verify(playerRepo, never()).findByForUpdate(anyLong());
-		verify(playerCardRepo, never()).saveAll(any());
+		verify(playerCardRepo, never()).saveAllAndFlush(any());
 	}
 
 	/**
@@ -251,7 +271,7 @@ class PlayerCardServiceRecycleTest {
 	@SuppressWarnings("unchecked")
 	private List<Long> recycledIds() {
 		ArgumentCaptor<Iterable<PlayerCard>> captor = ArgumentCaptor.forClass(Iterable.class);
-		verify(playerCardRepo).saveAll(captor.capture());
+		verify(playerCardRepo).saveAllAndFlush(captor.capture());
 		List<PlayerCard> saved = StreamSupport.stream(captor.getValue().spliterator(), false).toList();
 		assertTrue(saved.stream().allMatch(PlayerCard::isRecycled));
 		assertEquals(saved.size(), allCopies.stream().filter(PlayerCard::isRecycled).count());

@@ -260,6 +260,53 @@ public class TradeService {
 				new TradeEventDto(trade.getId(), TradeStatus.WITHDRAWN.name()));
 	}
 
+	/**
+	 * Riciclo (§4.4, D-023): dopo che il giocatore ha riciclato copie delle carte indicate, gli scambi
+	 * PENDING in cui la sua parte contiene una di quelle carte e non è più coperta dalle sue copie
+	 * scambiabili diventano INVALID (CARD_NO_LONGER_AVAILABLE); l'altro giocatore viene avvisato.
+	 * Il riciclo non è bloccato dagli scambi aperti: è lo stesso controllo di accept, fatto subito.
+	 *
+	 * Va chiamato nella transazione del riciclo, con il giocatore già bloccato e le copie riciclate
+	 * già scritte sul DB (flush): l'inventario le esclude grazie a @SQLRestriction su PlayerCard.
+	 * accept blocca entrambi i giocatori, quindi non può accettare in parallelo uno di questi scambi.
+	 *
+	 * @return gli id degli scambi invalidati, in ordine crescente
+	 */
+	@Transactional
+	public List<Long> invalidateAfterRecycle(Player player, Set<Long> recycledCardIds) {
+		if (recycledCardIds.isEmpty()) {
+			return List.of();
+		}
+		List<Trade> pending = tradeRepo.findPendingInvolving(player.getId());
+		if (pending.isEmpty()) {
+			return List.of();
+		}
+
+		Inventory copies = tradableCopies.inventoryOf(player);
+		List<Long> invalidated = new ArrayList<>();
+		for (Trade trade : pending) {
+			boolean proposer = trade.getProposer().getId().equals(player.getId());
+			// La parte del giocatore: quello che offre se ha proposto, quello che gli è richiesto se l'ha ricevuto
+			List<TradeItem> mySide = trade.itemsOf(proposer ? TradeSide.OFFERED : TradeSide.REQUESTED);
+			boolean touched = mySide.stream()
+					.anyMatch(item -> recycledCardIds.contains(item.getCardDefinition().getId()));
+			if (!touched || enoughCopies(mySide, copies)) {
+				continue;
+			}
+
+			trade.setStatus(TradeStatus.INVALID);
+			trade.setInvalidReason(TradeInvalidReason.CARD_NO_LONGER_AVAILABLE);
+			trade.setRespondedAt(LocalDateTime.now());
+			tradeRepo.save(trade);
+			invalidated.add(trade.getId());
+
+			Player other = proposer ? trade.getRecipient() : trade.getProposer();
+			sseRegistry.send(other.getId(), EVENT_TRADE_STATUS_CHANGED,
+					new TradeEventDto(trade.getId(), TradeStatus.INVALID.name()));
+		}
+		return invalidated;
+	}
+
 	private void close(Trade trade, TradeStatus status) {
 		if (trade.getStatus() != TradeStatus.PENDING) {
 			throw noLongerValid(trade.getStatus().name());

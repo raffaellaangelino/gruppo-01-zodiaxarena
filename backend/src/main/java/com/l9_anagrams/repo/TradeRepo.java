@@ -36,6 +36,15 @@ public interface TradeRepo extends JpaRepository<Trade, Long> {
 	/** Lo scambio, solo se chi guarda è il proposer (withdraw). */
 	Optional<Trade> findByIdAndProposerId(Long id, Long proposerId);
 
+	/** Scambi PENDING in cui il giocatore è proposer o recipient (invalidazione dopo un riciclo, D-023). */
+	@Query("""
+			select t from Trade t
+			where t.status = com.l9_anagrams.enums.TradeStatus.PENDING
+			and (t.proposer.id = :playerId or t.recipient.id = :playerId)
+			order by t.id
+			""")
+	List<Trade> findPendingInvolving(@Param("playerId") Long playerId);
+
 	/** Carte del catalogo che il giocatore offre in scambi PENDING (campo inOpenTrade della collezione). */
 	@Query("""
 			select distinct i.cardDefinition.id from TradeItem i

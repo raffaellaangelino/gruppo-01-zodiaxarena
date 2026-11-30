@@ -37,6 +37,7 @@ import com.l9_anagrams.repo.PlayerRepo;
 import com.l9_anagrams.repo.TradeRepo;
 import com.l9_anagrams.service.PlayerCardService;
 import com.l9_anagrams.service.TradableCopiesCalculator;
+import com.l9_anagrams.service.TradeService;
 
 @Service
 public class PlayerCardServiceImpl implements PlayerCardService {
@@ -47,6 +48,7 @@ public class PlayerCardServiceImpl implements PlayerCardService {
 	private final DeckRepo deckRepo;
 	private final TradeRepo tradeRepo;
 	private final TradableCopiesCalculator tradableCopiesCalculator;
+	private final TradeService tradeService;
 
 	public PlayerCardServiceImpl(
 			PlayerCardRepo playerCardRepo,
@@ -54,13 +56,15 @@ public class PlayerCardServiceImpl implements PlayerCardService {
 			CardDefinitionRepo cardDefinitionRepo,
 			DeckRepo deckRepo,
 			TradeRepo tradeRepo,
-			TradableCopiesCalculator tradableCopiesCalculator) {
+			TradableCopiesCalculator tradableCopiesCalculator,
+			TradeService tradeService) {
 		this.playerCardRepo = playerCardRepo;
 		this.playerRepo = playerRepo;
 		this.cardDefinitionRepo = cardDefinitionRepo;
 		this.deckRepo = deckRepo;
 		this.tradeRepo = tradeRepo;
 		this.tradableCopiesCalculator = tradableCopiesCalculator;
+		this.tradeService = tradeService;
 	}
 
 	@Override
@@ -166,13 +170,15 @@ public class PlayerCardServiceImpl implements PlayerCardService {
 		// Soft delete: valorizza recycled_at, la riga resta per lo storico (vedi PlayerCard)
 		Instant now = Instant.now();
 		toRecycle.forEach(copy -> copy.recycle(now));
-		playerCardRepo.saveAll(toRecycle);
+		// Flush subito: l'inventario letto da invalidateAfterRecycle non deve più vedere queste copie
+		playerCardRepo.saveAllAndFlush(toRecycle);
 		player.setCredits(player.getCredits() + creditsGained);
 
-		// TODO scambi (D-023): le proposte aperte che contengono una copia riciclata diventano
-		// "non più valide" (nessun blocco) e si avvisa l'altro giocatore. Da integrare con il modulo
-		// scambi in sviluppo: per ora non esistono proposte, quindi la lista è sempre vuota.
-		List<Long> invalidatedTrades = List.of();
+		// D-023: le proposte aperte che non sono più coperte diventano "non più valide" (nessun blocco)
+		// e l'altro giocatore viene avvisato
+		Set<Long> recycledCardIds = new HashSet<>();
+		toRecycle.forEach(copy -> recycledCardIds.add(copy.getCardDefinition().getId()));
+		List<Long> invalidatedTrades = tradeService.invalidateAfterRecycle(player, recycledCardIds);
 
 		return new RecycleResponseDto(creditsGained, player.getCredits(), invalidatedTrades);
 	}
