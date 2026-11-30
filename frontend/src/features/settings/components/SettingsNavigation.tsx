@@ -1,4 +1,4 @@
-type SettingsSection = 'account' | 'game' | 'privacy'
+type SettingsSection = 'account' | 'privacy'
 
 interface SettingsNavigationProps {
   activeSection: SettingsSection
@@ -17,14 +17,6 @@ const GROUPS: {
       { label: 'Profilo', href: '#account' },
       { label: 'Password', href: '#account' },
       { label: 'Email', href: '#account' },
-    ],
-  },
-  {
-    id: 'game',
-    title: 'Gioco',
-    links: [
-      { label: 'Suoni', href: '#game' },
-      { label: 'Notifiche', href: '#game' },
     ],
   },
   {

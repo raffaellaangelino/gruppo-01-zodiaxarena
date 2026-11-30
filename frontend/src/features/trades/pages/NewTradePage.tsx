@@ -26,8 +26,7 @@ export function NewTradePage() {
       <section className="rounded-lg p-5 glass">
         <h2 className="mb-4 type-h2-m text-text">Scegli il giocatore</h2>
         <p className="text-text-muted type-body">
-          Potrai cercare qui solo gli amici già presenti nella tua lista. La lista amici e le
-          richieste di amicizia saranno disponibili quando verranno implementate.
+          La scelta del giocatore con cui scambiare è in arrivo.
         </p>
       </section>
 

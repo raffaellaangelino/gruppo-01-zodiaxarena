@@ -6,6 +6,8 @@ interface SettingsItemProps {
   value?: string
   actionLabel?: string
   onAction?: () => void
+  /** L'azione non c'è ancora nel backend: al suo posto si legge «In arrivo», niente pulsante. */
+  soon?: boolean
   control?: ReactNode
 }
 
@@ -16,6 +18,7 @@ export function SettingsItem({
   value,
   actionLabel,
   onAction,
+  soon = false,
   control,
 }: SettingsItemProps) {
   return (
@@ -28,7 +31,8 @@ export function SettingsItem({
         {control ?? (
           <>
             {value && <span className="settings-item__value">{value}</span>}
-            {actionLabel && onAction && (
+            {soon && <span className="settings-item__soon">In arrivo</span>}
+            {!soon && actionLabel && onAction && (
               <button type="button" className="settings-item__action" onClick={onAction}>
                 {actionLabel}
               </button>
