@@ -15,6 +15,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.l9_anagrams.auth.AppUserRepo;
+import com.l9_anagrams.auth.dto.AdminUserCreateRequestDto;
 import com.l9_anagrams.auth.dto.NicknameAvailabilityResponseDto;
 import com.l9_anagrams.auth.dto.RegisterRequestDto;
 import com.l9_anagrams.auth.dto.RegistrationPreviewResponseDto;
@@ -86,11 +87,36 @@ public class RegistrationServiceImpl implements RegistrationService {
 		if (!request.acceptedTerms() || !request.ageConfirmed()) {
 			throw new IllegalArgumentException("Terms and age confirmation are required");
 		}
-		requirePastBirthDate(request.birthDate());
+		return registerWelcome(
+				request.email(),
+				request.password(),
+				request.nickName(),
+				request.birthDate(),
+				Role.USER);
+	}
 
-		String email = request.email().trim().toLowerCase(Locale.ROOT);
+	@Override
+	@Transactional
+	public RegistrationResult registerAdmin(AdminUserCreateRequestDto request) {
+		return registerWelcome(
+				request.email(),
+				request.password(),
+				request.nickName(),
+				request.birthDate(),
+				Role.ADMIN);
+	}
+
+	private RegistrationResult registerWelcome(
+			String requestEmail,
+			String requestPassword,
+			String requestNickName,
+			LocalDate birthDate,
+			Role role) {
+		requirePastBirthDate(birthDate);
+
+		String email = requestEmail.trim().toLowerCase(Locale.ROOT);
 		// Il nickname si salva come scritto ("Lyra"); l'unicità ignora le maiuscole
-		String nickName = request.nickName().trim();
+		String nickName = requestNickName.trim();
 		if (!NICKNAME_PATTERN.matcher(nickName).matches()) {
 			throw new IllegalArgumentException("Nickname must be 3-16 letters, numbers, or underscores");
 		}
@@ -101,7 +127,7 @@ public class RegistrationServiceImpl implements RegistrationService {
 			throw new ConflictException(ApiErrorCode.NICKNAME_TAKEN, "Nickname already in use");
 		}
 
-		Sign sunSign = signRepo.findByName(sunSignCalculator.calculateName(request.birthDate()))
+		Sign sunSign = signRepo.findByName(sunSignCalculator.calculateName(birthDate))
 				.orElseThrow(() -> new IllegalStateException("Sun sign seed data is missing"));
 		List<Planet> planets = planetRepo.findAll();
 		if (planets.size() != 7) {
@@ -114,8 +140,8 @@ public class RegistrationServiceImpl implements RegistrationService {
 
 		AppUser user = new AppUser();
 		user.setEmail(email);
-		user.setPasswordHash(passwordEncoder.encode(request.password()));
-		user.setRole(Role.USER);
+		user.setPasswordHash(passwordEncoder.encode(requestPassword));
+		user.setRole(role);
 		try {
 			appUserRepo.saveAndFlush(user);
 		} catch (DataIntegrityViolationException exception) {
