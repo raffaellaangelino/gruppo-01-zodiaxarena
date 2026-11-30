@@ -22,6 +22,7 @@ export const PATHS = {
   matchVerdict: '/partite/:matchId/verdetto',
   trades: '/scambi',
   tradesSent: '/scambi/inviati',
+  tradesClosed: '/scambi/conclusi',
   newTrade: '/scambi/nuovo',
   shop: '/negozio',
   missions: '/missioni',
@@ -41,6 +42,16 @@ export const PATHS = {
  */
 export function newChallengePath(opponentId?: number): string {
   return opponentId ? `${PATHS.newChallenge}?avversario=${opponentId}` : PATHS.newChallenge
+}
+
+/**
+ * Nuovo scambio (tavolo dello scambio), con il giocatore già scelto se si arriva da "Proponi".
+ *
+ * @param playerId Con chi scambiare.
+ * @returns Il percorso.
+ */
+export function newTradePath(playerId?: number): string {
+  return playerId ? `${PATHS.newTrade}?con=${playerId}` : PATHS.newTrade
 }
 
 /**

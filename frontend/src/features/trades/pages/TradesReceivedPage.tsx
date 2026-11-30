@@ -1,110 +1,87 @@
 import { useState } from 'react'
-import { Dialog } from '@/components/overlay/Dialog'
-import { GoldButton } from '@/components/ui/GoldButton'
-import { SecondaryButton } from '@/components/ui/SecondaryButton'
-import { PlayerAvatar } from '@/components/game/PlayerAvatar'
-import { useCatalog } from '@/features/cards/queries'
-import { TradeCardStrip } from '@/features/trades/components/TradeCardStrip'
+import { Link } from 'react-router'
+import { PATHS } from '@/app/paths'
+import { ScrollPanel } from '@/components/panels/ScrollPanel'
+import { LineTitle } from '@/components/ui/LineTitle'
+import { useCollection } from '@/features/collection/queries'
+import { CardSlot } from '@/features/trades/components/CardSlot'
+import { ReceivedTradeTile } from '@/features/trades/components/ReceivedTradeTile'
+import { TradeProposalDialog } from '@/features/trades/components/TradeProposalDialog'
+import { TradeRow } from '@/features/trades/components/TradeRow'
+import { TRADES_COPY } from '@/features/trades/messages'
 import { useTrades } from '@/features/trades/queries'
-import type { Trade } from '@/features/trades/types'
-import { daysUntil, shortDateLabel } from '@/lib/dates'
-import { plural } from '@/lib/plural'
-import type { CardDefinition } from '@/features/cards/types'
+import { tradableCopiesCount } from '@/features/trades/tradable'
 
+/** Quanti scambi chiusi mostrare in "Ultimi scambi" prima di "Tutti i conclusi". */
+const LATEST = 3
+
+/**
+ * Scambi · Ricevuti (S08, tavole Scambi e Scambi-Vuota): le proposte a cui rispondere, ognuna
+ * con "Rispondi", e gli ultimi scambi chiusi. Se nessuno ti ha proposto niente, il tavolo vuoto
+ * con quante copie hai da scambiare.
+ */
 export function TradesReceivedPage() {
-  const trades = useTrades('RECEIVED')
-  const { byId } = useCatalog()
-  const [answered, setAnswered] = useState<number | null>(null)
-  const open = trades.find((trade) => trade.id === answered)
-
-  if (trades.length === 0) {
-    return (
-      <section className="flex min-h-80 flex-col items-center justify-center gap-4 text-center">
-        <h2 className="type-h2 text-text">Nessuno scambio ricevuto</h2>
-        <p className="max-w-md text-text-muted type-body">
-          Quando un giocatore ti propone uno scambio, lo troverai qui.
-        </p>
-      </section>
-    )
-  }
-
-  const cardList = (ids: number[]) =>
-    ids.map((id) => byId.get(id)).filter((card): card is NonNullable<typeof card> => !!card)
+  const received = useTrades('RECEIVED').filter((t) => t.status === 'PENDING')
+  const closed = useTrades('CLOSED')
+  const copies = tradableCopiesCount(useCollection())
+  const [open, setOpen] = useState<number | null>(null)
 
   return (
     <>
-      <section aria-label="Scambi ricevuti" className="grid gap-5">
-        {trades.map((trade) => (
-          <article
-            key={trade.id}
-            className="rounded-lg relative grid gap-5 p-5 glass md:grid-cols-[12.5rem_minmax(0,1fr)_12.5rem] md:items-center xl:p-6"
-          >
-            <header className="flex items-center gap-3 md:flex-col md:text-center">
-              <PlayerAvatar player={trade.player} size={64} />
-              <div>
-                <p className="type-eyebrow tracking-[0.1em] text-text-muted uppercase">
-                  Scambio ricevuto
-                </p>
-                <h2 className="type-h2-m text-text">{trade.player.nickname}</h2>
-              </div>
-            </header>
-
-            <div className="grid grid-cols-2 gap-4">
-              <TradeCardStrip cards={cardList(trade.offeredCardIds)} label="Ricevi" />
-              <TradeCardStrip cards={cardList(trade.requestedCardIds)} label="Dai" />
-            </div>
-
-            <div className="flex flex-col gap-3">
-              <p className="text-center text-text-muted type-meta">
-                Ricevuto {shortDateLabel(trade.createdAt)}
-                {trade.expiresAt &&
-                  ` · scade tra ${plural(daysUntil(trade.expiresAt), 'giorno', 'giorni')}`}
-              </p>
-              <GoldButton onClick={() => setAnswered(trade.id)} className="w-full">
-                Rispondi
-              </GoldButton>
-            </div>
-          </article>
-        ))}
+      {/* Le proposte possono essere tante: scorrono sotto il titolo, che resta fermo */}
+      <section
+        aria-labelledby="da-rispondere"
+        className={`flex flex-col gap-4 ${received.length > 0 ? 'min-h-0 flex-[0_1_auto]' : 'shrink-0'}`}
+      >
+        <div id="da-rispondere" className="flex shrink-0">
+          <LineTitle stretch textClassName="type-h2">
+            {TRADES_COPY.toAnswer}
+          </LineTitle>
+        </div>
+        {received.length === 0 ? (
+          <div className="flex flex-col items-center gap-4 py-8 text-center">
+            <span className="grid w-full max-w-[33rem] grid-cols-5 gap-2 sm:gap-3">
+              {Array.from({ length: 5 }, (_, i) => (
+                <CardSlot key={i} fluid />
+              ))}
+            </span>
+            <h2 className="mt-2 type-h2 tracking-[0.08em] text-gold-bright uppercase">
+              {TRADES_COPY.emptyTable.title}
+            </h2>
+            <p className="text-text type-body">{TRADES_COPY.emptyTable.text(copies)}</p>
+          </div>
+        ) : (
+          <ul className="-mr-3 flex min-h-0 flex-col gap-4 overflow-y-auto overscroll-contain pr-3">
+            {received.map((trade) => (
+              <li key={trade.id}>
+                <ReceivedTradeTile trade={trade} onAnswer={() => setOpen(trade.id)} />
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
 
-      {open && (
-        <Dialog label={`Scambio con ${open.player.nickname}`} onClose={() => setAnswered(null)}>
-          <TradeResponse trade={open} byId={byId} onClose={() => setAnswered(null)} />
-        </Dialog>
+      {closed.length > 0 && (
+        <ScrollPanel
+          title={TRADES_COPY.latest}
+          aside={
+            closed.length > LATEST && (
+              <Link
+                to={PATHS.tradesClosed}
+                className="shrink-0 text-gold-bright no-underline type-meta-strong hover:underline"
+              >
+                {TRADES_COPY.allClosed} ›
+              </Link>
+            )
+          }
+        >
+          {closed.slice(0, LATEST).map((trade) => (
+            <TradeRow key={trade.id} trade={trade} />
+          ))}
+        </ScrollPanel>
       )}
-    </>
-  )
-}
 
-function TradeResponse({
-  trade,
-  byId,
-  onClose,
-}: {
-  trade: Trade
-  byId: ReadonlyMap<number, CardDefinition>
-  onClose: () => void
-}) {
-  const offered = trade.offeredCardIds.map((id) => byId.get(id)).filter(Boolean)
-  const requested = trade.requestedCardIds.map((id) => byId.get(id)).filter(Boolean)
-  return (
-    <div className="flex flex-col gap-6 px-5 py-8 md:px-10">
-      <h2 className="text-text type-h1-m">Rispondi allo scambio</h2>
-      <div className="grid gap-5 md:grid-cols-2">
-        <TradeCardStrip
-          cards={offered.filter((card): card is CardDefinition => !!card)}
-          label="Ricevi"
-        />
-        <TradeCardStrip
-          cards={requested.filter((card): card is CardDefinition => !!card)}
-          label="Dai"
-        />
-      </div>
-      <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-        <SecondaryButton onClick={onClose}>Rifiuta</SecondaryButton>
-        <GoldButton onClick={onClose}>Accetta lo scambio</GoldButton>
-      </div>
-    </div>
+      {open !== null && <TradeProposalDialog tradeId={open} onClose={() => setOpen(null)} />}
+    </>
   )
 }

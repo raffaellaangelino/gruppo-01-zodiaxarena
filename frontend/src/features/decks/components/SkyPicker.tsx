@@ -5,6 +5,7 @@ import { GameCard } from '@/components/game/GameCard'
 import { TilePanel } from '@/components/panels/TilePanel'
 import { GoldLink } from '@/components/ui/GoldButton'
 import { SelectField } from '@/components/ui/SelectField'
+import { Switch } from '@/components/ui/Switch'
 import type { Element, PlanetCode } from '@/domain/game'
 import { ELEMENT_LABELS, PLANET_LABELS, SIGN_GLYPHS } from '@/domain/labels'
 import type { CardDefinition } from '@/features/cards/types'
@@ -158,27 +159,9 @@ export function SkyPicker({
           />
         </div>
 
-        <button
-          type="button"
-          role="switch"
-          aria-checked={showMissing}
-          onClick={() => setShowMissing((v) => !v)}
-          className="flex cursor-pointer items-center gap-3 self-start border-0 bg-transparent p-0 text-text type-meta-strong"
-        >
-          <span
-            aria-hidden="true"
-            className={`relative h-6 w-10 rounded-full shadow-[inset_0_0_0_1px_rgba(243,235,221,0.2)] transition-colors ${
-              showMissing ? 'bg-gold/80' : 'bg-surface-3'
-            }`}
-          >
-            <span
-              className={`absolute top-1 size-4 rounded-full bg-text-soft transition-[left] ${
-                showMissing ? 'left-5' : 'left-1'
-              }`}
-            />
-          </span>
+        <Switch checked={showMissing} onChange={setShowMissing} className="self-start">
           {COPY.showMissing}
-        </button>
+        </Switch>
 
         {!ownsAny && !showMissing ? (
           <div className="flex flex-col items-start gap-3 py-2">
