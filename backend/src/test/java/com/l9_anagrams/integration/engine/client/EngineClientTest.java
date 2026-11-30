@@ -1,6 +1,7 @@
 package com.l9_anagrams.integration.engine.client;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.header;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.jsonPath;
@@ -13,6 +14,7 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 import java.net.SocketTimeoutException;
 import java.time.Duration;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
@@ -28,6 +30,8 @@ import com.l9_anagrams.enums.House;
 import com.l9_anagrams.integration.engine.config.EngineProperties;
 import com.l9_anagrams.integration.engine.dto.CreatureCardSnapshot;
 import com.l9_anagrams.integration.engine.dto.DeckSnapshot;
+import com.l9_anagrams.integration.engine.dto.DeckValidationResult;
+import com.l9_anagrams.integration.engine.dto.DeckValidationResult.DeckRuleProblem;
 import com.l9_anagrams.integration.engine.dto.MatchParticipantSnapshot;
 import com.l9_anagrams.integration.engine.dto.PlanetSnapshot;
 import com.l9_anagrams.integration.engine.dto.PlayerSnapshot;
@@ -106,6 +110,123 @@ class EngineClientTest {
 				() -> client.playMatch(participant(), participant(), Optional.empty()));
 
 		assertEquals(HttpStatus.SERVICE_UNAVAILABLE, error.status());
+		server.verify();
+	}
+
+	@Test
+	void validateDeckPostsDeckWithoutGodAndMapsResult() {
+		RestClient.Builder builder = RestClient.builder().baseUrl("http://engine.test");
+		MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
+		EngineClient client = new EngineClient(
+				builder.build(), properties("api-secret"), new EngineRequestMapper());
+		server.expect(requestTo("http://engine.test/api/validate-deck"))
+				.andExpect(method(HttpMethod.POST))
+				.andExpect(header("X-API-KEY", "api-secret"))
+				.andExpect(jsonPath("$.god").doesNotExist())
+				.andExpect(jsonPath("$.cards[0].sign.element").value("FUOCO"))
+				.andExpect(jsonPath("$.cards[0].planet.name").value("Sole"))
+				.andRespond(withSuccess("""
+						{"valid":false,
+						 "problems":[{"rule":"V2","code":"ASCENDANT_MISSING"},
+						             {"rule":"V4","code":"PLANET_MISSING","planet":"LUNA"},
+						             {"rule":"V8","code":"ELEMENT_MISSING","element":"ARIA"}],
+						 "elementBalance":{"ACQUA":0,"FUOCO":1,"TERRA":0,"ARIA":0}}
+						""", MediaType.APPLICATION_JSON));
+
+		DeckValidationResult result = client.validateDeck(participant().deck());
+
+		assertFalse(result.valid());
+		assertEquals(List.of(
+				new DeckRuleProblem("V2", "ASCENDANT_MISSING", null, null),
+				new DeckRuleProblem("V4", "PLANET_MISSING", null, "LUNA"),
+				new DeckRuleProblem("V8", "ELEMENT_MISSING", SignType.AIR, null)),
+				result.problems());
+		assertEquals(Map.of(SignType.FIRE, 1, SignType.WATER, 0, SignType.EARTH, 0, SignType.AIR, 0),
+				result.elementBalance());
+		server.verify();
+	}
+
+	@Test
+	void validateDeckMapsEngineUnavailableToServiceUnavailable() {
+		RestClient.Builder builder = RestClient.builder().baseUrl("http://engine.test");
+		MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
+		EngineClient client = new EngineClient(
+				builder.build(), properties("api-secret"), new EngineRequestMapper());
+		server.expect(requestTo("http://engine.test/api/validate-deck"))
+				.andRespond(withStatus(HttpStatus.SERVICE_UNAVAILABLE));
+
+		EngineClientException error = assertThrows(EngineClientException.class,
+				() -> client.validateDeck(participant().deck()));
+
+		assertEquals(HttpStatus.SERVICE_UNAVAILABLE, error.status());
+		server.verify();
+	}
+
+	@Test
+	void validateDeckMapsTimeoutToGatewayTimeout() {
+		RestClient.Builder builder = RestClient.builder().baseUrl("http://engine.test");
+		MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
+		EngineClient client = new EngineClient(
+				builder.build(), properties("api-secret"), new EngineRequestMapper());
+		server.expect(requestTo("http://engine.test/api/validate-deck"))
+				.andRespond(request -> {
+					throw new SocketTimeoutException("timed out");
+				});
+
+		EngineClientException error = assertThrows(EngineClientException.class,
+				() -> client.validateDeck(participant().deck()));
+
+		assertEquals(HttpStatus.GATEWAY_TIMEOUT, error.status());
+	}
+
+	@Test
+	void validateDeckWithoutApiKeyIsServiceUnavailableWithoutCallingEngine() {
+		RestClient.Builder builder = RestClient.builder().baseUrl("http://engine.test");
+		MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
+		EngineClient client = new EngineClient(
+				builder.build(), properties(""), new EngineRequestMapper());
+
+		EngineClientException error = assertThrows(EngineClientException.class,
+				() -> client.validateDeck(participant().deck()));
+
+		assertEquals(HttpStatus.SERVICE_UNAVAILABLE, error.status());
+		server.verify();
+	}
+
+	@Test
+	void validateDeckMapsEmptyOrUnreadableResponseToBadGateway() {
+		RestClient.Builder builder = RestClient.builder().baseUrl("http://engine.test");
+		MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
+		EngineClient client = new EngineClient(
+				builder.build(), properties("api-secret"), new EngineRequestMapper());
+		server.expect(requestTo("http://engine.test/api/validate-deck"))
+				.andRespond(withSuccess());
+		server.expect(requestTo("http://engine.test/api/validate-deck"))
+				.andRespond(withSuccess("not json", MediaType.APPLICATION_JSON));
+
+		EngineClientException empty = assertThrows(EngineClientException.class,
+				() -> client.validateDeck(participant().deck()));
+		EngineClientException unreadable = assertThrows(EngineClientException.class,
+				() -> client.validateDeck(participant().deck()));
+
+		assertEquals(HttpStatus.BAD_GATEWAY, empty.status());
+		assertEquals(HttpStatus.BAD_GATEWAY, unreadable.status());
+		server.verify();
+	}
+
+	@Test
+	void validateDeckMapsBadRequestToBadGateway() {
+		RestClient.Builder builder = RestClient.builder().baseUrl("http://engine.test");
+		MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
+		EngineClient client = new EngineClient(
+				builder.build(), properties("api-secret"), new EngineRequestMapper());
+		server.expect(requestTo("http://engine.test/api/validate-deck"))
+				.andRespond(withBadRequest());
+
+		EngineClientException error = assertThrows(EngineClientException.class,
+				() -> client.validateDeck(participant().deck()));
+
+		assertEquals(HttpStatus.BAD_GATEWAY, error.status());
 		server.verify();
 	}
 

@@ -21,11 +21,12 @@ public record DeckResponse(
         Map<Long, EffectiveStats> effectiveStats   // chiave = id della carta
 ) {
 
+    /**
+     * Una regola violata, calcolata dall'engine.
+     * element è presente solo per V8, planet (lo slot da aprire, es. SOLE) solo per V4.
+     */
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    public record DeckProblem(String rule, String code, SignType element) {
-        public static DeckProblem of(String rule, String code) {
-            return new DeckProblem(rule, code, null);
-        }
+    public record DeckProblem(String rule, String code, SignType element, DeckSlot planet) {
     }
 
     public record EffectiveStats(List<StatContribution> atk, List<StatContribution> def) {

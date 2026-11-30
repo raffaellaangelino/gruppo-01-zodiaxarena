@@ -39,9 +39,10 @@ public class ChallengeDeckService {
 			throw new RuleViolationException(ApiErrorCode.DECK_INVALID, List.of("FACTION_MISSING"));
 		}
 
+		// Esito ufficiale dell'engine: se non risponde, 503 ENGINE_UNAVAILABLE e la sfida non parte
 		DeckValidationDto validation = deckService.validateDeck(player, deck);
 		if (!validation.valid()) {
-			throw new RuleViolationException(validation.violations());
+			throw new RuleViolationException(ApiErrorCode.DECK_INVALID, validation.violations());
 		}
 
 		ChallengeDeckSnapshot snapshot = new ChallengeDeckSnapshot();

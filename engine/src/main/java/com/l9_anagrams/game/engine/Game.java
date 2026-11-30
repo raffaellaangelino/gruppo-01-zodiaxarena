@@ -2,7 +2,6 @@ package com.l9_anagrams.game.engine;
 
 import com.l9_anagrams.game.domain.Card;
 import com.l9_anagrams.game.domain.Element;
-import com.l9_anagrams.game.domain.House;
 import com.l9_anagrams.game.domain.Player;
 import com.l9_anagrams.game.domain.PlayerSide;
 import com.l9_anagrams.game.exception.DeckOwner;
@@ -12,22 +11,24 @@ import com.l9_anagrams.game.model.GameEvent;
 import com.l9_anagrams.game.model.GameInput;
 import com.l9_anagrams.game.model.GameOutcome;
 import com.l9_anagrams.game.model.GameResult;
+import com.l9_anagrams.game.validation.DeckInput;
+import com.l9_anagrams.game.validation.DeckProblem;
+import com.l9_anagrams.game.validation.DeckValidationResult;
+import com.l9_anagrams.game.validation.DeckValidator;
 import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Random;
-import java.util.Set;
+import java.util.stream.Collectors;
 
 public class Game {
 	private static final int STARTING_PV = 10;
 	private static final int ROUND_LIMIT = 30;
-	private static final Set<String> PLANETS = Set.of(
-			"sole", "marte", "luna", "giove", "saturno", "mercurio", "venere");
+	private static final DeckValidator DECK_VALIDATOR = new DeckValidator();
 
 	private final GameInput input;
 	private final long seed;
@@ -142,47 +143,27 @@ public class Game {
 		validatePlayer(DeckOwner.PLAYER2, input.player2());
 	}
 
+	/** Stesse regole di POST /api/validate-deck: la partita si gioca solo con mazzi validi. */
 	private void validatePlayer(DeckOwner deckOwner, Player player) {
-		String playerName = deckOwner.name();
-		if (player.cards().size() != 7) {
-			throw new IllegalDeckException(deckOwner, playerName + " must have exactly 7 cards");
+		DeckValidationResult result = DECK_VALIDATOR.validate(new DeckInput(player.ascendant(), player.cards()));
+		if (!result.valid()) {
+			String problems = result.problems().stream()
+					.map(Game::describe)
+					.collect(Collectors.joining(", "));
+			throw new IllegalDeckException(deckOwner, deckOwner.name() + " has an invalid deck: " + problems);
 		}
-		Map<String, Integer> planetCounts = new LinkedHashMap<>();
-		Map<Element, Integer> elementCounts = new java.util.EnumMap<>(Element.class);
-		for (Element element : Element.values()) {
-			elementCounts.put(element, 0);
-		}
-		for (Card card : player.cards()) {
-			String planet = card.planet().name().trim().toLowerCase(Locale.ROOT);
-			if (!PLANETS.contains(planet)) {
-				throw new IllegalDeckException(deckOwner,
-						playerName + " has an unknown planet: " + card.planet().name());
-			}
-			planetCounts.put(planet, planetCounts.getOrDefault(planet, 0) + 1);
-			Element element = card.sign().element();
-			elementCounts.put(element, elementCounts.get(element) + 1);
-			if (card.house() != House.I) {
-				throw new IllegalDeckException(deckOwner, "Only Casa I abilities are implemented");
-			}
-		}
+	}
 
-		for (String planet : PLANETS) {
-			if (planetCounts.getOrDefault(planet, 0) != 1) {
-				throw new IllegalDeckException(deckOwner,
-						playerName + " must have exactly one card for planet " + planet);
-			}
+	/** Ad esempio "V8 ELEMENT_MISSING ARIA" o "V4 PLANET_MISSING SOLE". */
+	private static String describe(DeckProblem problem) {
+		StringBuilder text = new StringBuilder(problem.rule()).append(' ').append(problem.code());
+		if (problem.element() != null) {
+			text.append(' ').append(problem.element());
 		}
-		for (Element element : Element.values()) {
-			int count = elementCounts.get(element);
-			if (count == 0) {
-				throw new IllegalDeckException(deckOwner,
-						playerName + " must have at least 1 card for element " + element);
-			}
-			if (count > 3) {
-				throw new IllegalDeckException(deckOwner,
-						playerName + " can have at most 3 cards for element " + element);
-			}
+		if (problem.planet() != null) {
+			text.append(' ').append(problem.planet());
 		}
+		return text.toString();
 	}
 
 	private void draw(MatchPlayer player, Random random, int round) {

@@ -33,6 +33,11 @@ import com.l9_anagrams.exception.ApiErrorCode;
 import com.l9_anagrams.exception.ConflictException;
 import com.l9_anagrams.exception.ResourceNotFoundException;
 import com.l9_anagrams.exception.RuleViolationException;
+import com.l9_anagrams.integration.engine.client.EngineClient;
+import com.l9_anagrams.integration.engine.dto.DeckValidationResult;
+import com.l9_anagrams.integration.engine.exception.EngineClientException;
+import com.l9_anagrams.integration.engine.exception.EngineErrors;
+import com.l9_anagrams.integration.engine.mapper.DeckSnapshotMapper;
 import com.l9_anagrams.repo.DeckRepo;
 import com.l9_anagrams.repo.PlayerCardRepo;
 import com.l9_anagrams.repo.PlayerRepo;
@@ -43,9 +48,10 @@ import lombok.RequiredArgsConstructor;
 /**
  * Mazzi del giocatore (contratto §5, fino a 3 mazzi in fase 1).
  *
- * Step 2: giocatore dal token, proprietà del mazzo, limite di 3, possesso delle carte,
- * costruzione della risposta. La validazione V1-V8 (valid, problems) e le statistiche
- * effettive arrivano nello step 3.
+ * Il backend controlla solo i dati dell'utente: giocatore dal token, proprietà del mazzo,
+ * limite di 3, possesso delle carte (V6) e tipo di carta per chiave (INVALID_SLOT).
+ * Le regole di gioco (valid, problems, elementBalance) le decide l'engine.
+ * Le statistiche effettive arriveranno in seguito.
  */
 @Service
 @RequiredArgsConstructor
@@ -54,6 +60,8 @@ public class DeckServiceImpl implements DeckService {
 	private final DeckRepo deckRepo;
 	private final PlayerRepo playerRepo;
 	private final PlayerCardRepo playerCardRepo;
+	private final EngineClient engineClient;
+	private final DeckSnapshotMapper deckSnapshotMapper;
 
 	// ------------------------------------------------------------------ lettura
 
@@ -121,17 +129,56 @@ public class DeckServiceImpl implements DeckService {
 	// ------------------------------------------------------------- validazione
 
 	/**
-	 * Usata dalle sfide (ChallengeDeckService) prima di inviare il mazzo all'engine.
-	 * Stesse regole della risposta del mazzo: violations contiene i codici dei problemi.
+	 * Usata dalle sfide (ChallengeDeckService) prima di salvare il mazzo nella sfida.
+	 * Stesse regole della risposta del mazzo: violations contiene i codici dei problemi,
+	 * ad esempio "V8: ELEMENT_MISSING EARTH" o "V4: PLANET_MISSING SOLE".
 	 */
 	@Override
 	@Transactional(readOnly = true)
 	public DeckValidationDto validateDeck(Player player, Deck deck) {
-		List<String> violations = problemsOf(deck).stream()
+		Validation validation = validate(deck);
+		List<String> violations = validation.problems().stream()
 				.map(problem -> problem.rule() + ": " + problem.code()
-						+ (problem.element() == null ? "" : " " + problem.element()))
+						+ (problem.element() == null ? "" : " " + problem.element())
+						+ (problem.planet() == null ? "" : " " + problem.planet()))
 				.toList();
-		return new DeckValidationDto(violations.isEmpty(), violations);
+		return new DeckValidationDto(validation.valid(), violations);
+	}
+
+	/** Esito delle regole di gioco, già nel vocabolario della risposta del mazzo. */
+	private record Validation(boolean valid, List<DeckProblem> problems, Map<SignType, Integer> elementBalance) {
+	}
+
+	/**
+	 * Le regole di gioco (V2, V3, V4, V8) le decide l'engine, a ogni lettura e salvataggio.
+	 * Se l'engine non risponde la richiesta fallisce con 503 ENGINE_UNAVAILABLE: in un
+	 * salvataggio la transazione viene annullata e il mazzo non viene salvato.
+	 */
+	private Validation validate(Deck deck) {
+		DeckValidationResult result;
+		try {
+			result = engineClient.validateDeck(deckSnapshotMapper.toSnapshot(deck));
+		} catch (EngineClientException exception) {
+			throw EngineErrors.toApiException(exception);
+		}
+		List<DeckProblem> problems = result.problems().stream()
+				.map(problem -> new DeckProblem(problem.rule(), problem.code(), problem.element(),
+						problem.planet() == null ? null : slotOfPlanet(problem.planet())))
+				.toList();
+		return new Validation(result.valid(), problems, result.elementBalance());
+	}
+
+	/** Il pianeta indicato dall'engine ("SOLE") è la chiave dello slot del contratto. */
+	private DeckSlot slotOfPlanet(String planet) {
+		try {
+			DeckSlot slot = DeckSlot.valueOf(planet);
+			if (slot.isPlanet()) {
+				return slot;
+			}
+		} catch (IllegalArgumentException ignored) {
+			// gestito sotto
+		}
+		throw EngineErrors.invalidResponse("Engine returned an unknown planet: " + planet);
 	}
 
 	// ------------------------------------------------------- giocatore e mazzo
@@ -160,15 +207,15 @@ public class DeckServiceImpl implements DeckService {
 	/**
 	 * Traduce gli id del catalogo (CardDefinition) in copie possedute (PlayerCard).
 	 *
-	 * Il mazzo non salva gli slot: è un Ascendente più un insieme di carte. La chiave in cui
-	 * arriva una carta conta solo per l'Ascendente: se nello slot ASCENDANT c'è davvero un
-	 * Ascendente, va nel campo ascendant; ogni altra carta va nell'insieme delle carte.
-	 * Una carta "fuori posto" quindi non è un errore: si salva, e le regole dello step 3
-	 * lo segnalano come problema (ad esempio V4: 2 Lune e 0 Soli; V2: manca l'Ascendente;
-	 * V7: un Ascendente tra le carte di gioco). Il mazzo resta una bozza (§5.2).
+	 * Il mazzo non salva gli slot: è un Ascendente più un insieme di carte. Una creatura nella
+	 * chiave di un altro pianeta non è un errore: si salva, e l'engine la segnala come problema
+	 * (V4: ad esempio 2 Lune e 0 Soli). Il mazzo resta una bozza (§5.2).
 	 *
-	 * L'unico errore è CARD_NOT_OWNED (V6, §5.2): una carta che il giocatore non possiede,
-	 * o la stessa carta indicata più volte delle copie possedute.
+	 * Errori, in quest'ordine:
+	 * - CARD_NOT_OWNED (V6, §5.2): una carta che il giocatore non possiede, o la stessa carta
+	 *   indicata più volte delle copie possedute;
+	 * - INVALID_SLOT: una carta nella chiave del tipo sbagliato, cioè un Ascendente in una
+	 *   chiave pianeta o una creatura nella chiave ASCENDANT.
 	 */
 	private ResolvedSlots resolveSlots(Player player, Map<DeckSlot, Long> slots) {
 		// Copie possedute per carta del catalogo, dalla più vecchia (id più basso)
@@ -179,6 +226,7 @@ public class DeckServiceImpl implements DeckService {
 		Map<Long, Integer> used = new HashMap<>();
 
 		List<String> notOwned = new ArrayList<>();
+		List<String> invalidSlots = new ArrayList<>();
 		PlayerCard ascendant = null;
 		Set<PlayerCard> cards = new HashSet<>();
 
@@ -197,15 +245,25 @@ public class DeckServiceImpl implements DeckService {
 			}
 
 			PlayerCard copy = copies.get(index);
-			if (slot == DeckSlot.ASCENDANT && copy.getCardDefinition().getType() == CardType.ASCENDANT) {
-				ascendant = copy;
-			} else {
+			CardDefinition definition = copy.getCardDefinition();
+			if (slot == DeckSlot.ASCENDANT) {
+				if (definition.getType() == CardType.ASCENDANT) {
+					ascendant = copy;
+				} else {
+					invalidSlots.add("slot " + slot + ", carta " + definitionId + ": non è un Ascendente");
+				}
+			} else if (isCreature(definition)) {
 				cards.add(copy);
+			} else {
+				invalidSlots.add("slot " + slot + ", carta " + definitionId + ": non è una creatura");
 			}
 		}
 
 		if (!notOwned.isEmpty()) {
 			throw new RuleViolationException(ApiErrorCode.CARD_NOT_OWNED, notOwned);
+		}
+		if (!invalidSlots.isEmpty()) {
+			throw new RuleViolationException(ApiErrorCode.INVALID_SLOT, invalidSlots);
 		}
 		return new ResolvedSlots(ascendant, cards);
 	}
@@ -233,22 +291,23 @@ public class DeckServiceImpl implements DeckService {
 	// ------------------------------------------------------------ risposte
 
 	private DeckResponse toResponse(Deck deck) {
-		List<DeckProblem> problems = problemsOf(deck);
+		Validation validation = validate(deck);
 		return new DeckResponse(
 				deck.getId(),
 				deck.getName(),
 				deck.getUpdatedAt(),
 				slotsOf(deck),
-				problems.isEmpty(),
-				problems,
-				elementBalanceOf(deck),
+				validation.valid(),
+				validation.problems(),
+				validation.elementBalance(),
 				effectiveStatsOf(deck));
 	}
 
+	/** Anche la lista chiede l'esito all'engine: una chiamata per mazzo (al massimo MAX_DECKS). */
 	private DeckSummary toSummary(Deck deck) {
-		List<DeckProblem> problems = problemsOf(deck);
-		return new DeckSummary(deck.getId(), deck.getName(), problems.isEmpty(),
-				problems.size(), deck.getUpdatedAt());
+		Validation validation = validate(deck);
+		return new DeckSummary(deck.getId(), deck.getName(), validation.valid(),
+				validation.problems().size(), deck.getUpdatedAt());
 	}
 
 	/**
@@ -271,25 +330,6 @@ public class DeckServiceImpl implements DeckService {
 				.sorted(Comparator.comparing(CardDefinition::getId)) // risposta sempre uguale
 				.forEach(card -> slots.putIfAbsent(slotOf(card), card.getId()));
 		return slots;
-	}
-
-	/** Numero di creature per elemento; l'Ascendente e le carte non creatura non contano (V8). */
-	private Map<SignType, Integer> elementBalanceOf(Deck deck) {
-		Map<SignType, Integer> balance = new EnumMap<>(SignType.class);
-		for (SignType type : SignType.values()) {
-			balance.put(type, 0);
-		}
-		for (PlayerCard card : deck.getPlayerCards()) {
-			if (isCreature(card.getCardDefinition())) {
-				balance.merge(card.getCardDefinition().getSign().getType(), 1, Integer::sum);
-			}
-		}
-		return balance;
-	}
-
-	/** TODO step 3: regole V1-V8. Finché è vuoto, ogni mazzo risulta valid: true. */
-	private List<DeckProblem> problemsOf(Deck deck) {
-		return List.of();
 	}
 
 	/** TODO step 3: statistiche effettive per carta (SIGN_BASE, PLANET, ...). */
