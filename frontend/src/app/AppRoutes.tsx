@@ -25,6 +25,7 @@ import { SkyPage } from '@/features/decks/pages/SkyPage'
 import { TradesLayout } from '@/features/trades/components/TradesLayout'
 import { TradesReceivedPage } from '@/features/trades/pages/TradesReceivedPage'
 import { TradesSentPage } from '@/features/trades/pages/TradesSentPage'
+import { TradesClosedPage } from '@/features/trades/pages/TradesClosedPage'
 import { NewTradePage } from '@/features/trades/pages/NewTradePage'
 import { ProfilePage } from '@/features/player/pages/ProfilePage'
 import { FriendProfilePage } from '@/features/player/pages/FriendProfilePage'
@@ -84,6 +85,8 @@ export function AppRoutes() {
               <Route path={PATHS.playChallenge} element={<PlayChallengePage />} />
               <Route path={PATHS.match} element={<MatchReplayPage />} />
               <Route path={PATHS.matchVerdict} element={<MatchVerdictPage />} />
+              {/* Il tavolo dello scambio è a schermo intero, come nella tavola Scambi-Tavolo */}
+              <Route path={PATHS.newTrade} element={<NewTradePage />} />
             </Route>
             <Route element={<AppShell />}>
               <Route path={PATHS.home} element={<HomePage />} />
@@ -99,7 +102,7 @@ export function AppRoutes() {
               <Route element={<TradesLayout />}>
                 <Route path={PATHS.trades} element={<TradesReceivedPage />} />
                 <Route path={PATHS.tradesSent} element={<TradesSentPage />} />
-                <Route path={PATHS.newTrade} element={<NewTradePage />} />
+                <Route path={PATHS.tradesClosed} element={<TradesClosedPage />} />
               </Route>
               <Route path={PATHS.notifications} element={<NotificationsPage />} />
               <Route path={PATHS.missions} element={<MissionsPage />} />

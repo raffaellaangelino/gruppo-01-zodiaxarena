@@ -1,63 +1,94 @@
-import { PlayerAvatar } from '@/components/game/PlayerAvatar'
-import { Pill } from '@/components/ui/Pill'
-import { SecondaryButton } from '@/components/ui/SecondaryButton'
-import { useCatalog } from '@/features/cards/queries'
-import { TradeCardStrip } from '@/features/trades/components/TradeCardStrip'
-import { useTrades } from '@/features/trades/queries'
-import { shortDateLabel } from '@/lib/dates'
-import type { CardDefinition } from '@/features/cards/types'
+import { useEffect, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
+import { useLocation, useNavigate } from 'react-router'
+import { ScrollPanel } from '@/components/panels/ScrollPanel'
+import { Icon } from '@/components/ui/Icon'
+import { withdrawTrade } from '@/features/trades/api'
+import { TradeRow } from '@/features/trades/components/TradeRow'
+import { TRADES_COPY } from '@/features/trades/messages'
+import { refreshTrades, useTrades } from '@/features/trades/queries'
+import type { Trade } from '@/features/trades/types'
+import { ApiError } from '@/lib/http'
 
+/** Stato della navigazione dopo l'invio di una proposta: a chi è partita. */
+export interface TradeSentState {
+  sentTo: string
+}
+
+/**
+ * Scambi · Inviati (tavola Scambi-Inviati): le proposte in attesa di risposta, con Ritira, e
+ * quelle da rifare perché una carta non c'era più. Dopo un invio, in alto la conferma.
+ */
 export function TradesSentPage() {
-  const trades = useTrades('SENT')
-  const { byId } = useCatalog()
+  const sent = useTrades('SENT')
+  const queryClient = useQueryClient()
+  const location = useLocation()
+  const navigate = useNavigate()
+  // La conferma dell'invio si legge una volta, poi si toglie dallo stato della navigazione.
+  const [sentTo] = useState(() => (location.state as TradeSentState | null)?.sentTo)
+  useEffect(() => {
+    if (location.state) navigate(location.pathname, { replace: true, state: null })
+  }, [location.state, location.pathname, navigate])
+  const [withdrawing, setWithdrawing] = useState<number | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
+  const [failed, setFailed] = useState<{ id: number; text: string } | null>(null)
 
-  if (trades.length === 0) {
-    return (
-      <section className="flex min-h-80 flex-col items-center justify-center gap-4 text-center">
-        <h2 className="type-h2 text-text">Non hai scambi inviati</h2>
-        <p className="max-w-md text-text-muted type-body">
-          Le proposte che invii restano qui fino a una risposta.
-        </p>
-      </section>
-    )
+  async function withdraw(trade: Trade) {
+    setWithdrawing(trade.id)
+    setFailed(null)
+    try {
+      await withdrawTrade(trade.id)
+      setNotice(`Proposta a ${trade.counterpart.nickname} ritirata.`)
+    } catch (error) {
+      setFailed({
+        id: trade.id,
+        text:
+          error instanceof ApiError && error.status === 409
+            ? `${trade.counterpart.nickname} ha già risposto: la proposta non è più in attesa.`
+            : TRADES_COPY.actionFailed,
+      })
+    } finally {
+      await refreshTrades(queryClient)
+      setWithdrawing(null)
+    }
   }
 
-  return (
-    <section aria-label="Scambi inviati" className="grid gap-4">
-      {trades.map((trade) => {
-        const offered = trade.offeredCardIds.map((id) => byId.get(id)).filter(Boolean)
-        const requested = trade.requestedCardIds.map((id) => byId.get(id)).filter(Boolean)
-        return (
-          <article
+  const pending = sent.filter((t) => t.status === 'PENDING')
+  const redo = sent.filter((t) => t.status === 'INVALID')
+
+  const section = (title: string, items: Trade[]) =>
+    items.length > 0 && (
+      <ScrollPanel title={title}>
+        {items.map((trade) => (
+          <TradeRow
             key={trade.id}
-            className="rounded-lg grid gap-4 p-5 glass md:grid-cols-[14rem_1fr_10rem] md:items-center"
-          >
-            <header className="flex items-center gap-3">
-              <PlayerAvatar player={trade.player} size={56} />
-              <div>
-                <p className="text-text-muted type-meta">A {trade.player.nickname}</p>
-                <Pill tone={trade.status === 'PENDING' ? 'gold' : 'muted'}>
-                  {trade.status === 'PENDING' ? 'In attesa' : 'Rifiutato'}
-                </Pill>
-              </div>
-            </header>
-            <div className="grid grid-cols-2 gap-3">
-              <TradeCardStrip
-                cards={offered.filter((card): card is CardDefinition => !!card)}
-                label="Offri"
-              />
-              <TradeCardStrip
-                cards={requested.filter((card): card is CardDefinition => !!card)}
-                label="Richiedi"
-              />
-            </div>
-            <div className="flex flex-col items-end gap-3">
-              <p className="text-text-muted type-meta">{shortDateLabel(trade.createdAt)}</p>
-              {trade.status === 'PENDING' && <SecondaryButton>Ritira</SecondaryButton>}
-            </div>
-          </article>
-        )
-      })}
-    </section>
+            trade={trade}
+            onWithdraw={() => withdraw(trade)}
+            withdrawing={withdrawing === trade.id}
+            error={failed?.id === trade.id ? failed.text : undefined}
+          />
+        ))}
+      </ScrollPanel>
+    )
+
+  const confirmation = notice ?? (sentTo ? `Ermes porta la tua proposta a ${sentTo}.` : null)
+
+  return (
+    <>
+      {confirmation && (
+        <output className="flex shrink-0 items-center gap-2 text-success type-meta-strong">
+          <Icon name="conferma" size={18} />
+          {confirmation}
+        </output>
+      )}
+      {pending.length === 0 && redo.length === 0 ? (
+        <p className="py-10 text-center text-text-muted type-body">{TRADES_COPY.emptySent}</p>
+      ) : (
+        <>
+          {section(TRADES_COPY.pendingSection, pending)}
+          {section(TRADES_COPY.redoSection, redo)}
+        </>
+      )}
+    </>
   )
 }

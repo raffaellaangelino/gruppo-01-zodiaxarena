@@ -49,17 +49,28 @@ export function SelectField({
     : 'inset-ring inset-ring-field-border focus-within:inset-ring-2 focus-within:inset-ring-field-border-focus'
 
   if (variant === 'filter') {
+    // Tutta la pillola apre il menu: il <select> nativo, invisibile, la copre per intero (manina
+    // ovunque, tastiera e ruota del telefono comprese); sotto si vedono nome, scelta e freccia.
+    const chosen = options.find((option) => option.value === value)?.label ?? placeholder
     return (
       <div
-        className={`relative flex h-9 items-center gap-1 rounded-pill pr-9 pl-4 inset-ring inset-ring-field-border focus-within:inset-ring-2 focus-within:inset-ring-field-border-focus ${className}`}
+        className={`relative flex h-9 shrink-0 items-center gap-1 rounded-pill pr-9 pl-4 inset-ring inset-ring-field-border focus-within:inset-ring-2 focus-within:inset-ring-field-border-focus hover:inset-ring-field-border-focus ${className}`}
       >
-        <label htmlFor={selectId} className="shrink-0 text-text type-meta-strong">
+        <label htmlFor={selectId} className="text-text type-meta-strong">
           {label}:
         </label>
+        <span aria-hidden="true" className="text-gold-bright type-meta-strong">
+          {chosen}
+        </span>
+        <Icon
+          name="espandi"
+          size={14}
+          className="pointer-events-none absolute right-3.5 text-text-muted"
+        />
         <select
           id={selectId}
           value={value}
-          className="field-sizing-content h-full min-w-0 cursor-pointer appearance-none bg-transparent text-gold-bright shadow-none outline-none type-meta-strong"
+          className="absolute inset-0 size-full cursor-pointer appearance-none rounded-pill opacity-0"
           {...selectProps}
         >
           {options.map((option) => (
@@ -68,11 +79,6 @@ export function SelectField({
             </option>
           ))}
         </select>
-        <Icon
-          name="espandi"
-          size={14}
-          className="pointer-events-none absolute right-3.5 text-text-muted"
-        />
       </div>
     )
   }
