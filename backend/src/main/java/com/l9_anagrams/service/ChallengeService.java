@@ -39,7 +39,7 @@ public class ChallengeService {
 	private final ChallengeDeckService deckService;
 	private final EngineClient engineClient;
 	private final ChallengeEngineMapper engineMapper;
-	private final ChallengeSseRegistry sseRegistry;
+	private final NotificationSseRegistry sseRegistry;
 
 	public ChallengeService(
 			ChallengeRepo challengeRepo,
@@ -48,7 +48,7 @@ public class ChallengeService {
 			ChallengeDeckService deckService,
 			EngineClient engineClient,
 			ChallengeEngineMapper engineMapper,
-			ChallengeSseRegistry sseRegistry) {
+			NotificationSseRegistry sseRegistry) {
 		this.challengeRepo = challengeRepo;
 		this.matchRepo = matchRepo;
 		this.playerRepo = playerRepo;

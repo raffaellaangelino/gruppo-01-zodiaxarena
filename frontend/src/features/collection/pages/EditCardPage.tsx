@@ -82,8 +82,12 @@ export function EditCardPage() {
         <header className="edit-card-header">
           <div>
             <p className="edit-card-eyebrow">Modifica carta · ID 003</p>
-            <h1>{values.planet} in {values.sign}</h1>
-            <p>{values.type} · Elemento: {values.element} · Rarità: {values.rarity}</p>
+            <h1>
+              {values.planet} in {values.sign}
+            </h1>
+            <p>
+              {values.type} · Elemento: {values.element} · Rarità: {values.rarity}
+            </p>
           </div>
           <div className="edit-card-header__actions">
             <TertiaryLink size="s" to={PATHS.collection}>
@@ -144,7 +148,9 @@ export function EditCardPage() {
                 </div>
                 <div className="card-conflict__comparison">
                   <StatSet title="Valori stampati sulla carta" attack="21" defense="10" />
-                  <span className="card-conflict__versus" aria-hidden="true">VS</span>
+                  <span className="card-conflict__versus" aria-hidden="true">
+                    VS
+                  </span>
                   <StatSet title="Valori calcolati dalle regole" attack="26" defense="13" />
                 </div>
                 <fieldset className="card-conflict__choices">
@@ -205,14 +211,22 @@ export function EditCardPage() {
             <div className="edit-card-preview__summary">
               <img src={marteCard} alt="" />
               <p>
-                <strong>{values.planet} in {values.sign}</strong>
-                <span>{values.type} · {values.element}</span>
+                <strong>
+                  {values.planet} in {values.sign}
+                </strong>
+                <span>
+                  {values.type} · {values.element}
+                </span>
               </p>
             </div>
             {showPreviewStats && (
               <div className="edit-card-preview__stats" aria-live="polite">
-                <span>Attacco <strong>{activeAttack}</strong></span>
-                <span>Difesa <strong>{activeDefense}</strong></span>
+                <span>
+                  Attacco <strong>{activeAttack}</strong>
+                </span>
+                <span>
+                  Difesa <strong>{activeDefense}</strong>
+                </span>
               </div>
             )}
             <label className="edit-card-preview__toggle">
@@ -243,7 +257,9 @@ function EditorSelect({ label, value, options, onChange }: EditorSelectProps) {
       <span>{label}</span>
       <select value={value} onChange={(event) => onChange(event.target.value)}>
         {options.map((option) => (
-          <option key={option} value={option}>{option}</option>
+          <option key={option} value={option}>
+            {option}
+          </option>
         ))}
       </select>
     </label>
@@ -266,21 +282,19 @@ function EditorInput({ label, value, type, onChange }: EditorInputProps) {
   )
 }
 
-function StatSet({
-  title,
-  attack,
-  defense,
-}: {
-  title: string
-  attack: string
-  defense: string
-}) {
+function StatSet({ title, attack, defense }: { title: string; attack: string; defense: string }) {
   return (
     <div className="card-conflict__set">
       <h3>{title}</h3>
       <div className="card-conflict__stats">
-        <span><i>ATK</i>{attack}</span>
-        <span><i>DEF</i>{defense}</span>
+        <span>
+          <i>ATK</i>
+          {attack}
+        </span>
+        <span>
+          <i>DEF</i>
+          {defense}
+        </span>
       </div>
     </div>
   )
