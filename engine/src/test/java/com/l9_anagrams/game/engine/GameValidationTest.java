@@ -31,11 +31,25 @@ class GameValidationTest {
 			"Sole", "Marte", "Luna", "Giove", "Saturno", "Mercurio", "Venere");
 
 	@Test
-	void acceptsZeroOrOneAscendantWithAValidDeck() {
-		assertDoesNotThrow(() -> new Game(input(new Player(God.ERA, Optional.empty(), validCards()))).play());
-		assertDoesNotThrow(() -> new Game(input(new Player(God.ERA, null, validCards()))).play());
-		assertDoesNotThrow(() -> new Game(input(new Player(God.ERA,
-				Optional.of(new Ascendant(sign("Leone", Element.FUOCO))), validCards()))).play());
+	void acceptsAValidDeckWithAscendant() {
+		assertDoesNotThrow(() -> new Game(input(validPlayer(validCards()))).play());
+	}
+
+	@Test
+	void rejectsDeckWithoutAscendant() {
+		IllegalDeckException error = assertInvalid(new Player(God.ERA, Optional.empty(), validCards()));
+		assertEquals("PLAYER1 has an invalid deck: V2 ASCENDANT_MISSING", error.getMessage());
+
+		IllegalDeckException nullAscendant = assertInvalid(new Player(God.ERA, null, validCards()));
+		assertTrue(nullAscendant.getMessage().contains("V2 ASCENDANT_MISSING"));
+	}
+
+	@Test
+	void reportsEveryProblemOfTheDeck() {
+		IllegalDeckException error = assertInvalid(new Player(God.ERA, Optional.empty(), validCards().subList(0, 6)));
+
+		assertEquals("PLAYER1 has an invalid deck: V2 ASCENDANT_MISSING, V3 CARD_COUNT, "
+				+ "V4 PLANET_MISSING VENERE, V8 ELEMENT_MISSING ARIA", error.getMessage());
 	}
 
 	@Test
@@ -54,10 +68,9 @@ class GameValidationTest {
 	@Test
 	void rejectsDecksThatDoNotContainExactlySevenCards() {
 		List<Card> cards = validCards();
-		IllegalDeckException error = assertInvalid(
-				new Player(God.ERA, Optional.empty(), cards.subList(0, 6)));
+		IllegalDeckException error = assertInvalid(validPlayer(cards.subList(0, 6)));
 
-		assertTrue(error.getMessage().contains("exactly 7 cards"));
+		assertTrue(error.getMessage().contains("V3 CARD_COUNT"));
 		assertEquals(DeckOwner.PLAYER1, error.deckOwner());
 	}
 
@@ -65,27 +78,28 @@ class GameValidationTest {
 	void rejectsMissingOrRepeatedPlanet() {
 		List<Card> cards = new ArrayList<>(validCards());
 		cards.set(6, new Card(cards.get(6).sign(), cards.get(0).planet(), House.I));
-		IllegalDeckException error = assertInvalid(new Player(God.ERA, Optional.empty(), cards));
+		IllegalDeckException error = assertInvalid(validPlayer(cards));
 
-		assertTrue(error.getMessage().contains("exactly one card for planet"));
+		assertTrue(error.getMessage().contains("V4 PLANET_DUPLICATE SOLE"));
+		assertTrue(error.getMessage().contains("V4 PLANET_MISSING VENERE"));
 	}
 
 	@Test
 	void requiresAtLeastOneCardForEveryElement() {
 		List<Card> cards = cardsForElements(Element.FUOCO, Element.FUOCO, Element.FUOCO,
 				Element.TERRA, Element.TERRA, Element.ACQUA, Element.ACQUA);
-		IllegalDeckException error = assertInvalid(new Player(God.ERA, Optional.empty(), cards));
+		IllegalDeckException error = assertInvalid(validPlayer(cards));
 
-		assertTrue(error.getMessage().contains("at least 1 card for element ARIA"));
+		assertTrue(error.getMessage().contains("V8 ELEMENT_MISSING ARIA"));
 	}
 
 	@Test
 	void rejectsMoreThanThreeCardsForAnElement() {
 		List<Card> cards = cardsForElements(Element.FUOCO, Element.FUOCO, Element.FUOCO, Element.FUOCO,
 				Element.TERRA, Element.ACQUA, Element.ARIA);
-		IllegalDeckException error = assertInvalid(new Player(God.ERA, Optional.empty(), cards));
+		IllegalDeckException error = assertInvalid(validPlayer(cards));
 
-		assertTrue(error.getMessage().contains("at most 3 cards for element FUOCO"));
+		assertTrue(error.getMessage().contains("V8 ELEMENT_EXCESS FUOCO"));
 	}
 
 	private static IllegalDeckException assertInvalid(Player player) {
@@ -95,8 +109,8 @@ class GameValidationTest {
 
 	@Test
 	void identifiesPlayerTwoWhenItsDeckIsInvalid() {
-		Player validPlayer = new Player(God.ERA, Optional.empty(), validCards());
-		Player invalidPlayer = new Player(God.ERA, Optional.empty(), validCards().subList(0, 6));
+		Player validPlayer = validPlayer(validCards());
+		Player invalidPlayer = validPlayer(validCards().subList(0, 6));
 		GameInput input = new GameInput(validPlayer, invalidPlayer, Optional.of(1L));
 
 		IllegalDeckException error = assertThrows(IllegalDeckException.class, () -> new Game(input).play());
@@ -116,7 +130,12 @@ class GameValidationTest {
 	}
 
 	private static GameInput input(Player playerA) {
-		return new GameInput(playerA, new Player(God.ERA, Optional.empty(), validCards()), Optional.of(1L));
+		return new GameInput(playerA, validPlayer(validCards()), Optional.of(1L));
+	}
+
+	/** Giocatore con Ascendente: il mazzo dipende solo dalle carte passate. */
+	private static Player validPlayer(List<Card> cards) {
+		return new Player(God.ERA, Optional.of(new Ascendant(sign("Leone", Element.FUOCO))), cards);
 	}
 
 	private static List<Card> validCards() {

@@ -1,9 +1,15 @@
-import { USE_MOCKS } from '@/config/env'
+import { shouldUseMocks } from '@/config/env'
 import { request } from '@/lib/http'
-import { deckMock, saveDeckMock } from '@/mocks/decks'
+import { createDeckMock, deckListMock, deckMock, saveDeckMock } from '@/mocks/decks'
 import { mockResponse } from '@/mocks/mockResponse'
-import type { DeckDto } from '@/features/decks/dto'
+import type { DeckDto, DeckListDto } from '@/features/decks/dto'
 import type { DeckSlot } from '@/features/decks/types'
+
+/** Mazzi del giocatore autenticato, con il limite di creazione del backend. */
+export async function fetchDecks(signal?: AbortSignal): Promise<DeckListDto> {
+  if (shouldUseMocks()) return mockResponse(deckListMock(), signal)
+  return request<DeckListDto>('/decks', { signal })
+}
 
 /**
  * Un mazzo del giocatore: `GET /api/decks/{id}` (contratto API §5.1, con più mazzi per giocatore).
@@ -15,7 +21,7 @@ import type { DeckSlot } from '@/features/decks/types'
  * @throws {import('@/lib/http').ApiError} 404 se il mazzo non esiste o è di un altro giocatore.
  */
 export async function fetchDeck(id: number, signal?: AbortSignal): Promise<DeckDto> {
-  if (USE_MOCKS) return mockResponse(deckMock(id), signal)
+  if (shouldUseMocks()) return mockResponse(deckMock(id), signal)
   return request<DeckDto>(`/decks/${id}`, { signal })
 }
 
@@ -23,6 +29,12 @@ export async function fetchDeck(id: number, signal?: AbortSignal): Promise<DeckD
 export interface DeckSaveBody {
   name: string
   slots: Record<DeckSlot, number | null>
+}
+
+/** Crea un mazzo (anche incompleto) del giocatore autenticato. */
+export async function createDeck(body: DeckSaveBody): Promise<DeckDto> {
+  if (shouldUseMocks()) return mockResponse(createDeckMock(body))
+  return request<DeckDto>('/decks', { method: 'POST', body })
 }
 
 /**
@@ -35,6 +47,6 @@ export interface DeckSaveBody {
  * @throws {import('@/lib/http').ApiError} 422 `CARD_NOT_OWNED`, 404 se il mazzo non è suo.
  */
 export async function saveDeck(id: number, body: DeckSaveBody): Promise<DeckDto> {
-  if (USE_MOCKS) return mockResponse(saveDeckMock(id, body))
+  if (shouldUseMocks()) return mockResponse(saveDeckMock(id, body))
   return request<DeckDto>(`/decks/${id}`, { method: 'PUT', body })
 }

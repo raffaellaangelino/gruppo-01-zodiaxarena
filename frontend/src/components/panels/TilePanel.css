@@ -126,4 +126,13 @@
     overflow: visible;
     pointer-events: none;
   }
+
+  /* Tessera che riempie una colonna flex (ScrollPanel, lati del tavolo dello scambio): il
+     contenuto si allunga con lei, così una lista dentro può scorrere invece della pagina. */
+  .tile-panel--scroll > .tile-panel__content {
+    display: flex;
+    min-height: 0;
+    flex: 1;
+    flex-direction: column;
+  }
 }

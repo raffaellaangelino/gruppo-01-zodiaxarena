@@ -9,6 +9,7 @@ export const PATHS = {
   rules: '/regolamento',
   privacy: '/privacy',
   collection: '/collezione',
+  editCard: '/collezione/modifica-carta',
   deck: '/collezione/cielo',
   challenges: '/sfide',
   challengesSent: '/sfide/inviate',
@@ -20,12 +21,18 @@ export const PATHS = {
   /** Modello del percorso: per un link usare {@link matchVerdictPath}. */
   matchVerdict: '/partite/:matchId/verdetto',
   trades: '/scambi',
+  tradesSent: '/scambi/inviati',
+  tradesClosed: '/scambi/conclusi',
+  newTrade: '/scambi/nuovo',
   shop: '/negozio',
   /** Modello del percorso: per un link usare {@link packOpeningPath}. */
   packOpening: '/negozio/apertura/:openingId',
   missions: '/missioni',
+  groups: '/gruppi',
   faction: '/fazione',
   profile: '/profilo',
+  playerProfile: '/profilo/giocatore/:playerId',
+  settings: '/impostazioni',
   notifications: '/notifiche',
 } as const
 
@@ -37,6 +44,16 @@ export const PATHS = {
  */
 export function newChallengePath(opponentId?: number): string {
   return opponentId ? `${PATHS.newChallenge}?avversario=${opponentId}` : PATHS.newChallenge
+}
+
+/**
+ * Nuovo scambio (tavolo dello scambio), con il giocatore già scelto se si arriva da "Proponi".
+ *
+ * @param playerId Con chi scambiare.
+ * @returns Il percorso.
+ */
+export function newTradePath(playerId?: number): string {
+  return playerId ? `${PATHS.newTrade}?con=${playerId}` : PATHS.newTrade
 }
 
 /**
@@ -73,8 +90,11 @@ export function matchVerdictPath(matchId: number): string {
  * L'apertura di un pacchetto (rivelazione e riepilogo).
  *
  * @param openingId Apertura.
+ * @param packCode Pacchetto aperto: la risposta del backend non lo dice, e senza la pagina non sa
+ *   nome e prezzo per "Aprine un altro". Sta nell'indirizzo, così resta anche ricaricando.
  * @returns Il percorso.
  */
-export function packOpeningPath(openingId: number): string {
-  return `/negozio/apertura/${openingId}`
+export function packOpeningPath(openingId: number, packCode?: string): string {
+  const base = `/negozio/apertura/${openingId}`
+  return packCode ? `${base}?pacchetto=${encodeURIComponent(packCode)}` : base
 }

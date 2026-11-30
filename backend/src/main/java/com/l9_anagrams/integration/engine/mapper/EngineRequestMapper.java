@@ -1,6 +1,8 @@
 package com.l9_anagrams.integration.engine.mapper;
 
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -8,6 +10,10 @@ import org.springframework.stereotype.Component;
 
 import com.l9_anagrams.entity.SignType;
 import com.l9_anagrams.integration.engine.dto.CreatureCardSnapshot;
+import com.l9_anagrams.integration.engine.dto.DeckSnapshot;
+import com.l9_anagrams.integration.engine.dto.DeckValidationResult;
+import com.l9_anagrams.integration.engine.dto.EngineDeckValidationRequest;
+import com.l9_anagrams.integration.engine.dto.EngineDeckValidationResponse;
 import com.l9_anagrams.integration.engine.dto.EngineElement;
 import com.l9_anagrams.integration.engine.dto.EngineGameRequest;
 import com.l9_anagrams.integration.engine.dto.MatchParticipantSnapshot;
@@ -25,13 +31,48 @@ public class EngineRequestMapper {
 		return new EngineGameRequest(toEnginePlayer(player1), toEnginePlayer(player2), seed);
 	}
 
+	/** Il mazzo da validare con POST /api/validate-deck: senza Dio, che non fa parte del mazzo. */
+	public EngineDeckValidationRequest toEngineDeckRequest(DeckSnapshot deck) {
+		Objects.requireNonNull(deck, "Deck snapshot is required");
+		return new EngineDeckValidationRequest(toEngineAscendant(deck), toEngineCards(deck));
+	}
+
+	/** Dalla risposta dell'engine al vocabolario del backend (ARIA -> AIR, ...). */
+	public DeckValidationResult toDeckValidationResult(EngineDeckValidationResponse response) {
+		List<DeckValidationResult.DeckRuleProblem> problems = response.problems() == null
+				? List.of()
+				: response.problems().stream()
+						.map(problem -> new DeckValidationResult.DeckRuleProblem(
+								problem.rule(),
+								problem.code(),
+								problem.element() == null ? null : toSignType(problem.element()),
+								problem.planet()))
+						.toList();
+
+		Map<SignType, Integer> balance = new EnumMap<>(SignType.class);
+		for (SignType type : SignType.values()) {
+			balance.put(type, 0);
+		}
+		if (response.elementBalance() != null) {
+			response.elementBalance().forEach((element, count) -> balance.put(toSignType(element), count));
+		}
+		return new DeckValidationResult(response.valid(), problems, balance);
+	}
+
 	private EngineGameRequest.EnginePlayer toEnginePlayer(MatchParticipantSnapshot participant) {
-		List<EngineGameRequest.EngineCard> cards = participant.deck().cards().stream()
+		return new EngineGameRequest.EnginePlayer(
+				participant.player().god(), toEngineAscendant(participant.deck()), toEngineCards(participant.deck()));
+	}
+
+	private Optional<EngineGameRequest.EngineAscendant> toEngineAscendant(DeckSnapshot deck) {
+		return deck.ascendant()
+				.map(value -> new EngineGameRequest.EngineAscendant(toEngineSign(value.sign())));
+	}
+
+	private List<EngineGameRequest.EngineCard> toEngineCards(DeckSnapshot deck) {
+		return deck.cards().stream()
 				.map(this::toEngineCard)
 				.toList();
-		Optional<EngineGameRequest.EngineAscendant> ascendant = participant.deck().ascendant()
-				.map(value -> new EngineGameRequest.EngineAscendant(toEngineSign(value.sign())));
-		return new EngineGameRequest.EnginePlayer(participant.player().god(), ascendant, cards);
 	}
 
 	private EngineGameRequest.EngineCard toEngineCard(CreatureCardSnapshot card) {
@@ -53,6 +94,15 @@ public class EngineRequestMapper {
 			case FIRE -> EngineElement.FUOCO;
 			case EARTH -> EngineElement.TERRA;
 			case AIR -> EngineElement.ARIA;
+		};
+	}
+
+	private SignType toSignType(EngineElement element) {
+		return switch (element) {
+			case ACQUA -> SignType.WATER;
+			case FUOCO -> SignType.FIRE;
+			case TERRA -> SignType.EARTH;
+			case ARIA -> SignType.AIR;
 		};
 	}
 }

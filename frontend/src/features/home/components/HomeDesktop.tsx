@@ -1,11 +1,6 @@
-import { MEDIA } from '@/config/breakpoints'
-import { HighlightsBand } from '@/features/home/components/HighlightsBand'
-import { HomeScene } from '@/features/home/components/HomeScene'
-import { WaitingPanel } from '@/features/home/components/WaitingPanel'
-import { buildHighlights } from '@/features/home/highlights'
+import { DashboardGrid } from '@/features/home/components/DashboardGrid'
 import type { HomeSummary } from '@/features/home/types'
 import type { PlayerSummary } from '@/features/player/types'
-import { useMediaQuery } from '@/hooks/useMediaQuery'
 
 /** Proprietà delle due impaginazioni della Home. */
 export interface HomeLayoutProps {
@@ -18,19 +13,17 @@ export interface HomeLayoutProps {
  * a destra "Ti aspettano", centrati ciascuno in verticale tra la barra e la Banda.
  */
 export function HomeDesktop({ home, player }: HomeLayoutProps) {
-  const isWide = useMediaQuery(MEDIA.wide)
   return (
-    <div className="relative flex h-dvh min-h-180 flex-col pt-(--shell-top)">
-      <div className="flex min-h-0 flex-1 items-center justify-between gap-8 pr-8 pl-19">
-        <HomeScene compact={false} rewarded={home.rewardedChallenges} />
-        {home.waiting.length > 0 && (
-          <WaitingPanel items={home.waiting} compact={false} className="w-97.5 shrink-0" />
-        )}
+    <div className="relative mx-auto w-full max-w-[90rem] px-8 pt-(--shell-top) pb-8">
+      <header className="flex items-end justify-between gap-6 pt-8">
+        <div>
+          <p className="type-eyebrow tracking-[0.12em] text-gold uppercase">La tua Arena</p>
+          <h1 className="mt-2 text-text type-h1">Ciao, {player.nickname}</h1>
+        </div>
+      </header>
+      <div className="mt-6">
+        <DashboardGrid home={home} player={player} />
       </div>
-      <HighlightsBand
-        highlights={buildHighlights(home, player, isWide ? 'band' : 'band-narrow')}
-        className="mx-8 mb-6.5 h-24 shrink-0"
-      />
     </div>
   )
 }

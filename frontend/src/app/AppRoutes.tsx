@@ -4,7 +4,6 @@ import { BootGate } from '@/app/boot/BootGate'
 import { PATHS } from '@/app/paths'
 import { AppShell } from '@/app/shell/AppShell'
 import { GuestOnly } from '@/features/auth/components/GuestOnly'
-import { LogoutButton } from '@/features/auth/components/LogoutButton'
 import { RequireAuth } from '@/features/auth/components/RequireAuth'
 import { LoginPage } from '@/features/auth/pages/LoginPage'
 import { ChallengesLayout } from '@/features/challenges/components/ChallengesLayout'
@@ -25,14 +24,28 @@ import { FactionPage } from '@/features/onboarding/pages/FactionPage'
 import { RegisterPage } from '@/features/registration/pages/RegisterPage'
 import { CollectionPage } from '@/features/collection/pages/CollectionPage'
 import { SkyPage } from '@/features/decks/pages/SkyPage'
+import { TradesLayout } from '@/features/trades/components/TradesLayout'
+import { TradesReceivedPage } from '@/features/trades/pages/TradesReceivedPage'
+import { TradesSentPage } from '@/features/trades/pages/TradesSentPage'
+import { TradesClosedPage } from '@/features/trades/pages/TradesClosedPage'
+import { NewTradePage } from '@/features/trades/pages/NewTradePage'
+import { ProfilePage } from '@/features/player/pages/ProfilePage'
+import { FriendProfilePage } from '@/features/player/pages/FriendProfilePage'
+import { FactionPage as ProfileFactionPage } from '@/features/player/pages/FactionPage'
+import { MissionsPage } from '@/features/missions/pages/MissionsPage'
+import { NotificationsPage } from '@/features/notifications/pages/NotificationsPage'
+import { SettingsPage } from '@/features/settings/pages/SettingsPage'
+import { FriendsPage } from '@/features/friends/pages/FriendsPage'
+import { EditCardPage } from '@/features/collection/pages/EditCardPage'
 import { SectionPlaceholder } from '@/pages/SectionPlaceholder'
+import { AUTH_ENABLED } from '@/config/env'
 
 /** Sezioni non ancora costruite: tengono il posto finché arriva la loro issue. */
 const PLACEHOLDERS: { path: string; title: string }[] = [
+  { path: PATHS.deck, title: 'Il tuo Cielo' },
+  { path: PATHS.challenges, title: 'Sfide' },
+  { path: PATHS.newChallenge, title: 'Nuova sfida' },
   { path: PATHS.trades, title: 'Scambi' },
-  { path: PATHS.missions, title: 'Missioni' },
-  { path: PATHS.faction, title: 'La tua Fazione' },
-  { path: PATHS.notifications, title: 'Notifiche' },
 ]
 
 /**
@@ -49,8 +62,14 @@ export function AppRoutes() {
       <Route path={PATHS.privacy} element={<PrivacyPage />} />
       <Route path={PATHS.rules} element={<PublicGuidePage />} />
       <Route element={<GuestOnly />}>
-        <Route path={PATHS.login} element={<LoginPage />} />
-        <Route path={PATHS.register} element={<RegisterPage />} />
+        <Route
+          path={PATHS.login}
+          element={AUTH_ENABLED ? <LoginPage /> : <Navigate to={PATHS.home} replace />}
+        />
+        <Route
+          path={PATHS.register}
+          element={AUTH_ENABLED ? <RegisterPage /> : <Navigate to={PATHS.home} replace />}
+        />
       </Route>
       <Route element={<RequireAuth />}>
         <Route
@@ -67,12 +86,15 @@ export function AppRoutes() {
               <Route path={PATHS.playChallenge} element={<PlayChallengePage />} />
               <Route path={PATHS.match} element={<MatchReplayPage />} />
               <Route path={PATHS.matchVerdict} element={<MatchVerdictPage />} />
+              {/* Apertura del pacchetto e tavolo dello scambio: a schermo intero, come nelle tavole */}
               <Route path={PATHS.packOpening} element={<PackOpeningPage />} />
+              <Route path={PATHS.newTrade} element={<NewTradePage />} />
             </Route>
             <Route element={<AppShell />}>
               <Route path={PATHS.home} element={<HomePage />} />
               <Route path={PATHS.guide} element={<GuidePage />} />
               <Route path={PATHS.collection} element={<CollectionPage />} />
+              <Route path={PATHS.editCard} element={<EditCardPage />} />
               <Route path={PATHS.deck} element={<SkyPage />} />
               <Route path={PATHS.shop} element={<ShopPage />} />
               <Route element={<ChallengesLayout />}>
@@ -80,17 +102,21 @@ export function AppRoutes() {
                 <Route path={PATHS.challengesSent} element={<ChallengesSentPage />} />
                 <Route path={PATHS.newChallenge} element={<NewChallengePage />} />
               </Route>
+              <Route element={<TradesLayout />}>
+                <Route path={PATHS.trades} element={<TradesReceivedPage />} />
+                <Route path={PATHS.tradesSent} element={<TradesSentPage />} />
+                <Route path={PATHS.tradesClosed} element={<TradesClosedPage />} />
+              </Route>
+              <Route path={PATHS.notifications} element={<NotificationsPage />} />
+              <Route path={PATHS.missions} element={<MissionsPage />} />
+              <Route path={PATHS.settings} element={<SettingsPage />} />
+              <Route path={PATHS.groups} element={<FriendsPage />} />
               {PLACEHOLDERS.map(({ path, title }) => (
                 <Route key={path} path={path} element={<SectionPlaceholder title={title} />} />
               ))}
-              <Route
-                path={PATHS.profile}
-                element={
-                  <SectionPlaceholder title="Profilo">
-                    <LogoutButton />
-                  </SectionPlaceholder>
-                }
-              />
+              <Route path={PATHS.profile} element={<ProfilePage />} />
+              <Route path={PATHS.playerProfile} element={<FriendProfilePage />} />
+              <Route path={PATHS.faction} element={<ProfileFactionPage />} />
             </Route>
           </Route>
         </Route>

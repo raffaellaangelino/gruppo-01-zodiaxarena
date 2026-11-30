@@ -47,7 +47,7 @@ export function ShopPage() {
     if (!chosen) return
     purchase.mutate(
       { code: chosen.pack.code, idempotencyKey: chosen.key },
-      { onSuccess: (opening) => navigate(packOpeningPath(opening.openingId)) },
+      { onSuccess: (opening) => navigate(packOpeningPath(opening.openingId, chosen.pack.code)) },
     )
   }
 

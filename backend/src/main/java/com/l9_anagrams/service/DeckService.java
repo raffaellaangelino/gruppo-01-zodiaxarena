@@ -21,6 +21,9 @@ public interface DeckService {
 
     void deleteDeck(String email, Long deckId);
 
-    /** Regole V1-V8 su un mazzo già salvato; la usano le sfide (ChallengeDeckService). */
+    /**
+     * Regole di gioco (V2, V3, V4, V8) su un mazzo già salvato, decise dall'engine;
+     * la usano le sfide (ChallengeDeckService). V1 (Dio) la controlla chi chiama.
+     */
     DeckValidationDto validateDeck(Player player, Deck deck);
 }

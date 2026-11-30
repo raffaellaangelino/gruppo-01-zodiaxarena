@@ -1,0 +1,444 @@
+package com.l9_anagrams.service;
+
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.l9_anagrams.dto.PlayerReferenceDto;
+import com.l9_anagrams.dto.trade.TradableCardDto;
+import com.l9_anagrams.dto.trade.TradeAcceptResponseDto;
+import com.l9_anagrams.dto.trade.TradeCardDto;
+import com.l9_anagrams.dto.trade.TradeCreateRequestDto;
+import com.l9_anagrams.dto.trade.TradeDetailDto;
+import com.l9_anagrams.dto.trade.TradeEventDto;
+import com.l9_anagrams.dto.trade.TradeItemDto;
+import com.l9_anagrams.dto.trade.TradeListResponseDto;
+import com.l9_anagrams.entity.CardDefinition;
+import com.l9_anagrams.entity.Player;
+import com.l9_anagrams.entity.PlayerCard;
+import com.l9_anagrams.entity.Trade;
+import com.l9_anagrams.entity.TradeItem;
+import com.l9_anagrams.enums.TradeInvalidReason;
+import com.l9_anagrams.enums.TradeSide;
+import com.l9_anagrams.enums.TradeStatus;
+import com.l9_anagrams.exception.ApiErrorCode;
+import com.l9_anagrams.exception.ApiException;
+import com.l9_anagrams.exception.ConflictException;
+import com.l9_anagrams.exception.ResourceNotFoundException;
+import com.l9_anagrams.repo.CardDefinitionRepo;
+import com.l9_anagrams.repo.PlayerRepo;
+import com.l9_anagrams.repo.TradeRepo;
+import com.l9_anagrams.service.TradableCopiesCalculator.Inventory;
+
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
+
+/**
+ * Scambi tra giocatori (contratto §9), sul modello delle Sfide.
+ *
+ * Nelle API si parla solo di carte del catalogo { cardId, quantity }; quali copie (PlayerCard)
+ * passano di mano lo decide questo service, all'accettazione. Le copie offerte in scambi
+ * PENDING non sono bloccate: vince il primo scambio accettato.
+ */
+@Service
+public class TradeService {
+	static final int MIN_CARDS_PER_SIDE = 1;
+	static final int MAX_CARDS_PER_SIDE = 5;
+
+	private static final String EVENT_TRADE_RECEIVED = "TRADE_RECEIVED";
+	private static final String EVENT_TRADE_STATUS_CHANGED = "TRADE_STATUS_CHANGED";
+
+	private final TradeRepo tradeRepo;
+	private final PlayerRepo playerRepo;
+	private final CardDefinitionRepo cardDefinitionRepo;
+	private final TradableCopiesCalculator tradableCopies;
+	private final NotificationSseRegistry sseRegistry;
+	private final EntityManager entityManager;
+
+	public TradeService(
+			TradeRepo tradeRepo,
+			PlayerRepo playerRepo,
+			CardDefinitionRepo cardDefinitionRepo,
+			TradableCopiesCalculator tradableCopies,
+			NotificationSseRegistry sseRegistry,
+			EntityManager entityManager) {
+		this.tradeRepo = tradeRepo;
+		this.playerRepo = playerRepo;
+		this.cardDefinitionRepo = cardDefinitionRepo;
+		this.tradableCopies = tradableCopies;
+		this.sseRegistry = sseRegistry;
+		this.entityManager = entityManager;
+	}
+
+	// ------------------------------------------------------------------ elenchi
+
+	/** §9.1: RECEIVED e SENT sono gli scambi PENDING, CLOSED tutti gli altri. */
+	@Transactional(readOnly = true)
+	public TradeListResponseDto list(String email, String box) {
+		Player me = currentPlayer(email);
+		List<Trade> trades;
+		if ("RECEIVED".equalsIgnoreCase(box)) {
+			trades = tradeRepo.findByRecipientIdAndStatusOrderByCreatedAtDesc(me.getId(), TradeStatus.PENDING);
+		} else if ("SENT".equalsIgnoreCase(box)) {
+			trades = tradeRepo.findByProposerIdAndStatusOrderByCreatedAtDesc(me.getId(), TradeStatus.PENDING);
+		} else if ("CLOSED".equalsIgnoreCase(box)) {
+			trades = tradeRepo.findClosed(me.getId());
+		} else {
+			throw new IllegalArgumentException("box must be RECEIVED, SENT or CLOSED");
+		}
+		return new TradeListResponseDto(trades.stream().map(trade -> toItem(trade, me)).toList());
+	}
+
+	/** §9.2: le carte che un amico può dare, con il segno "TI MANCA". */
+	@Transactional(readOnly = true)
+	public List<TradableCardDto> tradableCards(String email, Long playerId) {
+		Player me = currentPlayer(email);
+		Player other = playerRepo.findById(playerId)
+				.orElseThrow(() -> new ResourceNotFoundException("Giocatore non trovato"));
+		requireFriends(me, other);
+
+		Inventory theirs = tradableCopies.inventoryOf(other);
+		Inventory mine = tradableCopies.inventoryOf(me);
+		return theirs.ownedCardIds().stream()
+				.sorted()
+				.filter(cardId -> theirs.tradableCopies(cardId) > 0)
+				.map(cardId -> new TradableCardDto(cardId, theirs.tradableCopies(cardId), mine.quantity(cardId) == 0))
+				.toList();
+	}
+
+	/** §9.4: lo scambio con le conseguenze per chi guarda; 404 se non ne fa parte. */
+	@Transactional(readOnly = true)
+	public TradeDetailDto get(String email, Long tradeId) {
+		Player me = currentPlayer(email);
+		Trade trade = tradeRepo.findByIdAndParticipant(tradeId, me.getId())
+				.orElseThrow(() -> new ResourceNotFoundException("Scambio non trovato"));
+		return toDetail(trade, me, tradableCopies.inventoryOf(me));
+	}
+
+	// ----------------------------------------------------------------- proposta
+
+	/**
+	 * §9.3. I controlli seguono quest'ordine: forma della richiesta (400), a sé stessi (409),
+	 * destinatario inesistente (404), non amici (403), dimensione (422), carte non scambiabili
+	 * (422), copie insufficienti (422). Nessun limite al numero di scambi PENDING.
+	 */
+	@Transactional
+	public TradeDetailDto create(String email, TradeCreateRequestDto request) {
+		requireWellFormed(request.give(), "give");
+		requireWellFormed(request.receive(), "receive");
+
+		Player me = currentPlayer(email);
+		if (me.getId().equals(request.recipientId())) {
+			throw new ConflictException(ApiErrorCode.CANNOT_TRADE_SELF, "A player cannot trade with themselves");
+		}
+		Player recipient = playerRepo.findById(request.recipientId())
+				.orElseThrow(() -> new ResourceNotFoundException("Giocatore non trovato"));
+		requireFriends(me, recipient);
+
+		requireSize(request.give(), "give");
+		requireSize(request.receive(), "receive");
+
+		Inventory mine = tradableCopies.inventoryOf(me);
+		Inventory theirs = tradableCopies.inventoryOf(recipient);
+		for (TradeCardDto card : request.give()) {
+			if (mine.quantity(card.cardId()) > 0 && mine.tradableCopies(card.cardId()) == 0) {
+				throw unprocessable(ApiErrorCode.CARD_NOT_TRADABLE,
+						"Card " + card.cardId() + " is in a deck or is your starter Sun");
+			}
+		}
+		for (TradeCardDto card : request.give()) {
+			if (card.quantity() > mine.tradableCopies(card.cardId())) {
+				throw unprocessable(ApiErrorCode.NOT_ENOUGH_COPIES,
+						"Not enough tradable copies of card " + card.cardId() + " to give");
+			}
+		}
+		for (TradeCardDto card : request.receive()) {
+			if (card.quantity() > theirs.tradableCopies(card.cardId())) {
+				throw unprocessable(ApiErrorCode.NOT_ENOUGH_COPIES,
+						"The other player has not enough tradable copies of card " + card.cardId());
+			}
+		}
+
+		Trade trade = new Trade();
+		trade.setProposer(me);
+		trade.setRecipient(recipient);
+		trade.setStatus(TradeStatus.PENDING);
+		trade.setCreatedAt(LocalDateTime.now());
+		// TODO Q-12: impostare expiresAt quando la scadenza degli scambi sarà decisa
+		Map<Long, CardDefinition> cards = cardsById(request.give(), request.receive());
+		request.give().forEach(card -> trade.addItem(TradeSide.OFFERED, cards.get(card.cardId()), card.quantity()));
+		request.receive().forEach(card -> trade.addItem(TradeSide.REQUESTED, cards.get(card.cardId()), card.quantity()));
+		tradeRepo.save(trade);
+
+		sseRegistry.send(recipient.getId(), EVENT_TRADE_RECEIVED,
+				new TradeEventDto(trade.getId(), TradeStatus.PENDING.name()));
+		return toDetail(trade, me, mine);
+	}
+
+	// ---------------------------------------------------------------- risposte
+
+	/**
+	 * §9.5. Tutto in una transazione: o si muovono tutte le carte o nessuna.
+	 * noRollbackFor: quando le carte non ci sono più, lo stato INVALID va salvato anche
+	 * se la risposta è un 409.
+	 */
+	@Transactional(noRollbackFor = ApiException.class)
+	public TradeAcceptResponseDto accept(String email, Long tradeId) {
+		Player me = currentPlayer(email);
+		Trade trade = tradeRepo.findByIdAndRecipientId(tradeId, me.getId())
+				.orElseThrow(() -> new ResourceNotFoundException("Scambio non trovato"));
+		Player proposer = trade.getProposer();
+
+		// Lock sui due giocatori in ordine di id crescente (evita deadlock), poi sullo scambio
+		lockPlayers(proposer.getId(), me.getId());
+		entityManager.refresh(trade, LockModeType.PESSIMISTIC_WRITE);
+
+		if (trade.getStatus() != TradeStatus.PENDING) {
+			throw noLongerValid(trade.getStatus().name());
+		}
+		// TODO Q-12: se expiresAt < now → status EXPIRED, respondedAt = now, 409 con reason EXPIRED
+		if (!areFriends(proposer, me)) {
+			throw noLongerValid("NO_LONGER_FRIENDS");
+		}
+
+		// Copie scambiabili di entrambi, ricontrollate adesso
+		Inventory proposerCopies = tradableCopies.inventoryOf(proposer);
+		Inventory recipientCopies = tradableCopies.inventoryOf(me);
+		List<TradeItem> offered = trade.itemsOf(TradeSide.OFFERED);
+		List<TradeItem> requested = trade.itemsOf(TradeSide.REQUESTED);
+		if (!enoughCopies(offered, proposerCopies) || !enoughCopies(requested, recipientCopies)) {
+			trade.setStatus(TradeStatus.INVALID);
+			trade.setInvalidReason(TradeInvalidReason.CARD_NO_LONGER_AVAILABLE);
+			trade.setRespondedAt(LocalDateTime.now());
+			tradeRepo.save(trade);
+			throw noLongerValid(TradeInvalidReason.CARD_NO_LONGER_AVAILABLE.name());
+		}
+
+		// Trasferimento: si cambia il proprietario della riga, senza cancellarla
+		// (PackOpeningCard ha una chiave esterna verso PlayerCard)
+		transfer(offered, proposerCopies, me);
+		transfer(requested, recipientCopies, proposer);
+
+		trade.setStatus(TradeStatus.COMPLETED);
+		trade.setRespondedAt(LocalDateTime.now());
+		tradeRepo.save(trade);
+
+		sseRegistry.send(proposer.getId(), EVENT_TRADE_STATUS_CHANGED,
+				new TradeEventDto(trade.getId(), TradeStatus.COMPLETED.name()));
+		// Per chi accetta: riceve le carte offerte dal proposer e dà quelle richieste
+		return new TradeAcceptResponseDto(toCards(offered), toCards(requested));
+	}
+
+	/** Solo il recipient, solo PENDING. */
+	@Transactional
+	public void decline(String email, Long tradeId) {
+		Player me = currentPlayer(email);
+		Trade trade = tradeRepo.findByIdAndRecipientId(tradeId, me.getId())
+				.orElseThrow(() -> new ResourceNotFoundException("Scambio non trovato"));
+		close(trade, TradeStatus.DECLINED);
+		sseRegistry.send(trade.getProposer().getId(), EVENT_TRADE_STATUS_CHANGED,
+				new TradeEventDto(trade.getId(), TradeStatus.DECLINED.name()));
+	}
+
+	/** Solo il proposer, solo PENDING. */
+	@Transactional
+	public void withdraw(String email, Long tradeId) {
+		Player me = currentPlayer(email);
+		Trade trade = tradeRepo.findByIdAndProposerId(tradeId, me.getId())
+				.orElseThrow(() -> new ResourceNotFoundException("Scambio non trovato"));
+		close(trade, TradeStatus.WITHDRAWN);
+		sseRegistry.send(trade.getRecipient().getId(), EVENT_TRADE_STATUS_CHANGED,
+				new TradeEventDto(trade.getId(), TradeStatus.WITHDRAWN.name()));
+	}
+
+	/**
+	 * Riciclo (§4.4, D-023): dopo che il giocatore ha riciclato copie delle carte indicate, gli scambi
+	 * PENDING in cui la sua parte contiene una di quelle carte e non è più coperta dalle sue copie
+	 * scambiabili diventano INVALID (CARD_NO_LONGER_AVAILABLE); l'altro giocatore viene avvisato.
+	 * Il riciclo non è bloccato dagli scambi aperti: è lo stesso controllo di accept, fatto subito.
+	 *
+	 * Va chiamato nella transazione del riciclo, con il giocatore già bloccato e le copie riciclate
+	 * già scritte sul DB (flush): l'inventario le esclude grazie a @SQLRestriction su PlayerCard.
+	 * accept blocca entrambi i giocatori, quindi non può accettare in parallelo uno di questi scambi.
+	 *
+	 * @return gli id degli scambi invalidati, in ordine crescente
+	 */
+	@Transactional
+	public List<Long> invalidateAfterRecycle(Player player, Set<Long> recycledCardIds) {
+		if (recycledCardIds.isEmpty()) {
+			return List.of();
+		}
+		List<Trade> pending = tradeRepo.findPendingInvolving(player.getId());
+		if (pending.isEmpty()) {
+			return List.of();
+		}
+
+		Inventory copies = tradableCopies.inventoryOf(player);
+		List<Long> invalidated = new ArrayList<>();
+		for (Trade trade : pending) {
+			boolean proposer = trade.getProposer().getId().equals(player.getId());
+			// La parte del giocatore: quello che offre se ha proposto, quello che gli è richiesto se l'ha ricevuto
+			List<TradeItem> mySide = trade.itemsOf(proposer ? TradeSide.OFFERED : TradeSide.REQUESTED);
+			boolean touched = mySide.stream()
+					.anyMatch(item -> recycledCardIds.contains(item.getCardDefinition().getId()));
+			if (!touched || enoughCopies(mySide, copies)) {
+				continue;
+			}
+
+			trade.setStatus(TradeStatus.INVALID);
+			trade.setInvalidReason(TradeInvalidReason.CARD_NO_LONGER_AVAILABLE);
+			trade.setRespondedAt(LocalDateTime.now());
+			tradeRepo.save(trade);
+			invalidated.add(trade.getId());
+
+			Player other = proposer ? trade.getRecipient() : trade.getProposer();
+			sseRegistry.send(other.getId(), EVENT_TRADE_STATUS_CHANGED,
+					new TradeEventDto(trade.getId(), TradeStatus.INVALID.name()));
+		}
+		return invalidated;
+	}
+
+	private void close(Trade trade, TradeStatus status) {
+		if (trade.getStatus() != TradeStatus.PENDING) {
+			throw noLongerValid(trade.getStatus().name());
+		}
+		trade.setStatus(status);
+		trade.setRespondedAt(LocalDateTime.now());
+		tradeRepo.save(trade);
+	}
+
+	// ------------------------------------------------------------- amicizia
+
+	/** 403 NOT_FRIENDS se i due giocatori non sono amici (gli scambi sono solo tra amici). */
+	private void requireFriends(Player me, Player other) {
+		if (!areFriends(me, other)) {
+			throw new ApiException(HttpStatus.FORBIDDEN, ApiErrorCode.NOT_FRIENDS, "Players are not friends");
+		}
+	}
+
+	/**
+	 * TODO(96-amicizie): l'entità Friendship non esiste ancora (task 96-backend-amicizie).
+	 * Quando arriva, sostituire questo corpo con la verifica dell'amicizia tra i due giocatori;
+	 * il resto del service non cambia. Finché manca, ogni coppia di giocatori risulta amica.
+	 */
+	private boolean areFriends(Player first, Player second) {
+		return true;
+	}
+
+	// -------------------------------------------------------------- controlli
+
+	/** 400: stesso cardId ripetuto nella stessa lista o quantità minore di 1. */
+	private void requireWellFormed(List<TradeCardDto> cards, String side) {
+		Set<Long> seen = new HashSet<>();
+		for (TradeCardDto card : cards) {
+			if (card.quantity() < 1) {
+				throw new IllegalArgumentException(side + ": quantity must be at least 1");
+			}
+			if (!seen.add(card.cardId())) {
+				throw new IllegalArgumentException(side + ": card " + card.cardId() + " is listed more than once");
+			}
+		}
+	}
+
+	/** 422 TRADE_SIZE: la somma delle quantità di ogni lato deve stare tra 1 e 5. */
+	private void requireSize(List<TradeCardDto> cards, String side) {
+		int total = cards.stream().mapToInt(TradeCardDto::quantity).sum();
+		if (total < MIN_CARDS_PER_SIDE || total > MAX_CARDS_PER_SIDE) {
+			throw unprocessable(ApiErrorCode.TRADE_SIZE,
+					side + ": between " + MIN_CARDS_PER_SIDE + " and " + MAX_CARDS_PER_SIDE + " cards per side");
+		}
+	}
+
+	private boolean enoughCopies(List<TradeItem> items, Inventory owner) {
+		return items.stream().allMatch(item -> item.getQuantity() <= owner.tradableCopies(item.getCardDefinition().getId()));
+	}
+
+	private void transfer(List<TradeItem> items, Inventory from, Player to) {
+		for (TradeItem item : items) {
+			for (PlayerCard copy : from.pickCopiesToGive(item.getCardDefinition().getId(), item.getQuantity())) {
+				copy.setPlayer(to);
+			}
+		}
+	}
+
+	private void lockPlayers(Long firstId, Long secondId) {
+		playerRepo.findByForUpdate(Math.min(firstId, secondId));
+		playerRepo.findByForUpdate(Math.max(firstId, secondId));
+	}
+
+	private ApiException unprocessable(ApiErrorCode code, String message) {
+		return new ApiException(HttpStatus.UNPROCESSABLE_CONTENT, code, message);
+	}
+
+	/** 409 TRADE_NO_LONGER_VALID con il motivo in fieldErrors.reason. */
+	private ApiException noLongerValid(String reason) {
+		return new ApiException(HttpStatus.CONFLICT, ApiErrorCode.TRADE_NO_LONGER_VALID,
+				"The trade is no longer valid: " + reason, Map.of("reason", List.of(reason)));
+	}
+
+	// ---------------------------------------------------------------- risposte
+
+	private TradeItemDto toItem(Trade trade, Player viewer) {
+		View view = viewOf(trade, viewer);
+		return new TradeItemDto(trade.getId(), trade.getStatus(), view.direction(),
+				PlayerReferenceDto.from(view.counterpart()), toCards(view.give()), toCards(view.receive()),
+				trade.getCreatedAt(), trade.getExpiresAt(), trade.getInvalidReason());
+	}
+
+	private TradeDetailDto toDetail(Trade trade, Player viewer, Inventory viewerCopies) {
+		View view = viewOf(trade, viewer);
+		List<TradeDetailDto.ReceiveConsequence> receive = view.receive().stream()
+				.map(item -> new TradeDetailDto.ReceiveConsequence(item.getCardDefinition().getId(),
+						viewerCopies.quantity(item.getCardDefinition().getId()) == 0))
+				.toList();
+		List<TradeDetailDto.GiveConsequence> give = view.give().stream()
+				.map(item -> new TradeDetailDto.GiveConsequence(item.getCardDefinition().getId(),
+						viewerCopies.quantity(item.getCardDefinition().getId()) - item.getQuantity() <= 0))
+				.toList();
+		return new TradeDetailDto(trade.getId(), trade.getStatus(), view.direction(),
+				PlayerReferenceDto.from(view.counterpart()), toCards(view.give()), toCards(view.receive()),
+				trade.getCreatedAt(), trade.getExpiresAt(), trade.getInvalidReason(),
+				new TradeDetailDto.Consequences(receive, give));
+	}
+
+	/** give/receive sempre dal punto di vista di chi guarda. */
+	private record View(String direction, Player counterpart, List<TradeItem> give, List<TradeItem> receive) {
+	}
+
+	private View viewOf(Trade trade, Player viewer) {
+		if (trade.getProposer().getId().equals(viewer.getId())) {
+			return new View("SENT", trade.getRecipient(),
+					trade.itemsOf(TradeSide.OFFERED), trade.itemsOf(TradeSide.REQUESTED));
+		}
+		return new View("RECEIVED", trade.getProposer(),
+				trade.itemsOf(TradeSide.REQUESTED), trade.itemsOf(TradeSide.OFFERED));
+	}
+
+	private List<TradeCardDto> toCards(List<TradeItem> items) {
+		return items.stream()
+				.map(item -> new TradeCardDto(item.getCardDefinition().getId(), item.getQuantity()))
+				.toList();
+	}
+
+	private Map<Long, CardDefinition> cardsById(List<TradeCardDto> give, List<TradeCardDto> receive) {
+		List<Long> ids = new ArrayList<>();
+		give.forEach(card -> ids.add(card.cardId()));
+		receive.forEach(card -> ids.add(card.cardId()));
+		return cardDefinitionRepo.findAllById(ids).stream()
+				.collect(Collectors.toMap(CardDefinition::getId, Function.identity()));
+	}
+
+	private Player currentPlayer(String email) {
+		return playerRepo.findByAppUserEmail(email)
+				.orElseThrow(() -> new ResourceNotFoundException("Giocatore non trovato per l'utente corrente"));
+	}
+}

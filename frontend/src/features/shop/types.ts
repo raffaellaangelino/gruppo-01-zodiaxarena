@@ -1,13 +1,14 @@
 import type { Progress } from '@/domain/game'
 
 /** Tipo di uno slot del pacchetto (contratto §6.1): rarità fissa, oppure la Stella. */
-export type SlotType = 'COMMON' | 'RARE' | 'EPIC' | 'ASCENDANT' | 'STAR'
+export type SlotType = 'COMMON' | 'RARE' | 'EPIC' | 'LEGENDARY' | 'ASCENDANT' | 'STAR'
 
 /** Cosa può uscire dalla Stella. */
 export type StarTier = 'RARE' | 'EPIC' | 'LEGENDARY' | 'ASCENDANT'
 
 /** Garanzie di un pacchetto. */
-export type PackGuarantee = 'SUN_WITHIN_10_STARS' | 'NO_DUPLICATE_EPIC_LEGENDARY' | 'ASCENDANT'
+export type PackGuarantee =
+  'SUN_WITHIN_10_STARS' | 'NO_DUPLICATE_EPIC_LEGENDARY' | 'EPIC' | 'LEGENDARY' | 'ASCENDANT'
 
 /** Perché un pacchetto non si può aprire adesso. */
 export type PackUnavailableReason = 'INSUFFICIENT_CREDITS' | 'LIMIT_REACHED' | 'NOT_YET_RELEASED'
@@ -24,7 +25,8 @@ export interface ShopPack {
   slots: SlotType[]
   starOdds: Record<StarTier, number>
   guarantees: PackGuarantee[]
-  limit: 'ONCE_PER_LUNAR_CYCLE' | null
+  /** Assente per i pacchetti senza limite (il backend non manda il campo). */
+  limit?: 'ONCE_PER_LUNAR_CYCLE' | null
   available: boolean
   unavailableReason: PackUnavailableReason | null
   availableAgainAt: string | null
@@ -52,7 +54,8 @@ export interface OpenedCard {
 /** Un pacchetto aperto: le carte sono del giocatore dal momento dell'acquisto. */
 export interface PackOpening {
   openingId: number
-  packCode: string
+  /** Il backend oggi non lo manda: la pagina lo legge dall'indirizzo (`?pacchetto=`). */
+  packCode?: string
   cards: OpenedCard[]
   balance: number
   sunCounter: Progress

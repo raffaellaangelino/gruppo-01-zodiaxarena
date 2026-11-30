@@ -7,6 +7,7 @@ const SLOT_BG: Record<Exclude<SlotType, 'STAR'>, string> = {
   COMMON: 'var(--za-tier-comune)',
   RARE: 'var(--za-tier-rara)',
   EPIC: 'var(--za-tier-epica)',
+  LEGENDARY: 'var(--za-tier-leggendaria)',
   ASCENDANT: 'linear-gradient(135deg, #7af0ff, #c89bff, #ffe38a)',
 }
 

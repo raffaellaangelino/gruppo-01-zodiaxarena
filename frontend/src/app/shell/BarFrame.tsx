@@ -1,6 +1,9 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
-import { Logo } from '@/components/brand/Logo'
+import logoUrl from '@/assets/images/logo.webp'
+
+/** Proporzione del logo colorato usato nelle barre (400 × 185). */
+const BAR_LOGO_RATIO = 400 / 185
 
 /** Proprietà delle cornici della barra. */
 export interface BarFrameProps {
@@ -15,7 +18,15 @@ export interface BarFrameProps {
 
 /** Il logo, cliccabile solo se ha una destinazione. */
 function BarLogo({ height, to, className }: { height: number; to?: string; className?: string }) {
-  const logo = <Logo height={height} className={to ? undefined : className} />
+  const logo = (
+    <img
+      src={logoUrl}
+      alt="Zodiax Arena"
+      width={Math.round(height * BAR_LOGO_RATIO)}
+      height={height}
+      className={to ? undefined : className}
+    />
+  )
   if (!to) return logo
   return (
     <Link to={to} aria-label="Zodiax Arena, torna all'inizio" className={`flex ${className ?? ''}`}>

@@ -32,7 +32,7 @@ public class GlobalExceptionHandler {
 
 	@ExceptionHandler(ApiException.class)
 	public ResponseEntity<ApiErrorResponse> api(ApiException exception) {
-		return build(exception.getStatus(), exception.getCode(), exception.getMessage(), Map.of());
+		return build(exception.getStatus(), exception.getCode(), exception.getMessage(), exception.getDetails());
 	}
 
 	@ExceptionHandler(DataIntegrityViolationException.class)

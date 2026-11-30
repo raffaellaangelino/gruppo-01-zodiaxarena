@@ -5,6 +5,7 @@ export const SLOT_LABELS: Record<SlotType, [string, string]> = {
   COMMON: ['Comune', 'Comuni'],
   RARE: ['Rara', 'Rare'],
   EPIC: ['Epica', 'Epiche'],
+  LEGENDARY: ['Leggendaria', 'Leggendarie'],
   ASCENDANT: ['Ascendente', 'Ascendenti'],
   STAR: ['Stella', 'Stelle'],
 }
@@ -53,9 +54,17 @@ export const SHOP_COPY = {
           : `${n} carte nuove per il tuo cielo`,
     newForYou: 'Nuova per te',
     duplicate: (v: number) => ['Doppione ·', `+${v}`, 'se lo ricicli'] as const,
+    duplicateRecycled: 'Doppione · riciclato',
     tally: (news: number, dups: number) =>
       `${news} ${news === 1 ? 'nuova' : 'nuove'} · ${dups} ${dups === 1 ? 'doppione' : 'doppioni'}`,
     recycle: (v: number) => `(+${v} crediti se li ricicli)`,
+    recycleAction: (v: number) => `Ricicla i doppioni · +${v}`,
+    recycled: (v: number) => `Doppioni riciclati: +${v} crediti`,
+    recycleFailed: 'Non è andata: le copie sono cambiate o il server non risponde. Riprova.',
+    tradesInvalidated: (n: number) =>
+      n === 1
+        ? 'Uno scambio aperto conteneva una di queste copie: non è più valido.'
+        : `${n} scambi aperti contenevano queste copie: non sono più validi.`,
     toCollection: 'Vai alla Collezione',
     another: (price: number) => `Aprine un altro · ${price}`,
     balance: 'Saldo:',

@@ -2,7 +2,13 @@ import { useMutation, useQueryClient, useSuspenseQuery } from '@tanstack/react-q
 import { useCatalog } from '@/features/cards/queries'
 import { useCollection } from '@/features/collection/queries'
 import { playerSummaryQuery, usePlayerSummary } from '@/features/player/queries'
-import { fetchOpening, fetchShop, purchasePack, type ShopSampleContext } from '@/features/shop/api'
+import {
+  fetchOpening,
+  fetchShop,
+  purchasePack,
+  recycleCopies,
+  type ShopSampleContext,
+} from '@/features/shop/api'
 import type { PackOpening } from '@/features/shop/types'
 
 /** Chiave della cache del Negozio. */
@@ -64,4 +70,26 @@ export function useOpening(id: number): PackOpening | null {
     queryKey: [...SHOP_KEY, 'opening', id],
     queryFn: ({ signal }) => fetchOpening(id, signal),
   }).data
+}
+
+/**
+ * Riciclare copie (i doppioni di un'apertura). Dopo, il saldo nella barra segue la risposta e si
+ * riscaricano collezione, Negozio e scambi (uno scambio aperto con una copia riciclata non è più
+ * valido).
+ *
+ * @returns La mutazione: `mutate(items)`.
+ */
+export function useRecycle() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: recycleCopies,
+    onSuccess: (result) => {
+      queryClient.setQueryData(playerSummaryQuery.queryKey, (player) =>
+        player ? { ...player, credits: result.balance } : player,
+      )
+      void queryClient.invalidateQueries({ queryKey: ['collection'] })
+      void queryClient.invalidateQueries({ queryKey: [...SHOP_KEY, 'packs'] })
+      void queryClient.invalidateQueries({ queryKey: ['trades'] })
+    },
+  })
 }

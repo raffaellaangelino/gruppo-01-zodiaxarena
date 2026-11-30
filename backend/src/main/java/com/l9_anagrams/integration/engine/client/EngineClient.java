@@ -9,9 +9,14 @@ import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
 
 import com.l9_anagrams.integration.engine.config.EngineProperties;
+import com.l9_anagrams.integration.engine.dto.DeckSnapshot;
+import com.l9_anagrams.integration.engine.dto.DeckValidationResult;
+import com.l9_anagrams.integration.engine.dto.EngineDeckValidationRequest;
+import com.l9_anagrams.integration.engine.dto.EngineDeckValidationResponse;
 import com.l9_anagrams.integration.engine.dto.EngineGameRequest;
 import com.l9_anagrams.integration.engine.dto.MatchParticipantSnapshot;
 import com.l9_anagrams.integration.engine.exception.EngineClientException;
@@ -80,20 +85,46 @@ public class EngineClient {
 			MatchParticipantSnapshot player1,
 			MatchParticipantSnapshot player2,
 			Optional<Long> seed) {
+		EngineGameRequest request = requestMapper.toEngineRequest(player1, player2, seed);
+		return post("/api/play-game", request, JsonNode.class);
+	}
+
+	/**
+	 * Chiede all'engine l'esito ufficiale delle regole di gioco per un mazzo (V2, V3, V4, V8).
+	 *
+	 * <p>
+	 * Il mazzo può essere una bozza: l'engine risponde sempre con l'elenco dei problemi, anche
+	 * quando il mazzo non è valido. Il Dio non viene inviato perché non fa parte del mazzo.
+	 * </p>
+	 *
+	 * @param deck snapshot del mazzo, con Ascendente opzionale e le creature complete
+	 * @return esito con problemi ed equilibrio degli elementi, nel vocabolario del backend
+	 * @throws EngineClientException se la chiave API non e' configurata, l'engine non e'
+	 *                               raggiungibile, la richiesta va in timeout o la risposta
+	 *                               non e' quella attesa
+	 */
+	public DeckValidationResult validateDeck(DeckSnapshot deck) {
+		EngineDeckValidationRequest request = requestMapper.toEngineDeckRequest(deck);
+		EngineDeckValidationResponse response = post("/api/validate-deck", request,
+				EngineDeckValidationResponse.class);
+		return requestMapper.toDeckValidationResult(response);
+	}
+
+	/** POST all'engine con la chiave API; traduce ogni errore in {@link EngineClientException}. */
+	private <T> T post(String uri, Object body, Class<T> responseType) {
 		if (properties.apiKey() == null || properties.apiKey().isBlank()) {
 			throw new EngineClientException(HttpStatus.SERVICE_UNAVAILABLE, null,
 					"Engine API key is not configured");
 		}
 
-		EngineGameRequest request = requestMapper.toEngineRequest(player1, player2, seed);
 		try {
-			JsonNode result = restClient.post()
-					.uri("/api/play-game")
+			T result = restClient.post()
+					.uri(uri)
 					.header("X-API-KEY", properties.apiKey())
 					.contentType(MediaType.APPLICATION_JSON)
-					.body(request)
+					.body(body)
 					.retrieve()
-					.body(JsonNode.class);
+					.body(responseType);
 			if (result == null) {
 				throw new EngineClientException(HttpStatus.BAD_GATEWAY, null,
 						"Engine returned an empty response");
@@ -108,6 +139,10 @@ public class EngineClient {
 			}
 			throw new EngineClientException(HttpStatus.SERVICE_UNAVAILABLE, null,
 					"Engine is unavailable");
+		} catch (RestClientException exception) {
+			// Ad esempio un corpo che non si legge come il tipo atteso
+			throw new EngineClientException(HttpStatus.BAD_GATEWAY, null,
+					"Engine returned an unreadable response");
 		}
 	}
 

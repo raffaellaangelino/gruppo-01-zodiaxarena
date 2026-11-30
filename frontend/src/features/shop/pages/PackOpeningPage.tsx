@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
-import { Link, useNavigate, useParams } from 'react-router'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { PATHS } from '@/app/paths'
 import { MockDataNotice } from '@/app/shell/MockDataNotice'
 import { PorticoBackdrop } from '@/components/layout/PorticoBackdrop'
@@ -12,9 +12,10 @@ import { SecondaryLink } from '@/components/ui/SecondaryButton'
 import type { Tier } from '@/domain/game'
 import { useCatalog } from '@/features/cards/queries'
 import type { CardDefinition } from '@/features/cards/types'
-import { SHOP_SAMPLE } from '@/features/shop/api'
+import { shouldUseMocks } from '@/config/env'
+import { TertiaryButton } from '@/components/ui/TertiaryButton'
 import { SHOP_COPY } from '@/features/shop/messages'
-import { useOpening, useShop } from '@/features/shop/queries'
+import { useOpening, useRecycle, useShop } from '@/features/shop/queries'
 import type { OpenedCard } from '@/features/shop/types'
 import './opening.css'
 
@@ -69,7 +70,11 @@ function Reveal({
   const opening = useOpening(id) as NonNullable<ReturnType<typeof useOpening>>
   const shop = useShop()
   const navigate = useNavigate()
-  const pack = shop.packs.find((p) => p.code === opening.packCode)
+  const [params] = useSearchParams()
+  // Il pacchetto: dalla risposta, se un giorno il backend lo manderà, altrimenti dall'indirizzo
+  const packCode = opening.packCode ?? params.get('pacchetto')
+  const pack = shop.packs.find((p) => p.code === packCode)
+  const recycleMutation = useRecycle()
   const reduced = useMemo(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches, [])
 
   // Ordine di rivelazione: prima le carte normali, le Stelle per ultime
@@ -222,7 +227,10 @@ function Reveal({
                             {COPY.newForYou}
                           </span>
                         ) : (
-                          <DuplicateNote value={c.recycleValue} />
+                          <DuplicateNote
+                            value={c.recycleValue}
+                            recycled={recycleMutation.isSuccess}
+                          />
                         )}
                       </>
                     ) : (
@@ -254,7 +262,9 @@ function Reveal({
           <div className="flex flex-col items-center gap-4 md:flex-row md:gap-8">
             <p className="type-body">
               <b>{COPY.tally(news, dups)}</b>{' '}
-              {dups > 0 && <span className="text-text-muted">{COPY.recycle(recycle)}</span>}
+              {dups > 0 && shouldUseMocks() && (
+                <span className="text-text-muted">{COPY.recycle(recycle)}</span>
+              )}
             </p>
             <span aria-hidden="true" className="hidden h-8 w-px bg-line-soft md:block" />
             <p className="flex items-center gap-3 type-body">
@@ -265,6 +275,34 @@ function Reveal({
               </span>
             </p>
           </div>
+          {dups > 0 && !shouldUseMocks() && (
+            <div className="flex flex-col items-center gap-2" aria-live="polite">
+              {recycleMutation.isSuccess ? (
+                <>
+                  <p className="flex items-center gap-2 text-success type-meta-strong">
+                    <Icon name="conferma" size={16} />
+                    {COPY.recycled(recycleMutation.data.creditsGained)}
+                  </p>
+                  {recycleMutation.data.invalidatedTrades.length > 0 && (
+                    <p className="text-warning type-meta">
+                      {COPY.tradesInvalidated(recycleMutation.data.invalidatedTrades.length)}
+                    </p>
+                  )}
+                </>
+              ) : (
+                <TertiaryButton
+                  icon="ricicla"
+                  disabled={recycleMutation.isPending}
+                  onClick={() => recycleMutation.mutate(duplicateItems(cards))}
+                >
+                  {COPY.recycleAction(recycle)}
+                </TertiaryButton>
+              )}
+              {recycleMutation.isError && (
+                <p className="text-danger type-meta">{COPY.recycleFailed}</p>
+              )}
+            </div>
+          )}
           <div className="flex flex-wrap justify-center gap-3">
             <SecondaryLink to={PATHS.collection} className="w-60">
               {COPY.toCollection}
@@ -280,18 +318,31 @@ function Reveal({
             )}
           </div>
           <p className="text-text-muted type-meta">
-            {COPY.balance} <b className="text-text">{opening.balance}</b> {SHOP_COPY.credits}
+            {COPY.balance}{' '}
+            <b className="text-text">{recycleMutation.data?.balance ?? opening.balance}</b>{' '}
+            {SHOP_COPY.credits}
           </p>
         </section>
       </div>
-      {SHOP_SAMPLE && <MockDataNotice />}
+      {shouldUseMocks() && <MockDataNotice />}
     </main>
   )
 }
 
+/**
+ * I doppioni di un'apertura, da riciclare: una copia per ogni volta che una carta è uscita come
+ * doppione. Sono copie in più appena arrivate: mai l'ultima, mai nel Cielo (lo garantisce il server).
+ */
+function duplicateItems(cards: OpenedCard[]): { cardId: number; quantity: number }[] {
+  const counts = new Map<number, number>()
+  for (const c of cards) if (!c.isNew) counts.set(c.cardId, (counts.get(c.cardId) ?? 0) + 1)
+  return [...counts].map(([cardId, quantity]) => ({ cardId, quantity }))
+}
+
 /** "Doppione · +5 se lo ricicli". */
-function DuplicateNote({ value }: { value: number }) {
+function DuplicateNote({ value, recycled }: { value: number; recycled: boolean }) {
   const [before, amount, after] = COPY.duplicate(value)
+  if (recycled) return <span className="text-text-muted type-meta">{COPY.duplicateRecycled}</span>
   return (
     <span className="text-text-muted type-meta">
       {before} <b className="text-text">{amount}</b> {after}
