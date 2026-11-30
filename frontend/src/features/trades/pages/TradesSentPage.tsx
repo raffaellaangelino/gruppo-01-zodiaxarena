@@ -14,7 +14,7 @@ export function TradesSentPage() {
   if (trades.length === 0) {
     return (
       <section className="flex min-h-80 flex-col items-center justify-center gap-4 text-center">
-        <h2 className="text-text type-h2">Non hai scambi inviati</h2>
+        <h2 className="type-h2 text-text">Non hai scambi inviati</h2>
         <p className="max-w-md text-text-muted type-body">
           Le proposte che invii restano qui fino a una risposta.
         </p>
@@ -28,7 +28,10 @@ export function TradesSentPage() {
         const offered = trade.offeredCardIds.map((id) => byId.get(id)).filter(Boolean)
         const requested = trade.requestedCardIds.map((id) => byId.get(id)).filter(Boolean)
         return (
-          <article key={trade.id} className="glass grid gap-4 rounded-lg p-5 md:grid-cols-[14rem_1fr_10rem] md:items-center">
+          <article
+            key={trade.id}
+            className="rounded-lg grid gap-4 p-5 glass md:grid-cols-[14rem_1fr_10rem] md:items-center"
+          >
             <header className="flex items-center gap-3">
               <PlayerAvatar player={trade.player} size={56} />
               <div>
@@ -39,14 +42,18 @@ export function TradesSentPage() {
               </div>
             </header>
             <div className="grid grid-cols-2 gap-3">
-              <TradeCardStrip cards={offered.filter((card): card is CardDefinition => !!card)} label="Offri" />
-              <TradeCardStrip cards={requested.filter((card): card is CardDefinition => !!card)} label="Richiedi" />
+              <TradeCardStrip
+                cards={offered.filter((card): card is CardDefinition => !!card)}
+                label="Offri"
+              />
+              <TradeCardStrip
+                cards={requested.filter((card): card is CardDefinition => !!card)}
+                label="Richiedi"
+              />
             </div>
             <div className="flex flex-col items-end gap-3">
               <p className="text-text-muted type-meta">{shortDateLabel(trade.createdAt)}</p>
-              {trade.status === 'PENDING' && (
-                <SecondaryButton>Ritira</SecondaryButton>
-              )}
+              {trade.status === 'PENDING' && <SecondaryButton>Ritira</SecondaryButton>}
             </div>
           </article>
         )

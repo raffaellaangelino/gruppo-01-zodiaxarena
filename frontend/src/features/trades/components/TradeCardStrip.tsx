@@ -1,13 +1,7 @@
 import { GameCard } from '@/components/game/GameCard'
 import type { CardDefinition } from '@/features/cards/types'
 
-export function TradeCardStrip({
-  cards,
-  label,
-}: {
-  cards: CardDefinition[]
-  label: string
-}) {
+export function TradeCardStrip({ cards, label }: { cards: CardDefinition[]; label: string }) {
   return (
     <section aria-label={label} className="flex min-w-0 flex-col gap-3">
       <h3 className="type-eyebrow tracking-[0.12em] text-gold uppercase">{label}</h3>

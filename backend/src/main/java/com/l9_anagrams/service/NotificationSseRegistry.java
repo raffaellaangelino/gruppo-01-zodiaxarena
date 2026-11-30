@@ -10,7 +10,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 @Service
-public class ChallengeSseRegistry {
+public class NotificationSseRegistry {
 	private final Map<Long, List<SseEmitter>> emitters = new ConcurrentHashMap<>();
 
 	public SseEmitter subscribe(Long playerId) {

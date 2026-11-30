@@ -162,12 +162,7 @@ export function NotificationsDrawer({ empty = false }: NotificationsDrawerProps)
   }
 
   return (
-    <TilePanel
-      as="aside"
-      glass
-      aria-label="Notifiche"
-      className="notifications-drawer"
-    >
+    <TilePanel as="aside" glass aria-label="Notifiche" className="notifications-drawer">
       <div className="notifications-drawer__content">
         <header className="notifications-drawer__header">
           <h1 id="notifications-title">Notifiche</h1>
@@ -217,15 +212,9 @@ export function NotificationsDrawer({ empty = false }: NotificationsDrawerProps)
   )
 }
 
-function NotificationRow({
-  item,
-  onRead,
-}: {
-  item: NotificationItem
-  onRead: () => void
-}) {
+function NotificationRow({ item, onRead }: { item: NotificationItem; onRead: () => void }) {
   return (
-    <li className={`notification-row${item.unread ? ' notification-row--unread' : ''}`}>
+    <li className={`notification-row${item.unread ? 'notification-row--unread' : ''}`}>
       <Link to={item.to} onClick={onRead} className="notification-row__link">
         <span className="notification-row__icon">
           <Icon name={item.icon} size={16} />

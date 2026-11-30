@@ -109,14 +109,8 @@ export function AppRoutes() {
               {PLACEHOLDERS.map(({ path, title }) => (
                 <Route key={path} path={path} element={<SectionPlaceholder title={title} />} />
               ))}
-              <Route
-                path={PATHS.profile}
-                element={<ProfilePage />}
-              />
-              <Route
-                path={PATHS.playerProfile}
-                element={<FriendProfilePage />}
-              />
+              <Route path={PATHS.profile} element={<ProfilePage />} />
+              <Route path={PATHS.playerProfile} element={<FriendProfilePage />} />
               <Route path={PATHS.faction} element={<ProfileFactionPage />} />
             </Route>
           </Route>

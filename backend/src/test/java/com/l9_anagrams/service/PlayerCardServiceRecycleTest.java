@@ -43,6 +43,7 @@ import com.l9_anagrams.repo.CardDefinitionRepo;
 import com.l9_anagrams.repo.DeckRepo;
 import com.l9_anagrams.repo.PlayerCardRepo;
 import com.l9_anagrams.repo.PlayerRepo;
+import com.l9_anagrams.repo.TradeRepo;
 import com.l9_anagrams.service.impl.PlayerCardServiceImpl;
 
 /**
@@ -67,8 +68,10 @@ class PlayerCardServiceRecycleTest {
 	private final CardDefinitionRepo cardDefinitionRepo = mock(CardDefinitionRepo.class);
 	private final DeckRepo deckRepo = mock(DeckRepo.class);
 
-	private final PlayerCardService service =
-			new PlayerCardServiceImpl(playerCardRepo, playerRepo, cardDefinitionRepo, deckRepo);
+	private final TradeRepo tradeRepo = mock(TradeRepo.class);
+
+	private final PlayerCardService service = new PlayerCardServiceImpl(playerCardRepo, playerRepo,
+			cardDefinitionRepo, deckRepo, tradeRepo, new TradableCopiesCalculator(playerCardRepo, deckRepo));
 
 	private final Player player = new Player();
 	/** Tutte le copie create dal test, per controllare quali risultano riciclate. */

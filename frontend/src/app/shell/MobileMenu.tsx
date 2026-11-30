@@ -14,19 +14,21 @@ const EXTRA_ITEMS = [
 ]
 
 export function MobileMenu({ player }: { player: PlayerSummary }) {
-  const [open, setOpen] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
   const location = useLocation()
-
-  useEffect(() => setOpen(false), [location.pathname])
+  // Il menu ricorda la pagina in cui è stato aperto: cambiando pagina si chiude da solo,
+  // senza un effetto che aggiorna lo stato dopo il rendering.
+  const [openAt, setOpenAt] = useState<string | null>(null)
+  const open = openAt === location.pathname
+  const setOpen = (value: boolean) => setOpenAt(value ? location.pathname : null)
 
   useEffect(() => {
     if (!open) return
     const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false)
+      if (event.key === 'Escape') setOpenAt(null)
     }
     const closeOutside = (event: PointerEvent) => {
-      if (!menuRef.current?.contains(event.target as Node)) setOpen(false)
+      if (!menuRef.current?.contains(event.target as Node)) setOpenAt(null)
     }
     document.addEventListener('keydown', closeOnEscape)
     document.addEventListener('pointerdown', closeOutside)
@@ -43,18 +45,14 @@ export function MobileMenu({ player }: { player: PlayerSummary }) {
         aria-label={open ? 'Chiudi il menu' : 'Apri il menu'}
         aria-expanded={open}
         aria-controls="mobile-game-menu"
-        onClick={() => setOpen((value) => !value)}
+        onClick={() => setOpen(!open)}
         className="mobile-menu-button"
       >
         <span aria-hidden="true" className="mobile-menu-button__lines" />
       </button>
 
       {open && (
-        <nav
-          id="mobile-game-menu"
-          aria-label="Menu principale"
-          className="mobile-menu-panel"
-        >
+        <nav id="mobile-game-menu" aria-label="Menu principale" className="mobile-menu-panel">
           <div className="mobile-menu-list">
             {NAV_ITEMS.map((item) => {
               const count = item.count?.(player) ?? 0

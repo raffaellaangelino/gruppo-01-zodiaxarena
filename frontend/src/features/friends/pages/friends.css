@@ -73,7 +73,9 @@
 }
 
 .friends-empty__leader {
-  box-shadow: var(--za-avatar-ring), 0 0 16px rgba(219, 74, 73, 0.3);
+  box-shadow:
+    var(--za-avatar-ring),
+    0 0 16px rgba(219, 74, 73, 0.3);
 }
 
 .friends-empty__slot {

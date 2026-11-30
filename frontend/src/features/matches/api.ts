@@ -16,7 +16,8 @@ import type { Match } from '@/features/matches/types'
  * @throws {ApiError} Per gli altri errori (rete, server).
  */
 export async function fetchMatch(id: number, signal?: AbortSignal): Promise<Match | null> {
-  if (shouldUseMocks() || !BACKEND_READY.match) return toMatch(await mockResponse(matchMock(id), signal))
+  if (shouldUseMocks() || !BACKEND_READY.match)
+    return toMatch(await mockResponse(matchMock(id), signal))
   try {
     return toMatch(await request<MatchDto>(`/matches/${id}`, { signal }))
   } catch (error) {
