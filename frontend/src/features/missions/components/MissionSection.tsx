@@ -44,7 +44,7 @@ function MissionTaskRow({ mission }: { mission: MissionTask }) {
   const completed = mission.done >= mission.total
 
   return (
-    <li className={`mission-task${completed ? ' mission-task--complete' : ''}`}>
+    <li className={`mission-task${completed ? 'mission-task--complete' : ''}`}>
       <div className="mission-task__copy">
         <span className="mission-task__name">{mission.title}</span>
         <span className="mission-task__description">{mission.description}</span>

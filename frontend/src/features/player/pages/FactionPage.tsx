@@ -97,9 +97,7 @@ export function FactionPage() {
               Potrai cambiare Fazione alla prossima Luna piena, tra 17 giorni.
             </p>
           </div>
-          <p className="faction-page__hint">
-            La Fazione influenza le creature del suo Elemento.
-          </p>
+          <p className="faction-page__hint">La Fazione influenza le creature del suo Elemento.</p>
         </header>
 
         <section className="faction-grid" aria-label="Scegli una Fazione">

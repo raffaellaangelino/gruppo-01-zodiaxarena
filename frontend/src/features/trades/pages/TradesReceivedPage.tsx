@@ -20,7 +20,7 @@ export function TradesReceivedPage() {
   if (trades.length === 0) {
     return (
       <section className="flex min-h-80 flex-col items-center justify-center gap-4 text-center">
-        <h2 className="text-text type-h2">Nessuno scambio ricevuto</h2>
+        <h2 className="type-h2 text-text">Nessuno scambio ricevuto</h2>
         <p className="max-w-md text-text-muted type-body">
           Quando un giocatore ti propone uno scambio, lo troverai qui.
         </p>
@@ -37,15 +37,15 @@ export function TradesReceivedPage() {
         {trades.map((trade) => (
           <article
             key={trade.id}
-            className="glass relative grid gap-5 rounded-lg p-5 md:grid-cols-[12.5rem_minmax(0,1fr)_12.5rem] md:items-center xl:p-6"
+            className="rounded-lg relative grid gap-5 p-5 glass md:grid-cols-[12.5rem_minmax(0,1fr)_12.5rem] md:items-center xl:p-6"
           >
             <header className="flex items-center gap-3 md:flex-col md:text-center">
               <PlayerAvatar player={trade.player} size={64} />
               <div>
-                <p className="text-text-muted type-eyebrow tracking-[0.1em] uppercase">
+                <p className="type-eyebrow tracking-[0.1em] text-text-muted uppercase">
                   Scambio ricevuto
                 </p>
-                <h2 className="text-text type-h2-m">{trade.player.nickname}</h2>
+                <h2 className="type-h2-m text-text">{trade.player.nickname}</h2>
               </div>
             </header>
 
@@ -92,8 +92,14 @@ function TradeResponse({
     <div className="flex flex-col gap-6 px-5 py-8 md:px-10">
       <h2 className="text-text type-h1-m">Rispondi allo scambio</h2>
       <div className="grid gap-5 md:grid-cols-2">
-        <TradeCardStrip cards={offered.filter((card): card is CardDefinition => !!card)} label="Ricevi" />
-        <TradeCardStrip cards={requested.filter((card): card is CardDefinition => !!card)} label="Dai" />
+        <TradeCardStrip
+          cards={offered.filter((card): card is CardDefinition => !!card)}
+          label="Ricevi"
+        />
+        <TradeCardStrip
+          cards={requested.filter((card): card is CardDefinition => !!card)}
+          label="Dai"
+        />
       </div>
       <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
         <SecondaryButton onClick={onClose}>Rifiuta</SecondaryButton>

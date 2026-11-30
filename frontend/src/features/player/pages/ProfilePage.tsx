@@ -32,7 +32,7 @@ export function ProfilePage() {
       </header>
 
       <div className="mt-6 grid gap-5 xl:grid-cols-[22rem_minmax(0,1fr)]">
-        <section className="glass rounded-[14px] p-5" aria-labelledby="profile-user">
+        <section className="rounded-[14px] p-5 glass" aria-labelledby="profile-user">
           <div className="flex items-center gap-4">
             <Medallion size={72} variant="avatar">
               {player.faction ? (
@@ -44,12 +44,10 @@ export function ProfilePage() {
               )}
             </Medallion>
             <div>
-              <p id="profile-user" className="text-text type-h2-m xl:type-h2">
+              <p id="profile-user" className="type-h2-m text-text xl:type-h2">
                 {player.nickname}
               </p>
-              <p className="mt-1 text-text-muted type-meta">
-                Sole in {SIGN_LABELS[player.sign]}
-              </p>
+              <p className="mt-1 text-text-muted type-meta">Sole in {SIGN_LABELS[player.sign]}</p>
               {player.faction && (
                 <p className="mt-1 text-gold type-meta-strong">
                   Fazione {GOD_LABELS[player.faction.god].name}
@@ -59,7 +57,7 @@ export function ProfilePage() {
           </div>
         </section>
 
-        <section className="glass rounded-[14px] p-5" aria-labelledby="profile-progress">
+        <section className="rounded-[14px] p-5 glass" aria-labelledby="profile-progress">
           <h2 id="profile-progress" className="type-eyebrow tracking-[0.12em] text-gold uppercase">
             Avanzamento
           </h2>
@@ -75,11 +73,11 @@ export function ProfilePage() {
         </section>
       </div>
 
-      <section className="glass mt-5 rounded-[14px] p-5" aria-labelledby="profile-showcase">
+      <section className="mt-5 rounded-[14px] p-5 glass" aria-labelledby="profile-showcase">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <p className="type-eyebrow tracking-[0.12em] text-gold uppercase">Vetrina</p>
-            <h2 id="profile-showcase" className="mt-2 text-text type-h2-m xl:type-h2">
+            <h2 id="profile-showcase" className="mt-2 type-h2-m text-text xl:type-h2">
               Le tue carte preferite
             </h2>
           </div>
@@ -110,10 +108,10 @@ export function ProfilePage() {
         )}
       </section>
 
-      <section className="glass mt-5 rounded-[14px] p-5" aria-labelledby="profile-friends">
+      <section className="mt-5 rounded-[14px] p-5 glass" aria-labelledby="profile-friends">
         <div>
           <p className="type-eyebrow tracking-[0.12em] text-gold uppercase">Amici in evidenza</p>
-          <h2 id="profile-friends" className="mt-2 text-text type-h2-m xl:type-h2">
+          <h2 id="profile-friends" className="mt-2 type-h2-m text-text xl:type-h2">
             Tre compagni del tuo cielo
           </h2>
         </div>
