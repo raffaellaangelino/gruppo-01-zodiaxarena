@@ -24,7 +24,8 @@ export type WaitingItem =
       cardsOffered: number
       /** Carte che daresti. */
       cardsRequested: number
-      expiresAt: string
+      /** `null` finché gli scambi non hanno una scadenza (Q-12). */
+      expiresAt: string | null
     }
 
 /** Il Cielo (mazzo) attivo, come appare nella Banda. */

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { PATHS } from '@/app/paths'
 import { ScrollPanel } from '@/components/panels/ScrollPanel'
 import { LineTitle } from '@/components/ui/LineTitle'
@@ -24,7 +24,16 @@ export function TradesReceivedPage() {
   const received = useTrades('RECEIVED').filter((t) => t.status === 'PENDING')
   const closed = useTrades('CLOSED')
   const copies = tradableCopiesCount(useCollection())
-  const [open, setOpen] = useState<number | null>(null)
+  // Si arriva anche con una proposta da aprire subito ("Rispondi" nella Home): ?proposta=id
+  const [params, setParams] = useSearchParams()
+  const [open, setOpenState] = useState<number | null>(() => {
+    const id = Number(params.get('proposta'))
+    return Number.isInteger(id) && id > 0 ? id : null
+  })
+  const setOpen = (id: number | null) => {
+    setOpenState(id)
+    if (id === null && params.has('proposta')) setParams({}, { replace: true })
+  }
 
   return (
     <>
