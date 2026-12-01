@@ -107,7 +107,7 @@ function TertiaryOrnament({ element }: { element: HTMLElement | null }) {
       height={height}
       viewBox={`0 0 ${width} ${height}`}
       className="absolute inset-0 overflow-visible"
-      style={{ '--tertiary-gold': `url(#${gradientId})` } as CSSProperties}
+      style={{ '--tertiary-gradient': `url(#${gradientId})` } as CSSProperties}
     >
       <defs>
         <linearGradient id={gradientId} x1="0" y1="0" x2="1" y2="0">

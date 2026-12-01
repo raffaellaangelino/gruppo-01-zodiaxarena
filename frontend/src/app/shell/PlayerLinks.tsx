@@ -2,13 +2,13 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { Link, NavLink } from 'react-router'
 import { PATHS } from '@/app/paths'
 import { ElementEmblem } from '@/components/game/ElementEmblem'
-import { Badge } from '@/components/ui/Badge'
 import { Coin } from '@/components/ui/Coin'
 import { Icon } from '@/components/ui/Icon'
 import { Medallion } from '@/components/ui/Medallion'
 import { TilePanel } from '@/components/panels/TilePanel'
 import { GOD_LABELS } from '@/domain/labels'
 import { useAuth } from '@/features/auth/useAuth'
+import { NotificationsBell } from '@/features/notifications/components/NotificationsBell'
 import type { PlayerSummary } from '@/features/player/types'
 
 /** Misura dei collegamenti: barra desktop o intestazione mobile. */
@@ -116,18 +116,13 @@ export function ProfileLink({ player, density }: PlayerLinkProps) {
       {isOpen && (
         <TilePanel as="div" className="profile-menu__panel">
           <nav id={menuId} aria-label="Menu del giocatore" className="profile-menu__content">
+            {/* Tavola Profilo-Menu: chi sei e cosa fai, poi aiuto e preferenze, poi l'uscita */}
             <div className="profile-menu__section">
               <ProfileMenuLink to={PATHS.profile} icon="profilo" onNavigate={closeMenu}>
                 Profilo
               </ProfileMenuLink>
-              <ProfileMenuLink to={PATHS.groups} icon="gruppo" onNavigate={closeMenu}>
+              <ProfileMenuLink to={PATHS.friends} icon="gruppo" onNavigate={closeMenu}>
                 Amici
-              </ProfileMenuLink>
-              <ProfileMenuLink to={PATHS.collection} icon="collezione" onNavigate={closeMenu}>
-                Collezione
-              </ProfileMenuLink>
-              <ProfileMenuLink to={PATHS.missions} icon="missione" onNavigate={closeMenu}>
-                Missioni
               </ProfileMenuLink>
               <ProfileMenuLink
                 to={PATHS.faction}
@@ -135,13 +130,26 @@ export function ProfileLink({ player, density }: PlayerLinkProps) {
                 onNavigate={closeMenu}
                 detail={player.faction ? GOD_LABELS[player.faction.god].name : undefined}
               >
-                Gilda
+                Fazione
+              </ProfileMenuLink>
+              <ProfileMenuLink to={PATHS.missions} icon="missione" onNavigate={closeMenu}>
+                Missioni
               </ProfileMenuLink>
             </div>
             <div className="profile-menu__divider" />
-            <ProfileMenuLink to={PATHS.settings} icon="impostazioni" onNavigate={closeMenu}>
-              Impostazioni
-            </ProfileMenuLink>
+            <div className="profile-menu__section">
+              <ProfileMenuLink
+                to={PATHS.guide}
+                icon="aiuto"
+                onNavigate={closeMenu}
+                detail="Regole e FAQ"
+              >
+                Guida
+              </ProfileMenuLink>
+              <ProfileMenuLink to={PATHS.settings} icon="impostazioni" onNavigate={closeMenu}>
+                Impostazioni
+              </ProfileMenuLink>
+            </div>
             <div className="profile-menu__divider" />
             <button
               type="button"
@@ -169,7 +177,7 @@ function ProfileMenuLink({
   children,
 }: {
   to: string
-  icon: 'profilo' | 'gruppo' | 'collezione' | 'missione' | 'fazione' | 'impostazioni'
+  icon: 'profilo' | 'gruppo' | 'missione' | 'fazione' | 'aiuto' | 'impostazioni'
   onNavigate: () => void
   detail?: string
   children: ReactNode
@@ -186,25 +194,10 @@ function ProfileMenuLink({
     </NavLink>
   )
 }
-/** Campanella: conta solo le novità senza un'azione (le cose da fare stanno sulle voci). */
+/**
+ * Campanella delle notifiche: apre il pannello sopra la pagina in cui sei (non cambia pagina) e
+ * conta le notifiche non lette.
+ */
 export function NotificationsLink({ player, density }: PlayerLinkProps) {
-  const unread = player.unreadNotifications
-  const label =
-    unread === 0 ? 'Notifiche' : `Notifiche, ${unread} ${unread === 1 ? 'non letta' : 'non lette'}`
-  return (
-    <Link
-      to={PATHS.notifications}
-      aria-label={label}
-      className={`relative flex items-center justify-center text-text-muted ${density === 'desktop' ? 'size-10' : 'size-8'}`}
-    >
-      <Icon name="notifiche" size={20} />
-      {unread > 0 && (
-        <Badge
-          count={unread}
-          variant="bell"
-          className={`absolute ${density === 'desktop' ? 'top-1.5 right-1.25' : 'top-px right-0'}`}
-        />
-      )}
-    </Link>
-  )
+  return <NotificationsBell playerId={player.id} density={density} />
 }

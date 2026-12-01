@@ -1,121 +1,144 @@
-import { useState, type ReactNode } from 'react'
-import { Link } from 'react-router'
-import { PATHS } from '@/app/paths'
-import { ElementEmblem } from '@/components/game/ElementEmblem'
+import { useState } from 'react'
+import { newChallengePath, newTradePath } from '@/app/paths'
+import { PlayerAvatar } from '@/components/game/PlayerAvatar'
 import { PorticoBackdrop } from '@/components/layout/PorticoBackdrop'
-import { TilePanel } from '@/components/panels/TilePanel'
-import { GoldButton } from '@/components/ui/GoldButton'
-import { LineTitle } from '@/components/ui/LineTitle'
-import { Medallion } from '@/components/ui/Medallion'
-import { TertiaryButton } from '@/components/ui/TertiaryButton'
-import './friends.css'
+import { ScrollPanel } from '@/components/panels/ScrollPanel'
+import { FormAlert } from '@/components/ui/FormAlert'
+import { Icon } from '@/components/ui/Icon'
+import { SearchField } from '@/components/ui/SearchField'
+import { TertiaryLink } from '@/components/ui/TertiaryButton'
+import type { PlayerRef } from '@/domain/game'
+import { useChallenges } from '@/features/challenges/queries'
+import { ProfileHeader } from '@/features/player/components/ProfileHeader'
+import { usePlayerSearch } from '@/features/players/hooks/usePlayerSearch'
+import type { TradeTableState } from '@/features/trades/components/TradeRow'
+import { useTrades } from '@/features/trades/queries'
+import { tradePartners } from '@/features/trades/tradable'
 
-export function FriendsPage() {
-  const [message, setMessage] = useState('')
-  const [inviteMessage, setInviteMessage] = useState('')
-  const [shareLink, setShareLink] = useState(false)
-
+/**
+ * Un giocatore con le due cose che si fanno insieme: sfidarlo e proporgli uno scambio (il tavolo
+ * si apre con lui già scelto).
+ */
+function PlayerRow({ player, note }: { player: PlayerRef; note?: string }) {
+  const table: TradeTableState = { draft: { counterpart: player, give: [], receive: [] } }
   return (
-    <main className="friends-page">
-      <title>Amici · Zodiax Arena</title>
-      <PorticoBackdrop />
-
-      <div className="friends-page__inner">
-        <header className="friends-header">
-          <h1>Profilo</h1>
-          <nav className="friends-tabs" aria-label="Sezioni profilo">
-            <Link to={PATHS.profile} className="friends-tabs__link">
-              Il tuo profilo
-            </Link>
-            <span className="friends-tabs__link friends-tabs__link--active" aria-current="page">
-              Amici
-            </span>
-          </nav>
-        </header>
-
-        <div className="friends-layout">
-          <section className="friends-empty" aria-labelledby="friends-empty-title">
-            <div className="friends-empty__slots" aria-hidden="true">
-              <Medallion size={68} variant="avatar" className="friends-empty__leader">
-                <ElementEmblem element="FIRE" size={48} />
-              </Medallion>
-              <Medallion size={60} variant="avatar" className="friends-empty__slot">
-                <span />
-              </Medallion>
-              <Medallion size={60} variant="avatar" className="friends-empty__slot">
-                <span />
-              </Medallion>
-            </div>
-            <h2 id="friends-empty-title">Non hai ancora un gruppo</h2>
-            <p>
-              Crea un gruppo e invita i tuoi amici per affrontare insieme le sfide di Zodiax Arena.
-            </p>
-            <GoldButton
-              size="m"
-              className="friends-empty__create"
-              onClick={() => setMessage('La creazione del gruppo non è disponibile offline.')}
-            >
-              Crea il tuo gruppo
-            </GoldButton>
-            <output className="friends-message" aria-live="polite">
-              {message}
-            </output>
-          </section>
-
-          <FriendsPanel title="Invita nel gruppo" className="friends-invite-panel">
-            <p className="friends-panel__description">
-              Cerca un amico per invitarlo nel tuo gruppo.
-            </p>
-            <form
-              className="friends-invite__form"
-              onSubmit={(event) => {
-                event.preventDefault()
-                setInviteMessage('Gli inviti non sono disponibili offline.')
-              }}
-            >
-              <label className="friends-invite__label" htmlFor="friends-search">
-                Nome utente
-              </label>
-              <input id="friends-search" placeholder="Cerca un amico" />
-              <TertiaryButton type="submit" size="s">
-                Cerca
-              </TertiaryButton>
-            </form>
-            <label className="friends-share-link">
-              <input
-                type="checkbox"
-                checked={shareLink}
-                onChange={(event) => setShareLink(event.target.checked)}
-              />
-              <span>Condividi il link del gruppo</span>
-            </label>
-            <output className="friends-invite-panel__message" aria-live="polite">
-              {inviteMessage}
-            </output>
-          </FriendsPanel>
-        </div>
-      </div>
-    </main>
+    <li className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line-soft py-3 first:border-t-0">
+      <PlayerAvatar player={player} size={44} />
+      <span className="flex min-w-[8rem] flex-1 flex-col">
+        <span className="truncate text-text type-body-strong">{player.nickname}</span>
+        {note && <span className="text-text-muted type-meta">{note}</span>}
+      </span>
+      <span className="flex gap-2 max-sm:w-full max-sm:pl-15">
+        <TertiaryLink
+          to={newTradePath(player.id)}
+          state={table}
+          icon="scambi"
+          aria-label={`Proponi uno scambio a ${player.nickname}`}
+        >
+          Scambia
+        </TertiaryLink>
+        <TertiaryLink
+          to={newChallengePath(player.id)}
+          icon="sfide"
+          aria-label={`Sfida ${player.nickname}`}
+        >
+          Sfida
+        </TertiaryLink>
+      </span>
+    </li>
   )
 }
 
-function FriendsPanel({
-  title,
-  className = '',
-  children,
-}: {
-  title: string
-  className?: string
-  children: ReactNode
-}) {
+/**
+ * Amici: le persone con cui giochi. A sinistra chi hai già sfidato o con cui hai scambiato, con
+ * "Scambia" e "Sfida"; a destra "Trova un giocatore", che cerca per nome. La lista amici vera
+ * (richieste, accettazione, chi è online) aspetta il suo endpoint: la pagina lo dice in una riga,
+ * senza inventare amici. Le liste scorrono nei loro pannelli, la pagina no.
+ */
+export function FriendsPage() {
+  const toPlay = useChallenges('TO_PLAY')
+  const sent = useChallenges('SENT')
+  const received = useTrades('RECEIVED')
+  const sentTrades = useTrades('SENT')
+  const closed = useTrades('CLOSED')
+  const partners = tradePartners([...received, ...sentTrades, ...closed], [...toPlay, ...sent], 50)
+  const [query, setQuery] = useState('')
+  const search = usePlayerSearch(query)
+
   return (
-    <TilePanel as="section" aria-label={title} className={`friends-panel ${className}`}>
-      <div className="friends-panel__content">
-        <LineTitle as="h2" textClassName="friends-panel__title">
-          {title}
-        </LineTitle>
-        {children}
+    <main className="mx-auto flex w-full max-w-[90rem] flex-col px-4 pt-(--shell-top) pb-(--shell-bottom) xl:h-dvh xl:px-8">
+      <title>Amici · Zodiax Arena</title>
+      <PorticoBackdrop />
+      <ProfileHeader />
+
+      <div className="mt-6 grid min-h-0 flex-1 gap-8 pb-4 xl:grid-cols-[minmax(0,1fr)_27rem] xl:pb-8">
+        <div className="flex min-h-0 flex-col xl:h-full">
+          <ScrollPanel
+            title="Giocatori recenti"
+            className="xl:flex-1"
+            header={
+              <p className="mt-3 flex items-start gap-2 text-text-muted type-meta">
+                <Icon name="info" size={14} className="mt-0.5 shrink-0" />
+                La lista amici, con richieste e inviti, arriva con un prossimo aggiornamento.
+                Intanto qui trovi chi hai sfidato o con cui hai scambiato.
+              </p>
+            }
+          >
+            {partners.length === 0 ? (
+              <li className="py-4 text-text-soft type-body">
+                Ancora nessuno: cerca un giocatore per nome e sfidalo, oppure proponigli uno
+                scambio.
+              </li>
+            ) : (
+              partners.map(({ player, note }) => (
+                <PlayerRow key={player.id} player={player} note={note} />
+              ))
+            )}
+          </ScrollPanel>
+        </div>
+
+        <div className="flex min-h-0 flex-col xl:h-full">
+          <ScrollPanel
+            title="Trova un giocatore"
+            className="xl:flex-1"
+            header={
+              <>
+                <SearchField
+                  label="Cerca un giocatore per nome"
+                  placeholder="Cerca un giocatore per nome"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  className="mt-4"
+                />
+                {query.trim() && !search.active && (
+                  <p className="mt-2 text-text-muted type-meta">Scrivi almeno 3 lettere.</p>
+                )}
+                {search.active && search.failed && (
+                  <div className="mt-2">
+                    <FormAlert>La ricerca non risponde: riprova tra poco.</FormAlert>
+                  </div>
+                )}
+              </>
+            }
+          >
+            {search.active && !search.failed ? (
+              search.results.length > 0 ? (
+                search.results.map(({ player }) => <PlayerRow key={player.id} player={player} />)
+              ) : (
+                !search.searching && (
+                  <li className="py-3 text-text-muted type-meta">
+                    Nessun giocatore con questo nome.
+                  </li>
+                )
+              )
+            ) : (
+              <li className="py-3 text-text-muted type-meta">
+                Scrivi il nome di chi vuoi sfidare o con cui vuoi scambiare.
+              </li>
+            )}
+          </ScrollPanel>
+        </div>
       </div>
-    </TilePanel>
+    </main>
   )
 }
