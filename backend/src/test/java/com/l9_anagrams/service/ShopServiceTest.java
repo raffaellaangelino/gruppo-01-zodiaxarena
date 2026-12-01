@@ -176,8 +176,9 @@ class ShopServiceTest {
 	void guaranteesComeFromSlots() {
 		assertEquals(List.of(PackGuarantee.SUN_WITHIN_10_STARS, PackGuarantee.NO_DUPLICATE_EPIC_LEGENDARY),
 				ShopService.guarantees(costellazione));
-		assertEquals(List.of(PackGuarantee.SUN_WITHIN_10_STARS, PackGuarantee.NO_DUPLICATE_EPIC_LEGENDARY,
-				PackGuarantee.EPIC), ShopService.guarantees(pack("ZENIT", 250, ZENIT, LAUNCH_ODDS)));
+		// Zenit: solo Stelle, nessuno slot fisso garantito
+		assertEquals(List.of(PackGuarantee.SUN_WITHIN_10_STARS, PackGuarantee.NO_DUPLICATE_EPIC_LEGENDARY),
+				ShopService.guarantees(pack("ZENIT", 300, ZENIT, LAUNCH_ODDS)));
 		assertEquals(List.of(PackGuarantee.SUN_WITHIN_10_STARS, PackGuarantee.NO_DUPLICATE_EPIC_LEGENDARY,
 				PackGuarantee.EPIC, PackGuarantee.ASCENDANT),
 				ShopService.guarantees(pack("LUNA_PIENA", 600, LUNA_PIENA, LAUNCH_ODDS)));
