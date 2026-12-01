@@ -53,6 +53,8 @@ export const NEW_CHALLENGE_COPY = {
   title: 'Nuova sfida',
   search: 'Cerca un giocatore per nome',
   searchHint: 'Scrivi almeno 3 lettere del nickname.',
+  firstSearch:
+    'Scrivi il nickname di chi vuoi sfidare. Non conosci ancora nessuno? Chiedi il nickname a un amico: lo trova nel suo Profilo.',
   searching: 'Cerco…',
   /** @param query Testo cercato. */
   noResults: (query: string) => `Nessun giocatore con "${query}" nel nome.`,
@@ -82,7 +84,8 @@ export const NEW_CHALLENGE_COPY = {
   launch: 'Lancia la sfida',
   launching: 'Invio…',
   /** @param nickname Avversario. */
-  launched: (nickname: string) => `Sfida lanciata a ${nickname}: si gioca appena accetta.`,
+  launched: (nickname: string) => `Sfida lanciata a ${nickname}`,
+  launchedText: 'Ermes la consegna: si gioca appena accetta.',
   noDeck: 'Ti serve un Cielo per sfidare: componilo nella Collezione.',
   failures: {
     alreadyPending: 'Hai già una sfida in attesa con questo giocatore.',

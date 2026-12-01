@@ -24,7 +24,7 @@ export interface RematchPanelProps {
  */
 export function RematchPanel({ opponents, className = '' }: RematchPanelProps) {
   return (
-    <TilePanel glass aria-label={CHALLENGES_COPY.rematch} className={className}>
+    <TilePanel aria-label={CHALLENGES_COPY.rematch} className={className}>
       <div className="flex flex-col px-6 pt-5 pb-3">
         <LineTitle stretch>{CHALLENGES_COPY.rematch}</LineTitle>
         <Link

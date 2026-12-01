@@ -3,6 +3,7 @@ import { TilePanel } from '@/components/panels/TilePanel'
 import { Icon } from '@/components/ui/Icon'
 import type { DeckListDto } from '@/features/decks/dto'
 import { SKY_COPY } from '@/features/decks/messages'
+import { usePresence } from '@/hooks/usePresence'
 
 const COPY = SKY_COPY
 
@@ -39,6 +40,7 @@ export function DeckSwitcher({
   onDelete,
 }: DeckSwitcherProps) {
   const [open, setOpen] = useState(false)
+  const pop = usePresence(open)
   const root = useRef<HTMLDivElement>(null)
   const panelId = useId()
   const isDraft = current === 'draft'
@@ -77,8 +79,12 @@ export function DeckSwitcher({
         />
       </button>
 
-      {open && (
-        <TilePanel as="div" className="absolute top-full left-0 z-30 mt-3 w-[22rem]">
+      {pop.mounted && (
+        <TilePanel
+          solid
+          as="div"
+          className={`absolute top-full left-0 z-30 mt-3 w-[22rem] origin-top-left ${pop.closing ? 'pointer-events-none motion-safe:animate-pop-out' : 'motion-safe:animate-pop-in'}`}
+        >
           <div id={panelId} className="flex flex-col px-5 pt-4 pb-4">
             <p className="type-eyebrow tracking-[0.1em] text-gold uppercase">
               {COPY.deckChoiceLabel} · {COPY.deckCount(decks.items.length, decks.max)}

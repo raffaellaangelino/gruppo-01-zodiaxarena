@@ -11,6 +11,7 @@ import { useRecycle } from '@/features/collection/queries'
 import type { RecyclableEntry } from '@/features/collection/recycle'
 import type { RecycleResult } from '@/features/collection/api'
 import { plural } from '@/lib/plural'
+import { CreditAmount } from '@/components/ui/CreditAmount'
 
 /** Colore della rarità sotto il nome (token dei tier, versione testo). */
 const TIER_TEXT = {
@@ -174,9 +175,9 @@ export function RecycleDialog({ items, startWith, onClose, onDone }: RecycleDial
 
         <footer className="mt-4 flex shrink-0 flex-wrap items-center gap-x-6 gap-y-3 border-t border-line-soft pt-4">
           <span className="flex min-w-0 flex-1 flex-col">
-            <span className="text-text-soft type-body">
-              Totale: <b className="text-text">{plural(copies, 'carta', 'carte')}</b> →{' '}
-              <b className="text-[1.25rem] text-gold-bright tabular-nums">+{credits}</b> crediti
+            <span className="flex flex-wrap items-baseline gap-x-2 text-text-soft type-body">
+              Totale: <b className="text-text">{plural(copies, 'carta', 'carte')}</b> →
+              <CreditAmount amount={credits} sign="+" size="m" tone="gold" />
             </span>
             <span className="text-text-muted type-meta">Non si può annullare.</span>
           </span>

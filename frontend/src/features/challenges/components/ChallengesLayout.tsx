@@ -5,6 +5,7 @@ import { PageTabs } from '@/components/navigation/PageTabs'
 import { GoldLink } from '@/components/ui/GoldButton'
 import { CHALLENGES_COPY } from '@/features/challenges/messages'
 import { useChallenges } from '@/features/challenges/queries'
+import { PageHeader } from '@/components/layout/PageHeader'
 
 /**
  * Cornice della sezione Sfide (tavole Sfide e Sfide-Inviate): titolo, schede "Da giocare" e
@@ -19,9 +20,9 @@ export function ChallengesLayout() {
     <main className="mx-auto flex h-dvh w-full max-w-[90rem] flex-col px-4 pt-(--shell-top) pb-(--shell-bottom) xl:px-8">
       <title>Sfide · Zodiax Arena</title>
       <PorticoBackdrop />
-      <header className="flex flex-wrap items-end justify-between gap-x-10 gap-y-4 pt-6 xl:pt-8">
-        <div className="flex flex-wrap items-end gap-x-10 gap-y-2">
-          <h1 className="text-text type-h1-m xl:type-h1">{CHALLENGES_COPY.title}</h1>
+      <PageHeader
+        title={CHALLENGES_COPY.title}
+        tabs={
           <PageTabs
             label="Sezioni delle sfide"
             tabs={[
@@ -29,11 +30,13 @@ export function ChallengesLayout() {
               { to: PATHS.challengesSent, label: CHALLENGES_COPY.tabs.sent },
             ]}
           />
-        </div>
-        <GoldLink to={newChallengePath()} className="w-50 max-sm:w-full">
-          {CHALLENGES_COPY.newChallenge}
-        </GoldLink>
-      </header>
+        }
+        aside={
+          <GoldLink to={newChallengePath()} className="w-50 max-sm:w-full">
+            {CHALLENGES_COPY.newChallenge}
+          </GoldLink>
+        }
+      />
       {/* La sezione sta in uno schermo: le liste lunghe scorrono dentro i loro pannelli */}
       <div className="mt-6 flex min-h-0 flex-1 flex-col pb-4 xl:pb-8">
         <Outlet />

@@ -28,6 +28,7 @@ import { plural } from '@/lib/plural'
 import { COLLECTION_COPY } from '@/features/collection/messages'
 import { useCollectionEntries } from '@/features/collection/queries'
 import type { CollectionEntry } from '@/features/collection/types'
+import { useToast } from '@/components/overlay/toast'
 
 const COPY = COLLECTION_COPY
 
@@ -79,7 +80,7 @@ export function CollectionPage() {
   const [openId, setOpenId] = useState<number | null>(null)
   // "Ricicla i doppioni": tutti (true) o a partire da una carta del dettaglio (il suo id)
   const [recycling, setRecycling] = useState<true | number | null>(null)
-  const [recycled, setRecycled] = useState<string | null>(null)
+  const toast = useToast()
 
   const filtered = useMemo(() => applyFilters(entries, filters), [entries, filters])
   const filteredView = isFiltered(filters)
@@ -114,18 +115,10 @@ export function CollectionPage() {
           onChange={setFilters}
           duplicates={collection.duplicates}
           onRecycle={() => {
-            setRecycled(null)
             setRecycling(true)
           }}
         />
       </div>
-
-      {recycled && (
-        <output className="mt-4 flex shrink-0 items-center gap-2 text-success type-meta-strong">
-          <Icon name="conferma" size={18} />
-          {recycled}
-        </output>
-      )}
 
       {filteredView && (
         <div className="mt-4 flex flex-wrap items-center gap-3">
@@ -264,7 +257,6 @@ export function CollectionPage() {
                     copies: recyclableCopies(openEntry.owned),
                     value: RECYCLE_VALUE[openEntry.card.tier],
                     onRecycle: () => {
-                      setRecycled(null)
                       setRecycling(openEntry.card.id)
                       setOpenId(null)
                     },
@@ -282,12 +274,15 @@ export function CollectionPage() {
           onClose={() => setRecycling(null)}
           onDone={(result, copies) => {
             setRecycling(null)
-            setRecycled(
-              `${copies === 1 ? 'Riciclata' : 'Riciclate'} ${plural(copies, 'carta', 'carte')}: +${result.creditsGained} crediti.` +
-                (result.invalidatedTrades.length > 0
-                  ? ` ${plural(result.invalidatedTrades.length, 'proposta di scambio', 'proposte di scambio')} non più ${result.invalidatedTrades.length === 1 ? 'valida' : 'valide'}.`
-                  : ''),
-            )
+            const invalid = result.invalidatedTrades.length
+            toast({
+              title: `${copies === 1 ? 'Riciclata' : 'Riciclate'} ${plural(copies, 'carta', 'carte')}: +${result.creditsGained} crediti`,
+              text:
+                invalid > 0
+                  ? `${plural(invalid, 'proposta di scambio', 'proposte di scambio')} non più ${invalid === 1 ? 'valida' : 'valide'}: le trovi negli Scambi inviati.`
+                  : undefined,
+              action: invalid > 0 ? { label: 'Scambi inviati', to: PATHS.tradesSent } : undefined,
+            })
           }}
         />
       )}

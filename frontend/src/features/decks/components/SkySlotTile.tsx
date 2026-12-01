@@ -68,13 +68,13 @@ export function SkySlotTile({
       )}
       <TilePanel
         as="div"
-        className={`h-full transition-[filter] ${selected ? '[filter:var(--za-glow-selected)]' : 'hover:[filter:brightness(1.12)]'}`}
+        className={`h-full ${selected ? 'tile-panel--glow' : 'tile-panel--hover'}`}
       >
         <button
           type="button"
           aria-pressed={selected}
           onClick={onSelect}
-          className="flex h-full w-full cursor-pointer items-center gap-3 border-0 bg-transparent px-3.5 py-3 text-left"
+          className="flex h-full w-full cursor-pointer items-center gap-3 border-0 bg-transparent py-3 pr-5 pl-5 text-left"
         >
           {/* Miniatura: l'illustrazione ritagliata dalla carta (tavola: 56 × 76), non la carta
             intera rimpicciolita, che a questa misura diventa illeggibile. */}
@@ -110,11 +110,6 @@ export function SkySlotTile({
                 )}
                 {eyebrow}
               </span>
-              {card && !isAscendant && (
-                <span aria-hidden="true" className="ml-auto">
-                  <ElementEmblem element={card.element} size={16} />
-                </span>
-              )}
             </span>
             <span className="truncate font-display text-[0.9375rem] font-bold text-text">
               {card ? (
@@ -142,11 +137,21 @@ export function SkySlotTile({
               </span>
             )}
           </span>
-          {selected ? (
-            <Icon name="avanti" size={20} className="hidden shrink-0 text-gold-bright xl:block" />
-          ) : (
-            !card && <Icon name="aggiungi" size={20} className="shrink-0 text-gold-bright" />
-          )}
+          {/* Colonna destra fissa: l'elemento in alto, la freccia della casella aperta (o il "+"
+              di quella vuota) al centro. Niente si sposta quando la casella si apre. */}
+          <span
+            aria-hidden="true"
+            className="flex w-5 shrink-0 flex-col items-center self-stretch text-gold-bright"
+          >
+            <span className="flex h-5 items-center">
+              {card && !isAscendant && <ElementEmblem element={card.element} size={16} />}
+            </span>
+            <span className="flex flex-1 items-center">
+              {selected && <Icon name="avanti" size={20} className="hidden xl:block" />}
+              {!card && <Icon name="aggiungi" size={20} className={selected ? 'xl:hidden' : ''} />}
+            </span>
+            <span className="h-5" />
+          </span>
         </button>
       </TilePanel>
     </div>

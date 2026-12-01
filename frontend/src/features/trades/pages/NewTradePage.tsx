@@ -1,17 +1,17 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { PATHS } from '@/app/paths'
 import { GameCard } from '@/components/game/GameCard'
 import { PlayerAvatar } from '@/components/game/PlayerAvatar'
 import { PorticoBackdrop } from '@/components/layout/PorticoBackdrop'
 import { TilePanel } from '@/components/panels/TilePanel'
 import { LoadingConstellation } from '@/components/progress/LoadingConstellation'
+import { useToast } from '@/components/overlay/toast'
 import { FormAlert } from '@/components/ui/FormAlert'
 import { GoldButton } from '@/components/ui/GoldButton'
 import { Icon } from '@/components/ui/Icon'
 import { LineTitle } from '@/components/ui/LineTitle'
-import { SearchField } from '@/components/ui/SearchField'
 import { SecondaryLink } from '@/components/ui/SecondaryButton'
 import { SelectField } from '@/components/ui/SelectField'
 import { Switch } from '@/components/ui/Switch'
@@ -19,16 +19,13 @@ import type { Element, PlayerRef, Tier } from '@/domain/game'
 import { ELEMENT_LABELS, TIER_LABELS } from '@/domain/labels'
 import { useCatalog, type Catalog } from '@/features/cards/queries'
 import type { CardDefinition } from '@/features/cards/types'
-import { OpponentList } from '@/features/challenges/components/OpponentList'
 import { useChallenges } from '@/features/challenges/queries'
 import { useCollection } from '@/features/collection/queries'
 import type { Collection } from '@/features/collection/types'
 import { SKY_ELEMENTS } from '@/features/decks/sky'
-import { usePlayerSearch } from '@/features/players/hooks/usePlayerSearch'
 import { createTrade, declineTrade } from '@/features/trades/api'
 import { CardSlot } from '@/features/trades/components/CardSlot'
 import type { TradeTableState } from '@/features/trades/components/TradeRow'
-import type { TradeSentState } from '@/features/trades/pages/TradesSentPage'
 import { TRADES_COPY } from '@/features/trades/messages'
 import { refreshTrades, theirTradableCardsQuery, useTrades } from '@/features/trades/queries'
 import { myTableCards, sideCount, tierSummary, tradePartners } from '@/features/trades/tradable'
@@ -90,6 +87,7 @@ function sendError(error: unknown, who: string): string {
 export function NewTradePage() {
   const location = useLocation()
   const navigate = useNavigate()
+  const toast = useToast()
   const queryClient = useQueryClient()
   const [params] = useSearchParams()
   const catalog = useCatalog()
@@ -99,7 +97,7 @@ export function NewTradePage() {
   const partners = tradePartners(trades, challenges, 20)
 
   const initial = location.state as TradeTableState | null
-  const [counterpart, setCounterpart] = useState<PlayerRef | null>(() => {
+  const [counterpart] = useState<PlayerRef | null>(() => {
     if (initial?.draft) return initial.draft.counterpart
     const id = Number(params.get('con'))
     return partners.find((p) => p.player.id === id)?.player ?? null
@@ -112,12 +110,6 @@ export function NewTradePage() {
 
   const giveCount = sideCount(toCards(give))
   const receiveCount = sideCount(toCards(receive))
-
-  function choose(player: PlayerRef) {
-    setCounterpart(player)
-    setReceive(new Map())
-    setError(null)
-  }
 
   function toggle(side: 'give' | 'receive', cardId: number) {
     const [current, set, count] =
@@ -143,8 +135,11 @@ export function NewTradePage() {
       // Controproposta: la proposta ricevuta si rifiuta solo quando la nuova è partita.
       if (initial?.replaces) await declineTrade(initial.replaces).catch(() => undefined)
       await refreshTrades(queryClient)
-      const state: TradeSentState = { sentTo: counterpart.nickname }
-      navigate(PATHS.tradesSent, { state })
+      toast({
+        title: `Proposta inviata a ${counterpart.nickname}`,
+        text: 'Ermes la consegna: la trovi negli Scambi inviati finché non risponde.',
+      })
+      navigate(PATHS.tradesSent)
     } catch (err) {
       setError(sendError(err, counterpart.nickname))
       setSending(false)
@@ -161,21 +156,9 @@ export function NewTradePage() {
     </Link>
   )
 
-  // Primo passo: con chi
-  if (!counterpart) {
-    return (
-      <main className="mx-auto flex h-dvh w-full max-w-[40rem] flex-col px-4 pt-6 pb-6">
-        <title>Nuovo scambio · Zodiax Arena</title>
-        <PorticoBackdrop />
-        {back}
-        <h1 className="mt-3 shrink-0 text-text type-h1-m xl:type-h1">Con chi vuoi scambiare?</h1>
-        <p className="mt-1 shrink-0 text-text-muted type-body">
-          Poi sceglierai le carte: da 1 a 5 per lato.
-        </p>
-        <PlayerPicker partners={partners.map((p) => p.player)} onChoose={choose} />
-      </main>
-    )
-  }
+  // Senza un giocatore il tavolo non si apre: si sceglie con chi dalla pagina Scambi (pannello
+  // "Scambia con", con la ricerca), non da una schermata in più che farebbe solo quello.
+  if (!counterpart) return <Navigate to={PATHS.trades} replace />
 
   return (
     <main className="mx-auto flex h-dvh w-full max-w-[90rem] flex-col px-4 pt-5 pb-4 xl:px-8">
@@ -188,16 +171,13 @@ export function NewTradePage() {
           con
           <PlayerAvatar player={counterpart} size={32} />
           <b>{counterpart.nickname}</b>
-          <button
-            type="button"
-            onClick={() => {
-              setCounterpart(null)
-              setReceive(new Map())
-            }}
-            className="cursor-pointer border-0 bg-transparent p-0 text-gold-bright type-meta-strong hover:underline"
+          <Link
+            to={PATHS.trades}
+            aria-label="Cambia giocatore: torna agli Scambi"
+            className="text-gold-bright no-underline type-meta-strong hover:underline"
           >
             Cambia
-          </button>
+          </Link>
         </span>
         <span className="text-text-muted type-meta">da 1 a 5 carte per lato</span>
       </header>
@@ -341,7 +321,7 @@ function SidePanel({
         ? 'Il lato è pieno: tocca una carta sul tavolo per toglierla.'
         : 'Tocca una carta sul tavolo per toglierla.'
   return (
-    <TilePanel glass aria-label={title} className="tile-panel--scroll flex min-h-0 flex-1 flex-col">
+    <TilePanel aria-label={title} className="tile-panel--scroll flex min-h-0 flex-1 flex-col">
       <div className="flex min-h-0 flex-1 flex-col gap-3 px-5 pt-4">
         <div className="flex shrink-0 flex-wrap items-end justify-between gap-x-4 gap-y-1">
           <span className="flex flex-col">
@@ -419,7 +399,7 @@ function FilterBar({
         label="Elemento"
         placeholder="Elemento"
         value={filters.element}
-        onChange={(e) => onFilters({ ...filters, element: e.target.value as Element | 'ALL' })}
+        onValueChange={(v) => onFilters({ ...filters, element: v as Element | 'ALL' })}
         options={[
           { value: 'ALL', label: 'Tutti' },
           ...SKY_ELEMENTS.map((el) => ({ value: el, label: ELEMENT_LABELS[el] })),
@@ -430,7 +410,7 @@ function FilterBar({
         label="Rarità"
         placeholder="Rarità"
         value={filters.tier}
-        onChange={(e) => onFilters({ ...filters, tier: e.target.value as Tier | 'ALL' })}
+        onValueChange={(v) => onFilters({ ...filters, tier: v as Tier | 'ALL' })}
         options={[
           { value: 'ALL', label: 'Tutte' },
           ...TIERS.map((tier) => ({ value: tier, label: TIER_LABELS[tier] })),
@@ -612,65 +592,5 @@ function TheirSide({
         </ul>
       )}
     </SidePanel>
-  )
-}
-
-/**
- * Primo passo, se si arriva senza un giocatore: ricerca e giocatori recenti in un pannello che
- * scorre (tavola Scambi-Tavolo-Vuoto, colonna RICEVI).
- */
-function PlayerPicker({
-  partners,
-  onChoose,
-}: {
-  partners: PlayerRef[]
-  onChoose: (player: PlayerRef) => void
-}) {
-  const [query, setQuery] = useState('')
-  const search = usePlayerSearch(query)
-  return (
-    <TilePanel glass className="tile-panel--scroll mt-5 flex min-h-0 flex-[0_1_auto] flex-col">
-      <div className="flex min-h-0 flex-1 flex-col gap-4 px-6 pt-5 pb-3">
-        <SearchField
-          label={TRADES_COPY.search}
-          placeholder={TRADES_COPY.search}
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          className="shrink-0"
-        />
-        {query.trim() && !search.active && (
-          <p className="shrink-0 text-text-muted type-meta">Scrivi almeno 3 lettere.</p>
-        )}
-        <div className="-mr-3 min-h-0 flex-1 overflow-y-auto overscroll-contain pr-3">
-          {search.active ? (
-            search.failed ? (
-              <FormAlert>La ricerca non risponde: riprova tra poco.</FormAlert>
-            ) : search.results.length > 0 ? (
-              <OpponentList
-                title="Risultati"
-                name="scambia-con"
-                options={search.results.map(({ player }) => ({ player }))}
-                selectedId={null}
-                onSelect={onChoose}
-              />
-            ) : (
-              !search.searching && (
-                <p className="text-text-muted type-meta">Nessun giocatore con questo nome.</p>
-              )
-            )
-          ) : (
-            partners.length > 0 && (
-              <OpponentList
-                title={TRADES_COPY.recentPlayers}
-                name="scambia-con"
-                options={partners.map((player) => ({ player }))}
-                selectedId={null}
-                onSelect={onChoose}
-              />
-            )
-          )}
-        </div>
-      </div>
-    </TilePanel>
   )
 }

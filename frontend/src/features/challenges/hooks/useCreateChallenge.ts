@@ -1,19 +1,16 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router'
 import { PATHS } from '@/app/paths'
+import { useToast } from '@/components/overlay/toast'
 import { ApiError } from '@/lib/http'
 import type { PlayerRef } from '@/domain/game'
 import { createChallenge } from '@/features/challenges/api'
+import { NEW_CHALLENGE_COPY } from '@/features/challenges/messages'
 import { refreshChallenges } from '@/features/challenges/queries'
 
 /** Perché il lancio non è riuscito. */
 export type CreateChallengeFailure =
   'alreadyPending' | 'deckInvalid' | 'notFound' | 'network' | 'server'
-
-/** Stato passato alla scheda Inviate dopo un lancio riuscito, per confermarlo. */
-export interface ChallengeLaunchedState {
-  launchedTo: string
-}
 
 /**
  * Traduce l'errore del lancio nel motivo da mostrare.
@@ -32,20 +29,24 @@ function toFailure(error: unknown): CreateChallengeFailure {
 
 /**
  * Lancia una sfida. Se va bene, riscarica le liste e porta alla scheda Inviate, dove la sfida
- * compare "In attesa", con una conferma.
+ * compare "In attesa", con un avviso di conferma.
  *
  * @returns La funzione per lanciare, lo stato dell'invio e il motivo di un errore.
  */
 export function useCreateChallenge() {
   const queryClient = useQueryClient()
   const navigate = useNavigate()
+  const toast = useToast()
   const mutation = useMutation({
     mutationFn: ({ opponent, deckId }: { opponent: PlayerRef; deckId: number }) =>
       createChallenge(opponent.id, deckId),
     onSuccess: async (_id, { opponent }) => {
       await refreshChallenges(queryClient)
-      const state: ChallengeLaunchedState = { launchedTo: opponent.nickname }
-      void navigate(PATHS.challengesSent, { replace: true, state })
+      toast({
+        title: NEW_CHALLENGE_COPY.launched(opponent.nickname),
+        text: NEW_CHALLENGE_COPY.launchedText,
+      })
+      void navigate(PATHS.challengesSent, { replace: true })
     },
   })
   return {

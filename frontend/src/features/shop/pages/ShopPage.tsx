@@ -1,14 +1,15 @@
 import { useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { packOpeningPath } from '@/app/paths'
+import { PageHeader } from '@/components/layout/PageHeader'
 import { PorticoBackdrop } from '@/components/layout/PorticoBackdrop'
-import { Coin } from '@/components/ui/Coin'
 import { PackConfirmDialog } from '@/features/shop/components/PackConfirmDialog'
 import { PackPanel } from '@/features/shop/components/PackPanel'
 import { TrustBand } from '@/features/shop/components/TrustBand'
 import { SHOP_COPY } from '@/features/shop/messages'
 import { usePurchasePack, useShop } from '@/features/shop/queries'
 import type { ShopPack } from '@/features/shop/types'
+import { CreditAmount } from '@/components/ui/CreditAmount'
 
 const COPY = SHOP_COPY
 
@@ -52,32 +53,24 @@ export function ShopPage() {
   }
 
   return (
-    <main className="flex flex-col gap-6 px-4 pt-[calc(var(--shell-top)+1.5rem)] pb-[calc(var(--shell-bottom)+1.5rem)] xl:h-dvh xl:min-h-[52rem] xl:px-8 xl:pt-[calc(var(--shell-top)+2.5rem)] xl:pb-8">
+    <main className="mx-auto flex w-full max-w-[90rem] flex-col gap-6 px-4 pt-(--shell-top) pb-[calc(var(--shell-bottom)+1.5rem)] xl:px-8 xl:pb-8 [@media(max-height:50rem)]:gap-4 xl:[@media(max-height:50rem)]:pb-3">
       <title>{`${COPY.title} · Zodiax Arena`}</title>
       <PorticoBackdrop />
-      <header className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-text type-h1-m xl:type-h1">{COPY.title}</h1>
-        <p className="flex items-center gap-3">
-          <Coin size={36} />
-          <b className="text-[1.25rem] leading-none tabular-nums">
-            {shop.balance} <span className="text-text-muted type-meta-strong">{COPY.credits}</span>
-          </b>
-        </p>
-      </header>
+      <PageHeader
+        title={COPY.title}
+        aside={
+          <p>
+            <CreditAmount amount={shop.balance} size="m" />
+          </p>
+        }
+      />
 
-      {/* I pannelli sono alti quanto il contenuto (tutti uguali, decide il più alto) e la fila si
-          centra tra il titolo e la banda: su schermi più alti di 900 non si allungano a vuoto */}
-      <div className="flex min-h-0 flex-1 flex-col md:justify-center">
-        <div className="flex flex-col gap-6 md:flex-row">
-          {shop.packs.map((pack) => (
-            <PackPanel
-              key={pack.code}
-              pack={pack}
-              balance={shop.balance}
-              onOpen={() => open(pack)}
-            />
-          ))}
-        </div>
+      {/* Pacchetti subito sotto il titolo e banda subito sotto i pacchetti, con la spaziatura delle
+          altre pagine; i tre pannelli sono alti uguali senza vuoti dentro (PackPanel) */}
+      <div className="flex flex-col gap-6 md:flex-row">
+        {shop.packs.map((pack) => (
+          <PackPanel key={pack.code} pack={pack} balance={shop.balance} onOpen={() => open(pack)} />
+        ))}
       </div>
 
       <TrustBand sunCounter={shop.sunCounter} />

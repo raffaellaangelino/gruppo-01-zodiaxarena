@@ -365,6 +365,7 @@ function Gone({
       <div className="flex flex-wrap items-center justify-between gap-4">
         <Link
           to={newTradePath(trade.counterpart.id)}
+          state={{ draft: { counterpart: trade.counterpart, give: [], receive: [] } }}
           className="text-gold-bright no-underline type-meta-strong hover:underline"
         >
           Proponi un altro scambio a {who}

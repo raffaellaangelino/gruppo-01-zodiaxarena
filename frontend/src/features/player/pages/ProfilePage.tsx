@@ -156,7 +156,7 @@ export function ProfilePage() {
 
         <div className="flex flex-col gap-5 [@media(max-height:50rem)]:gap-3">
           {faction && realm && (
-            <TilePanel glass aria-label="Fazione">
+            <TilePanel aria-label="Fazione">
               <div className="flex flex-col gap-3 px-6 pt-5 pb-5 [@media(max-height:50rem)]:gap-2 [@media(max-height:50rem)]:pt-4 [@media(max-height:50rem)]:pb-4">
                 <LineTitle stretch>Fazione</LineTitle>
                 <div
@@ -190,7 +190,7 @@ export function ProfilePage() {
             </TilePanel>
           )}
 
-          <TilePanel glass aria-label="Oggi">
+          <TilePanel aria-label="Oggi">
             <ul className="flex flex-col px-6 pt-5 pb-3 [@media(max-height:50rem)]:pt-4 [@media(max-height:50rem)]:pb-2">
               <li className="pb-1">
                 <LineTitle stretch>Oggi</LineTitle>
@@ -223,8 +223,8 @@ export function ProfilePage() {
             </ul>
           </TilePanel>
 
-          <TilePanel glass aria-label="Giocatori recenti">
-            <div className="flex flex-col px-6 pt-5 pb-3 [@media(max-height:50rem)]:pt-4">
+          <TilePanel aria-label="Giocatori recenti">
+            <div className="flex flex-col px-6 pt-5 pb-4 [@media(max-height:50rem)]:pt-4">
               <LineTitle stretch>Giocatori recenti</LineTitle>
               {partners.length === 0 ? (
                 <p className="py-3 text-text-muted type-meta">

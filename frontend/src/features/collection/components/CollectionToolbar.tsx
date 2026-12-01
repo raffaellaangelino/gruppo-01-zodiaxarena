@@ -15,6 +15,7 @@ import {
   type EntryState,
 } from '@/features/collection/album'
 import { COLLECTION_COPY } from '@/features/collection/messages'
+import { usePresence } from '@/hooks/usePresence'
 
 const COPY = COLLECTION_COPY.filters
 
@@ -52,6 +53,7 @@ export function CollectionToolbar({
   onRecycle,
 }: CollectionToolbarProps) {
   const [moreOpen, setMoreOpen] = useState(false)
+  const pop = usePresence(moreOpen)
   const moreRef = useRef<HTMLDivElement>(null)
   const moreCount = (filters.sign ? 1 : 0) + (filters.state !== 'ALL' ? 1 : 0)
 
@@ -154,11 +156,12 @@ export function CollectionToolbar({
             <span className="ml-1 hidden text-gold-bright tabular-nums xl:inline">1</span>
           )}
         </TertiaryButton>
-        {moreOpen && (
+        {pop.mounted && (
           <TilePanel
+            solid
             as="div"
             aria-label={COPY.more}
-            className="absolute top-full left-0 z-20 mt-2 w-[min(22rem,calc(100vw-2rem))]"
+            className={`absolute top-full left-0 z-20 mt-2 w-[min(22rem,calc(100vw-2rem))] origin-top-left ${pop.closing ? 'pointer-events-none motion-safe:animate-pop-out' : 'motion-safe:animate-pop-in'}`}
           >
             <div id="collezione-altri-filtri" className="flex flex-col gap-4 p-4">
               <fieldset className="flex flex-col gap-2 xl:hidden">

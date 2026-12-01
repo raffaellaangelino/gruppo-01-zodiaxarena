@@ -119,9 +119,11 @@ export function TradeWithPanel() {
           <FormAlert>La ricerca non risponde: riprova tra poco.</FormAlert>
         </div>
       )}
-      <p className="mt-4 type-eyebrow tracking-[0.1em] text-gold uppercase">
-        {search.active ? 'Risultati' : TRADES_COPY.recentPlayers}
-      </p>
+      {(search.active || partners.length > 0) && (
+        <p className="mt-4 type-eyebrow tracking-[0.1em] text-gold uppercase">
+          {search.active ? 'Risultati' : TRADES_COPY.recentPlayers}
+        </p>
+      )}
     </>
   )
 

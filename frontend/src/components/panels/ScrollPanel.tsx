@@ -24,7 +24,6 @@ export interface ScrollPanelProps {
 export function ScrollPanel({ title, aside, header, children, className = '' }: ScrollPanelProps) {
   return (
     <TilePanel
-      glass
       aria-label={title}
       className={`tile-panel--scroll flex min-h-0 flex-[0_1_auto] flex-col ${className}`}
     >

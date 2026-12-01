@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { PATHS } from '@/app/paths'
 import { PageTabs } from '@/components/navigation/PageTabs'
 import { COLLECTION_COPY } from '@/features/collection/messages'
+import { PageHeader } from '@/components/layout/PageHeader'
 
 /**
  * Intestazione della sezione Collezione (tavole Collezione e Collezione-Cielo): titolo e schede
@@ -9,9 +10,9 @@ import { COLLECTION_COPY } from '@/features/collection/messages'
  */
 export function CollectionHeader({ aside }: { aside?: ReactNode }) {
   return (
-    <header className="flex flex-wrap items-end justify-between gap-x-10 gap-y-4 pt-6 xl:pt-8">
-      <div className="flex flex-wrap items-end gap-x-10 gap-y-2">
-        <h1 className="text-text type-h1-m xl:type-h1">{COLLECTION_COPY.title}</h1>
+    <PageHeader
+      title={COLLECTION_COPY.title}
+      tabs={
         <PageTabs
           label={COLLECTION_COPY.tabsLabel}
           tabs={[
@@ -19,8 +20,8 @@ export function CollectionHeader({ aside }: { aside?: ReactNode }) {
             { to: PATHS.deck, label: COLLECTION_COPY.tabs.sky },
           ]}
         />
-      </div>
-      {aside}
-    </header>
+      }
+      aside={aside}
+    />
   )
 }

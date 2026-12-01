@@ -16,6 +16,12 @@ export interface GameNotification {
   /** Data e ora dell'evento (come le manda il backend). */
   at: string
   action?: { label: string; to: string }
+  /**
+   * L'ha fatto l'altro giocatore (ti sfida, ha accettato, ha rifiutato): solo questi diventano anche
+   * un avviso a comparsa quando arrivano mentre giochi. Ciò che segue una tua azione no: l'avviso
+   * della tua azione c'è già.
+   */
+  byOther: boolean
 }
 
 /** Quante notifiche al massimo nel pannello. */
@@ -44,6 +50,7 @@ export function notificationsFrom(
     if (c.status === 'PENDING' && c.direction === 'RECEIVED')
       list.push({
         id: `sfida-${c.id}`,
+        byOther: true,
         icon: 'sfide',
         who,
         text: 'ti sfida. Accetta o rifiuta.',
@@ -53,6 +60,7 @@ export function notificationsFrom(
     if (c.status === 'PLAYED' && c.matchId !== null)
       list.push({
         id: `partita-${c.matchId}`,
+        byOther: c.direction === 'SENT',
         icon: 'rotolo',
         who,
         text: c.direction === 'SENT' ? 'ha accettato. Il Rotolo è pronto.' : 'la partita è pronta.',
@@ -65,6 +73,7 @@ export function notificationsFrom(
     if (c.status === 'DECLINED')
       list.push({
         id: `sfida-${c.id}-no`,
+        byOther: true,
         icon: 'sfide',
         who,
         text: 'ha rifiutato la sfida.',
@@ -73,6 +82,7 @@ export function notificationsFrom(
     if (c.status === 'EXPIRED')
       list.push({
         id: `sfida-${c.id}-scaduta`,
+        byOther: false,
         icon: 'scadenza',
         who,
         text: 'non ha risposto: la sfida è scaduta.',
@@ -84,6 +94,7 @@ export function notificationsFrom(
     const m = t.give.reduce((s, c) => s + c.quantity, 0)
     list.push({
       id: `scambio-${t.id}`,
+      byOther: true,
       icon: 'scambi',
       who: t.counterpart.nickname,
       text: `ti propone uno scambio: ${n} ${n === 1 ? 'carta' : 'carte'} contro ${m}.`,
@@ -94,11 +105,12 @@ export function notificationsFrom(
   for (const t of closed) {
     const who = t.counterpart.nickname
     const mine = t.direction === 'SENT'
-    const base = { icon: 'scambi' as IconName, who, at: t.createdAt }
+    const base = { icon: 'scambi' as IconName, who, at: t.createdAt, byOther: true }
     if (t.status === 'COMPLETED')
       list.push({
         ...base,
         id: `scambio-${t.id}-ok`,
+        byOther: mine,
         text: mine ? 'ha accettato il tuo scambio.' : 'ha concluso lo scambio con te.',
         action: { label: 'Collezione', to: PATHS.collection },
       })
@@ -110,14 +122,34 @@ export function notificationsFrom(
       list.push({
         ...base,
         id: `scambio-${t.id}-invalido`,
+        byOther: false,
         text: 'lo scambio non è più valido: una carta non c’era più.',
       })
   }
   return list.sort((a, b) => parseApiDate(b.at) - parseApiDate(a.at)).slice(0, LIMIT)
 }
 
-/** Chiave delle notifiche lette, per giocatore (su questo dispositivo). */
-const seenKey = (playerId: number) => `za.notifiche.lette.${playerId}`
+/** Per quanti giorni una notifica resta nel pannello: oltre, sparisce da sola. */
+export const KEEP_DAYS = 7
+
+/** Insiemi di notifiche ricordati su questo dispositivo, per giocatore: lette e rimosse. */
+const key = (kind: 'lette' | 'tolte', playerId: number) => `za.notifiche.${kind}.${playerId}`
+
+function readIds(kind: 'lette' | 'tolte', playerId: number): Set<string> {
+  try {
+    return new Set(JSON.parse(localStorage.getItem(key(kind, playerId)) ?? '[]') as string[])
+  } catch {
+    return new Set()
+  }
+}
+
+function writeIds(kind: 'lette' | 'tolte', playerId: number, ids: Set<string>): void {
+  try {
+    localStorage.setItem(key(kind, playerId), JSON.stringify([...ids].slice(-300)))
+  } catch {
+    // Spazio pieno o disattivato: le notifiche tornano come prima, nessun danno
+  }
+}
 
 /**
  * Le notifiche già lette su questo dispositivo, finché il backend non tiene lo stato.
@@ -125,24 +157,19 @@ const seenKey = (playerId: number) => `za.notifiche.lette.${playerId}`
  * @param playerId Giocatore.
  * @returns Gli id letti.
  */
-export function readSeen(playerId: number): Set<string> {
-  try {
-    return new Set(JSON.parse(localStorage.getItem(seenKey(playerId)) ?? '[]') as string[])
-  } catch {
-    return new Set()
-  }
-}
+export const readSeen = (playerId: number) => readIds('lette', playerId)
+
+/** Salva le notifiche lette. */
+export const writeSeen = (playerId: number, ids: Set<string>) => writeIds('lette', playerId, ids)
 
 /**
- * Salva le notifiche lette.
+ * Le notifiche che il giocatore ha rimosso dal pannello (su questo dispositivo): l'evento resta
+ * nelle sue pagine, sparisce solo dalla campanella.
  *
  * @param playerId Giocatore.
- * @param ids Gli id letti.
+ * @returns Gli id rimossi.
  */
-export function writeSeen(playerId: number, ids: Set<string>): void {
-  try {
-    localStorage.setItem(seenKey(playerId), JSON.stringify([...ids].slice(-200)))
-  } catch {
-    // Spazio pieno o disattivato: le notifiche restano "nuove", nessun danno
-  }
-}
+export const readRemoved = (playerId: number) => readIds('tolte', playerId)
+
+/** Salva le notifiche rimosse. */
+export const writeRemoved = (playerId: number, ids: Set<string>) => writeIds('tolte', playerId, ids)

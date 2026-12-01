@@ -37,7 +37,7 @@ export function TradesClosedPage() {
           label={TRADES_COPY.outcome}
           placeholder={TRADES_COPY.outcome}
           value={outcome}
-          onChange={(e) => setOutcome(e.target.value as TradeStatus | 'ALL')}
+          onValueChange={(v) => setOutcome(v as TradeStatus | 'ALL')}
           options={[{ value: 'ALL', label: TRADES_COPY.allOutcomes }, ...OUTCOMES]}
           className="shrink-0"
         />

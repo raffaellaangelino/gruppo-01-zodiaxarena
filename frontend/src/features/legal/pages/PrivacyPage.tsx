@@ -1,6 +1,6 @@
 import { PublicPage, PublicTrail } from '@/features/landing/components/PublicPage'
 import { LegalNoticePanel } from '@/features/legal/components/LegalNoticePanel'
-import '@/features/guide/pages/guide.css'
+import '@/features/legal/pages/legal-layout.css'
 import './legal.css'
 
 const SECTIONS = [

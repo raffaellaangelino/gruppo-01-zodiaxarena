@@ -2,7 +2,6 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { Link, NavLink } from 'react-router'
 import { PATHS } from '@/app/paths'
 import { ElementEmblem } from '@/components/game/ElementEmblem'
-import { Coin } from '@/components/ui/Coin'
 import { Icon } from '@/components/ui/Icon'
 import { Medallion } from '@/components/ui/Medallion'
 import { TilePanel } from '@/components/panels/TilePanel'
@@ -10,6 +9,8 @@ import { GOD_LABELS } from '@/domain/labels'
 import { useAuth } from '@/features/auth/useAuth'
 import { NotificationsBell } from '@/features/notifications/components/NotificationsBell'
 import type { PlayerSummary } from '@/features/player/types'
+import { CreditAmount } from '@/components/ui/CreditAmount'
+import { usePresence } from '@/hooks/usePresence'
 
 /** Misura dei collegamenti: barra desktop o intestazione mobile. */
 type Density = 'desktop' | 'mobile'
@@ -29,10 +30,7 @@ export function CreditsLink({ player, density }: PlayerLinkProps) {
       aria-label={`${player.credits} crediti, vai al negozio`}
       className={`inline-flex items-center text-text-warm ${desktop ? 'gap-2' : 'gap-1'}`}
     >
-      <Coin size={desktop ? 20 : 18} />
-      <span className={desktop ? 'tabular-nums type-body-strong' : 'tabular-nums type-meta-strong'}>
-        {player.credits}
-      </span>
+      <CreditAmount amount={player.credits} size="s" label={false} tone="inherit" />
     </Link>
   )
 }
@@ -44,6 +42,7 @@ export function ProfileLink({ player, density }: PlayerLinkProps) {
     ? `Profilo di ${player.nickname}, Fazione ${GOD_LABELS[player.faction.god].name}`
     : `Profilo di ${player.nickname}`
   const [isOpen, setIsOpen] = useState(false)
+  const pop = usePresence(isOpen)
   const rootRef = useRef<HTMLDivElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
   const menuId = useId()
@@ -113,8 +112,12 @@ export function ProfileLink({ player, density }: PlayerLinkProps) {
         )}
       </button>
 
-      {isOpen && (
-        <TilePanel as="div" className="profile-menu__panel">
+      {pop.mounted && (
+        <TilePanel
+          solid
+          as="div"
+          className={`profile-menu__panel origin-top-right ${pop.closing ? 'pointer-events-none motion-safe:animate-pop-out' : 'motion-safe:animate-pop-in'}`}
+        >
           <nav id={menuId} aria-label="Menu del giocatore" className="profile-menu__content">
             {/* Tavola Profilo-Menu: chi sei e cosa fai, poi aiuto e preferenze, poi l'uscita */}
             <div className="profile-menu__section">

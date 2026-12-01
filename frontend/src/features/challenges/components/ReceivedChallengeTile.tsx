@@ -44,7 +44,7 @@ export function ReceivedChallengeTile({
   const { opponent } = challenge
   const invalid = deck?.valid === false
   return (
-    <TilePanel glass as="article" aria-label={`${CHALLENGES_COPY.received}: ${opponent.nickname}`}>
+    <TilePanel as="article" aria-label={`${CHALLENGES_COPY.received}: ${opponent.nickname}`}>
       <div className="flex flex-col gap-6 p-6 md:flex-row md:items-stretch">
         <div className="flex flex-1 items-center gap-4">
           <PlayerAvatar player={opponent} size={64} />

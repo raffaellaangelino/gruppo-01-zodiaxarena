@@ -33,8 +33,9 @@ export function LineTitle({
           fill="var(--za-gold-bright)"
         />
       </svg>
-      <Tag className={`shrink-0 text-gold-bright ${textClassName}`}>{children}</Tag>
-      <span aria-hidden="true" className="h-px flex-1 bg-(image:--za-line-title)" />
+      {/* Se non ci sta, il titolo va a capo: la linea resta almeno di 1 rem e il rombo nel pannello */}
+      <Tag className={`min-w-0 text-gold-bright ${textClassName}`}>{children}</Tag>
+      <span aria-hidden="true" className="h-px min-w-4 flex-1 bg-(image:--za-line-title)" />
       <span aria-hidden="true" className="size-1.5 shrink-0 rotate-45 border border-gold" />
     </div>
   )

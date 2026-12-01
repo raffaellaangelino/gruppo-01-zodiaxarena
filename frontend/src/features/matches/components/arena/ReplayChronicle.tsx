@@ -58,7 +58,7 @@ export function ReplayChronicle({
   const told = steps.slice(0, index + 1)
 
   return (
-    <TilePanel glass as="div" className={className}>
+    <TilePanel as="div" className={className}>
       <div className="flex h-full flex-col">
         <div className="flex h-11 shrink-0 items-center justify-between border-b border-line-thin pr-2 pl-5">
           <h2 className="flex items-center gap-2 font-display text-[0.75rem] font-bold tracking-[0.12em] text-gold-bright uppercase">

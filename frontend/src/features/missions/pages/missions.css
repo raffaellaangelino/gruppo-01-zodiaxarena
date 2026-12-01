@@ -1,29 +1,3 @@
-.missions-page {
-  min-height: 100dvh;
-  padding: calc(var(--shell-top) + 1.5rem) 4rem 2rem;
-}
-
-.missions-page__inner {
-  width: min(100%, 88rem);
-  margin-inline: auto;
-}
-
-.missions-page__header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1.5rem;
-  margin-bottom: 1.3rem;
-}
-
-.missions-page__header h1 {
-  color: var(--za-text);
-  font: var(--za-type-h1);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-.missions-page__header > p,
 .mission-section__reset,
 .special-mission__timer {
   display: inline-flex;
@@ -33,7 +7,6 @@
   font: var(--za-type-caption);
 }
 
-.missions-page__header > p svg,
 .mission-section__reset svg,
 .special-mission__timer svg {
   color: var(--za-gold);
@@ -154,40 +127,6 @@
 }
 
 /* Missioni non ancora attive (backend vero). */
-.missions-coming {
-  max-width: 43rem;
-  margin-top: 1.5rem;
-}
-
-.missions-coming__content {
-  display: grid;
-  gap: 1rem;
-  padding: 1.25rem 1.5rem 1.5rem;
-}
-
-.missions-coming__lead {
-  color: var(--za-text-soft);
-  font: var(--za-type-body);
-}
-
-.missions-coming__list {
-  display: grid;
-  gap: 0.75rem;
-}
-
-.missions-coming__list li {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  color: var(--za-text);
-  font: var(--za-type-body);
-}
-
-.missions-coming__list svg {
-  flex: none;
-  color: var(--za-gold);
-}
-
 .missions-aside {
   display: grid;
   gap: 0.8rem;
@@ -298,11 +237,6 @@
 }
 
 @media (width <= 80rem) {
-  .missions-page {
-    padding-right: 3.75rem;
-    padding-left: 3.75rem;
-  }
-
   .missions-page__layout {
     grid-template-columns: minmax(0, 1fr) minmax(17rem, 21rem);
     gap: 1rem;
@@ -325,23 +259,6 @@
 }
 
 @media (width <= 40rem) {
-  .missions-page {
-    padding: calc(var(--shell-top) + 1rem) 1rem calc(var(--shell-bottom) + 1rem);
-  }
-
-  .missions-page__header {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 0.4rem;
-    margin-bottom: 1rem;
-  }
-
-  .missions-page__header h1 {
-    font: var(--za-type-h1-m);
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-  }
-
   .missions-page__layout {
     gap: 1.4rem;
   }

@@ -19,7 +19,7 @@ export interface WaitingPanelProps {
  */
 export function WaitingPanel({ items, compact, className = '' }: WaitingPanelProps) {
   return (
-    <TilePanel glass className={className}>
+    <TilePanel className={className}>
       <div className={`pt-4 pb-2 ${compact ? 'px-4' : 'px-5'}`}>
         <div className="mb-2 flex items-center gap-3">
           <LineTitle textClassName={compact ? 'type-panel-title-m' : 'type-panel-title'}>

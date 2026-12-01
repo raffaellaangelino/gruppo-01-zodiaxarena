@@ -7,6 +7,7 @@ import { GameBar } from '@/app/shell/GameBar'
 import { MobileHeader } from '@/app/shell/MobileHeader'
 import { MobileTabBar } from '@/app/shell/MobileTabBar'
 import { MockDataNotice } from '@/app/shell/MockDataNotice'
+import { IncomingToasts } from '@/features/notifications/components/IncomingToasts'
 import { MEDIA } from '@/config/breakpoints'
 import { shouldUseMocks } from '@/config/env'
 import { usePlayerSummary } from '@/features/player/queries'
@@ -44,6 +45,8 @@ export function AppShell() {
         </Suspense>
       </PageErrorBoundary>
       {showsSampleData && <MockDataNotice />}
+      {/* Sfide e scambi in arrivo come avvisi; non nel Rotolo e nell'arena, per non interrompere */}
+      <IncomingToasts />
     </div>
   )
 }
