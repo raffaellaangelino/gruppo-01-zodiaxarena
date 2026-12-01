@@ -1,164 +1,75 @@
-import { useEffect, useState } from 'react'
-import { useQueryClient } from '@tanstack/react-query'
-import marte from '@/assets/cards/marte.webp'
-import luna from '@/assets/cards/luna.webp'
-import sole from '@/assets/cards/sole.webp'
-import mercurio from '@/assets/cards/mercurio.webp'
-import { PATHS } from '@/app/paths'
 import { PorticoBackdrop } from '@/components/layout/PorticoBackdrop'
-import { ElementEmblem } from '@/components/game/ElementEmblem'
-import { TilePanel } from '@/components/panels/TilePanel'
 import { Icon } from '@/components/ui/Icon'
-import { GoldButton } from '@/components/ui/GoldButton'
-import { Medallion } from '@/components/ui/Medallion'
-import { TertiaryLink } from '@/components/ui/TertiaryButton'
-import { USE_MOCKS } from '@/config/env'
-import { ELEMENT_LABELS, GOD_LABELS } from '@/domain/labels'
 import type { GodCode } from '@/domain/game'
-import { FactionCard, type FactionOption } from '@/features/player/components/FactionCard'
-import { playerSummaryQuery, usePlayerSummary } from '@/features/player/queries'
-import './faction.css'
+import { GOD_ELEMENT } from '@/domain/rules'
+import { useMyDeck } from '@/features/decks/queries'
+import { GodPanel } from '@/features/onboarding/components/GodPanel'
+import { usePlayerSummary } from '@/features/player/queries'
 
-const FACTIONS: readonly FactionOption[] = [
-  {
-    god: 'EFESTO',
-    element: 'FIRE',
-    image: marte,
-    epithet: 'Il Forgiatore',
-    description: 'La fiamma plasma creature pronte a lottare.',
-  },
-  {
-    god: 'POSEIDONE',
-    element: 'WATER',
-    image: luna,
-    epithet: 'Signore dei Mari',
-    description: 'Le correnti proteggono chi sa attendere.',
-  },
-  {
-    god: 'DEMETRA',
-    element: 'EARTH',
-    image: sole,
-    epithet: 'Madre della Terra',
-    description: 'La natura sostiene chi combatte con pazienza.',
-  },
-  {
-    god: 'ERA',
-    element: 'AIR',
-    image: mercurio,
-    epithet: 'Regina degli Dei',
-    description: 'Il cielo porta equilibrio e strategia.',
-  },
-]
+/** I quattro Dei, nell'ordine della tavola. */
+const GODS: GodCode[] = ['EFESTO', 'POSEIDONE', 'DEMETRA', 'ERA']
 
+/**
+ * Fazione (tavole Fazione e Fazione-Chiusa): i quattro Dei con il loro ritratto, il regno, i segni
+ * e il potere (lo stesso pannello della scelta iniziale), la tua Fazione accesa con "La tua
+ * Fazione" e, sotto ogni Dio, quante creature del tuo Cielo ne riceverebbero il potere.
+ *
+ * Il cambio di Fazione alla luna piena non c'è ancora nel backend (oggi si sceglie una volta sola,
+ * e non sa quando cade la luna piena): la pagina lo dice senza inventare giorni, come la tavola
+ * Fazione-Chiusa con la finestra chiusa.
+ */
 export function FactionPage() {
-  const player = usePlayerSummary()
-  const queryClient = useQueryClient()
-  const [selectedGod, setSelectedGod] = useState<GodCode>(player.faction?.god ?? 'EFESTO')
-  const [isWindowOpen, setIsWindowOpen] = useState(false)
-  const [feedback, setFeedback] = useState('')
-  const selectedFaction = FACTIONS.find((faction) => faction.god === selectedGod) ?? FACTIONS[0]
-  const selectedGodDetails = GOD_LABELS[selectedFaction.god]
-
-  useEffect(() => {
-    if (!isWindowOpen) return
-
-    function closeOnEscape(event: KeyboardEvent) {
-      if (event.key === 'Escape') setIsWindowOpen(false)
-    }
-
-    window.addEventListener('keydown', closeOnEscape)
-    return () => window.removeEventListener('keydown', closeOnEscape)
-  }, [isWindowOpen])
-
-  function confirmFaction() {
-    if (!USE_MOCKS) {
-      setFeedback('Il cambio di Fazione non è disponibile con il servizio di gioco attuale.')
-      return
-    }
-
-    queryClient.setQueryData(playerSummaryQuery.queryKey, {
-      ...player,
-      faction: { god: selectedFaction.god, element: selectedFaction.element },
-    })
-    setFeedback(`${selectedGodDetails.name} è ora la tua Fazione in questa anteprima.`)
-  }
+  const { faction } = usePlayerSummary()
+  const { deck } = useMyDeck()
+  const creatures = deck?.cards.filter((c) => c.type === 'CREATURE') ?? []
+  const inSky = (god: GodCode) => creatures.filter((c) => c.element === GOD_ELEMENT[god]).length
 
   return (
-    <main className="faction-page">
-      <title>La tua Fazione · Zodiax Arena</title>
+    <main className="mx-auto w-full max-w-[90rem] px-4 pt-(--shell-top) pb-[calc(var(--shell-bottom)+2rem)] xl:px-8">
+      <title>Fazione · Zodiax Arena</title>
       <PorticoBackdrop />
+      <header className="flex flex-wrap items-end justify-between gap-x-8 gap-y-2 pt-6 xl:pt-8">
+        <div className="flex flex-col gap-2">
+          <h1 className="text-text type-h1-m xl:type-h1">Fazione</h1>
+          <p className="flex items-center gap-2 text-text type-body">
+            <Icon name="luna-piena" size={18} className="shrink-0 text-gold" />
+            Il cambio di Fazione si apre con la luna piena.
+          </p>
+        </div>
+        <p className="text-text-soft type-meta">
+          Il Dio dà il suo potere alle creature del suo elemento nel tuo Cielo.
+        </p>
+      </header>
 
-      <div className="faction-page__inner">
-        <header className="faction-page__header">
-          <div>
-            <h1>Fazione</h1>
-            <p className="faction-page__intro">
-              <Icon name="luna-piena" size={16} />
-              Potrai cambiare Fazione alla prossima Luna piena, tra 17 giorni.
-            </p>
-          </div>
-          <p className="faction-page__hint">La Fazione influenza le creature del suo Elemento.</p>
-        </header>
-
-        <section className="faction-grid" aria-label="Scegli una Fazione">
-          {FACTIONS.map((faction) => (
-            <FactionCard
-              key={faction.god}
-              faction={faction}
-              current={player.faction?.god === faction.god}
-              selected={selectedGod === faction.god}
-              onSelect={() => {
-                setSelectedGod(faction.god)
-                setFeedback('')
-                setIsWindowOpen(true)
-              }}
-            />
-          ))}
-        </section>
-
-        {isWindowOpen && (
-          <TilePanel as="section" className="faction-summary" aria-label="Riepilogo della Fazione">
-            <div className="faction-summary__content">
-              <div className="faction-summary__emblem">
-                <Medallion size={44}>
-                  <ElementEmblem element={selectedFaction.element} size={26} />
-                </Medallion>
-              </div>
-              <div className="faction-summary__copy">
-                <p className="faction-summary__eyebrow">
-                  {player.faction?.god === selectedFaction.god
-                    ? 'La tua Fazione'
-                    : 'Fazione selezionata'}
-                </p>
-                <h2>{selectedGodDetails.name}</h2>
-                <p className="faction-summary__effect">
-                  {selectedGodDetails.effect} · {ELEMENT_LABELS[selectedFaction.element]}
-                </p>
-                <p className="faction-summary__feedback" aria-live="polite">
-                  {feedback || 'Il bonus si applica alle creature del tuo Cielo.'}
-                </p>
-              </div>
-
-              <div className="faction-summary__actions">
-                <TertiaryLink to={PATHS.guide} icon="aiuto" size="s">
-                  Scopri gli effetti
-                </TertiaryLink>
-                <GoldButton size="m" onClick={confirmFaction}>
-                  Scegli {selectedGodDetails.name}
-                </GoldButton>
-              </div>
-              <button
-                type="button"
-                className="faction-summary__close"
-                aria-label="Chiudi dettagli della Fazione"
-                onClick={() => setIsWindowOpen(false)}
-              >
-                <Icon name="chiudi" size={16} />
-              </button>
-            </div>
-          </TilePanel>
-        )}
-      </div>
+      <ul className="mt-6 grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
+        {GODS.map((god) => {
+          const mine = faction?.god === god
+          const n = inSky(god)
+          return (
+            <li key={god} className={`relative flex flex-col ${mine ? '' : 'opacity-75'}`}>
+              {mine && (
+                // Il segno della tua Fazione sta dentro il ritratto, lontano dalla cornice
+                <span className="absolute top-5 left-5 z-10 rounded-pill bg-bg-deep/85 px-2.5 py-0.5 tracking-[0.08em] text-gold-bright uppercase type-badge inset-ring inset-ring-gold">
+                  La tua Fazione
+                </span>
+              )}
+              <GodPanel
+                god={god}
+                headingLevel="h2"
+                className={`h-full ${mine ? '[filter:var(--za-glow-selected)]' : ''}`}
+                footer={
+                  <span className="text-text-soft type-meta">
+                    Nel tuo Cielo:{' '}
+                    <b className="text-text">
+                      {n} {n === 1 ? 'creatura' : 'creature'}
+                    </b>
+                  </span>
+                }
+              />
+            </li>
+          )
+        })}
+      </ul>
     </main>
   )
 }

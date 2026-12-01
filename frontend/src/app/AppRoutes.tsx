@@ -30,10 +30,8 @@ import { TradesSentPage } from '@/features/trades/pages/TradesSentPage'
 import { TradesClosedPage } from '@/features/trades/pages/TradesClosedPage'
 import { NewTradePage } from '@/features/trades/pages/NewTradePage'
 import { ProfilePage } from '@/features/player/pages/ProfilePage'
-import { FriendProfilePage } from '@/features/player/pages/FriendProfilePage'
 import { FactionPage as ProfileFactionPage } from '@/features/player/pages/FactionPage'
 import { MissionsPage } from '@/features/missions/pages/MissionsPage'
-import { NotificationsPage } from '@/features/notifications/pages/NotificationsPage'
 import { SettingsPage } from '@/features/settings/pages/SettingsPage'
 import { FriendsPage } from '@/features/friends/pages/FriendsPage'
 import { EditCardPage } from '@/features/collection/pages/EditCardPage'
@@ -107,15 +105,18 @@ export function AppRoutes() {
                 <Route path={PATHS.tradesSent} element={<TradesSentPage />} />
                 <Route path={PATHS.tradesClosed} element={<TradesClosedPage />} />
               </Route>
-              <Route path={PATHS.notifications} element={<NotificationsPage />} />
+              {/* Le notifiche sono un pannello sulla campanella: il vecchio indirizzo porta alla Home */}
+              <Route path={PATHS.notifications} element={<Navigate to={PATHS.home} replace />} />
               <Route path={PATHS.missions} element={<MissionsPage />} />
               <Route path={PATHS.settings} element={<SettingsPage />} />
-              <Route path={PATHS.groups} element={<FriendsPage />} />
+              <Route path={PATHS.friends} element={<FriendsPage />} />
+              <Route path={PATHS.groups} element={<Navigate to={PATHS.friends} replace />} />
               {PLACEHOLDERS.map(({ path, title }) => (
                 <Route key={path} path={path} element={<SectionPlaceholder title={title} />} />
               ))}
               <Route path={PATHS.profile} element={<ProfilePage />} />
-              <Route path={PATHS.playerProfile} element={<FriendProfilePage />} />
+              {/* Il profilo pubblico aspetta il suo endpoint (§10.4): per ora porta agli Amici */}
+              <Route path={PATHS.playerProfile} element={<Navigate to={PATHS.friends} replace />} />
               <Route path={PATHS.faction} element={<ProfileFactionPage />} />
             </Route>
           </Route>

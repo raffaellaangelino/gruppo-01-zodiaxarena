@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { ElementEmblem } from '@/components/game/ElementEmblem'
 import { TilePanel } from '@/components/panels/TilePanel'
 import { Medallion } from '@/components/ui/Medallion'
@@ -13,6 +14,8 @@ export interface GodPanelProps {
   powerId?: string
   /** Livello del nome del Dio (h2 nella scelta della Fazione, h3 dentro una sezione). */
   headingLevel?: 'h2' | 'h3'
+  /** Riga in fondo, sotto il potere (pagina Fazione: "Nel tuo Cielo: 3 creature"). */
+  footer?: ReactNode
   className?: string
 }
 
@@ -21,7 +24,13 @@ export interface GodPanelProps {
  * dell'elemento, il Dio, il suo regno, i tre segni e il potere. La scelta della Fazione la usa
  * dentro un'opzione ({@link GodCard}); la landing la mostra così com'è.
  */
-export function GodPanel({ god, powerId, headingLevel = 'h2', className = '' }: GodPanelProps) {
+export function GodPanel({
+  god,
+  powerId,
+  headingLevel = 'h2',
+  footer,
+  className = '',
+}: GodPanelProps) {
   const Heading = headingLevel
   const element = GOD_ELEMENT[god]
   const { realm, land, power, effect } = GOD_REALMS[god]
@@ -62,6 +71,7 @@ export function GodPanel({ god, powerId, headingLevel = 'h2', className = '' }: 
           >
             <span className="text-gold-bright type-meta-strong">{power}</span>
             <span className="text-text type-body">{effect}</span>
+            {footer}
           </div>
         </div>
       </div>

@@ -28,6 +28,8 @@ export const PATHS = {
   /** Modello del percorso: per un link usare {@link packOpeningPath}. */
   packOpening: '/negozio/apertura/:openingId',
   missions: '/missioni',
+  /** Amici. `/gruppi` era l'indirizzo vecchio: porta qui. */
+  friends: '/amici',
   groups: '/gruppi',
   faction: '/fazione',
   profile: '/profilo',
