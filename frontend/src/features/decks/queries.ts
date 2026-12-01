@@ -9,6 +9,7 @@ import { BACKEND_READY, shouldUseMocks } from '@/config/env'
 import { catalogQuery } from '@/features/cards/queries'
 import {
   createDeck,
+  deleteDeck,
   fetchDeck,
   fetchDecks,
   saveDeck,
@@ -152,6 +153,26 @@ export function useSaveDeck(id: number) {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: DECKS_KEY }),
         queryClient.invalidateQueries({ queryKey: ['collection'] }),
+        queryClient.invalidateQueries({ queryKey: playerSummaryQuery.queryKey }),
+      ])
+    },
+  })
+}
+
+/**
+ * Elimina un Cielo e riscarica l'elenco e il giocatore (che porta gli id dei suoi Cieli).
+ *
+ * @returns La mutazione: `mutate(deckId)`.
+ */
+export function useDeleteDeck() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: deleteDeck,
+    // Si riscaricano solo l'elenco e il giocatore: il Cielo eliminato resta in cache finché la
+    // pagina passa a un altro (riscaricarlo, o toglierlo mentre è aperto, darebbe 404)
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: deckListQuery.queryKey }),
         queryClient.invalidateQueries({ queryKey: playerSummaryQuery.queryKey }),
       ])
     },

@@ -1,24 +1,31 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { PorticoBackdrop } from '@/components/layout/PorticoBackdrop'
 import { Dialog } from '@/components/overlay/Dialog'
 import { MEDIA } from '@/config/breakpoints'
 import { GoldButton } from '@/components/ui/GoldButton'
 import { Icon } from '@/components/ui/Icon'
 import { InlineError } from '@/components/ui/InlineError'
-import { SelectField } from '@/components/ui/SelectField'
 import { SecondaryButton } from '@/components/ui/SecondaryButton'
+import { TertiaryButton } from '@/components/ui/TertiaryButton'
 import type { Element, Faction, PlanetCode } from '@/domain/game'
 import { PLANET_LABELS } from '@/domain/labels'
 import { useCatalog } from '@/features/cards/queries'
 import { CollectionHeader } from '@/features/collection/components/CollectionHeader'
 import { useCollection } from '@/features/collection/queries'
+import { DeckSwitcher } from '@/features/decks/components/DeckSwitcher'
 import { ElementBalance } from '@/features/decks/components/ElementBalance'
 import { FactionBand } from '@/features/decks/components/FactionBand'
 import { SkyPicker } from '@/features/decks/components/SkyPicker'
 import { SkySlotTile } from '@/features/decks/components/SkySlotTile'
 import { SkyWarnings } from '@/features/decks/components/SkyWarnings'
 import { SKY_COPY } from '@/features/decks/messages'
-import { useCreateDeck, useDeckList, useDeckToEdit, useSaveDeck } from '@/features/decks/queries'
+import {
+  useCreateDeck,
+  useDeleteDeck,
+  useDeckList,
+  useDeckToEdit,
+  useSaveDeck,
+} from '@/features/decks/queries'
 import {
   SKY_LAYOUT,
   elementCounts,
@@ -27,6 +34,8 @@ import {
   slotCards,
   type SkySlots,
   type SkyWarning,
+  uncoveredServerProblems,
+  type ServerProblem,
 } from '@/features/decks/sky'
 import type { DeckSlot } from '@/features/decks/types'
 import { usePlayerSummary } from '@/features/player/queries'
@@ -45,94 +54,217 @@ const EMPTY_SKY_SLOTS: SkySlots = {
   ASCENDANT: null,
 }
 
+/** Un Cielo da mostrare: uno salvato, oppure la bozza di un Cielo nuovo. */
+type SkyView = { kind: 'deck'; id: number } | { kind: 'draft'; returnTo: number | null }
+
 /**
- * Collezione · Il tuo Cielo: elenca i mazzi del giocatore e consente di crearne fino al limite
- * comunicato dal backend. Un nuovo Cielo parte come bozza vuota.
+ * Collezione · Il tuo Cielo (S07, tavole Collezione-Cielo, -Problemi, -Errore). In alto i tuoi
+ * Cieli, tutti a vista (fino al limite del backend); sotto, il Cielo aperto. All'ingresso si apre
+ * quello con cui giochi le sfide. Un Cielo nuovo è una bozza: esiste solo quando premi Salva, e
+ * Annulla torna al Cielo di prima. Un Cielo si può eliminare, tranne l'ultimo.
  */
 export function SkyPage() {
-  const { faction } = usePlayerSummary()
+  const { faction, deckIds } = usePlayerSummary()
   const decks = useDeckList()
-  const createDeck = useCreateDeck()
-  const [selectedDeckId, setSelectedDeckId] = useState<number | null>(null)
-  const deckId = selectedDeckId ?? decks.items[0]?.id ?? null
-  const createError =
-    createDeck.error instanceof ApiError && createDeck.error.code === 'DECK_LIMIT_REACHED'
-      ? COPY.deckLimitReached(decks.max)
-      : createDeck.error
-        ? COPY.createDeckFailed
+  const [view, setView] = useState<SkyView | null>(null)
+  const active = decks.items.find((d) => d.id === deckIds[0])?.id
+  const fallback = active ?? decks.items[0]?.id ?? null
+  // Un Cielo scelto che non c'è più (eliminato) lascia il posto a quello attivo
+  const current: SkyView | null =
+    view && (view.kind === 'draft' || decks.items.some((d) => d.id === view.id))
+      ? view
+      : fallback !== null
+        ? { kind: 'deck', id: fallback }
         : null
 
-  const createNewDeck = () => {
-    if (decks.items.length >= decks.max || createDeck.isPending) return
-    createDeck.reset()
-    createDeck.mutate(
-      {
-        name: `${COPY.newDeckName} ${decks.items.length + 1}`,
-        slots: EMPTY_SKY_SLOTS,
-      },
-      { onSuccess: (created) => setSelectedDeckId(created.id) },
-    )
-  }
+  const remove = useDeleteDeck()
+  const [deleting, setDeleting] = useState<{ id: number; name: string } | null>(null)
+
+  // Il nome del Cielo apre il pannello "I tuoi Cieli": scegliere, crearne uno, eliminarne uno
+  const switcher: SwitcherRender = (locked, name) => (
+    <DeckSwitcher
+      name={name}
+      decks={decks}
+      current={current?.kind === 'deck' ? current.id : 'draft'}
+      locked={locked}
+      onSelect={(id) => setView({ kind: 'deck', id })}
+      onNew={() =>
+        setView({ kind: 'draft', returnTo: current?.kind === 'deck' ? current.id : null })
+      }
+      onDelete={(deck) => {
+        remove.reset()
+        setDeleting(deck)
+      }}
+    />
+  )
 
   return (
-    <main className="mx-auto w-full max-w-[90rem] px-4 pt-(--shell-top) pb-(--shell-bottom) xl:px-8">
+    <main className="mx-auto flex w-full max-w-[90rem] flex-col px-4 pt-(--shell-top) pb-(--shell-bottom) xl:h-dvh xl:px-8">
       <title>{`${COPY.title} · Zodiax Arena`}</title>
       <PorticoBackdrop />
       <CollectionHeader />
-      <div className="mt-8 flex flex-wrap items-end justify-between gap-4">
-        <div className="flex flex-wrap items-end gap-3">
-          {decks.items.length > 0 && (
-            <SelectField
-              label={COPY.deckChoiceLabel}
-              placeholder={COPY.deckChoicePlaceholder}
-              value={deckId?.toString() ?? ''}
-              options={decks.items.map((deck) => ({ value: deck.id.toString(), label: deck.name }))}
-              onChange={(event) => {
-                createDeck.reset()
-                setSelectedDeckId(Number(event.target.value))
-              }}
-              className="w-full max-w-sm min-w-56"
-            />
-          )}
-          <span className="pb-3 text-text-muted type-meta">
-            {COPY.deckCount(decks.items.length, decks.max)}
-          </span>
-        </div>
-        <GoldButton
-          onClick={createNewDeck}
-          disabled={decks.items.length >= decks.max || createDeck.isPending}
-          busy={createDeck.isPending}
-        >
-          {createDeck.isPending ? COPY.creatingDeck : COPY.createDeck}
-        </GoldButton>
-      </div>
-      {decks.items.length >= decks.max && (
-        <p className="mt-3 text-text-muted type-meta">{COPY.deckLimitHint}</p>
-      )}
-      {createError && (
-        <p className="mt-3 text-warning type-meta-strong" role="alert">
-          {createError}
-        </p>
-      )}
-      {deckId === null ? (
+      {current === null ? (
         <section className="flex flex-col items-center gap-3 py-16 text-center">
           <h2 className="type-h2 tracking-[0.08em] text-text uppercase">{COPY.noDeck.title}</h2>
           <p className="max-w-[28rem] text-text-muted type-body">{COPY.noDeck.text}</p>
+          <GoldButton
+            onClick={() => setView({ kind: 'draft', returnTo: null })}
+            className="mt-2 w-60"
+          >
+            {COPY.createDeck}
+          </GoldButton>
         </section>
+      ) : current.kind === 'draft' ? (
+        <DraftSky
+          key="draft"
+          faction={faction}
+          number={decks.items.length + 1}
+          switcher={switcher}
+          onCreated={(id) => setView({ kind: 'deck', id })}
+          onDiscard={() =>
+            setView(current.returnTo !== null ? { kind: 'deck', id: current.returnTo } : null)
+          }
+        />
       ) : (
-        <SkyEditor key={deckId} deckId={deckId} faction={faction} />
+        <SavedSky key={current.id} deckId={current.id} faction={faction} switcher={switcher} />
+      )}
+
+      {deleting && (
+        <Dialog
+          label={COPY.deleteTitle(deleting.name)}
+          onClose={() => setDeleting(null)}
+          className="max-w-[30rem]"
+        >
+          <div className="flex flex-col gap-4 px-6 pt-8 pb-6 md:px-8">
+            <h2 className="pr-12 type-h2-m text-text md:type-h2">
+              {COPY.deleteTitle(deleting.name)}
+            </h2>
+            <p className="text-text-soft type-body">{COPY.deleteText}</p>
+            {remove.isError && (
+              <p className="text-warning type-meta-strong" role="alert">
+                {remove.error instanceof ApiError && remove.error.code === 'LAST_DECK'
+                  ? COPY.lastDeck
+                  : COPY.deleteFailed}
+              </p>
+            )}
+            <div className="flex flex-wrap items-center justify-end gap-3">
+              <SecondaryButton onClick={() => setDeleting(null)} className="w-36">
+                {COPY.cancel}
+              </SecondaryButton>
+              <TertiaryButton
+                tone="risk"
+                icon="elimina"
+                disabled={remove.isPending}
+                onClick={() =>
+                  remove.mutate(deleting.id, {
+                    onSuccess: () => {
+                      // Se era quello aperto, si torna al Cielo con cui giochi
+                      if (current?.kind === 'deck' && current.id === deleting.id) setView(null)
+                      setDeleting(null)
+                    },
+                  })
+                }
+              >
+                {COPY.deleteConfirm}
+              </TertiaryButton>
+            </div>
+          </div>
+        </Dialog>
       )}
     </main>
   )
 }
 
-/** Il costruttore di un Cielo: caselle, Fazione, avvisi, equilibrio e selettore. */
-function SkyEditor({ deckId, faction }: { deckId: number; faction: Faction | null }) {
-  const catalog = useCatalog()
-  const { owned } = useCollection()
+/** Disegna il pannello dei Cieli sul nome, sapendo se ci sono modifiche non salvate. */
+type SwitcherRender = (locked: boolean, name: string) => ReactNode
+
+/** Un Cielo salvato: si modifica e si salva. */
+function SavedSky({
+  deckId,
+  faction,
+  switcher,
+}: {
+  deckId: number
+  faction: Faction | null
+  switcher: SwitcherRender
+}) {
   const saved = useDeckToEdit(deckId)
   const save = useSaveDeck(deckId)
+  return (
+    <SkyEditor
+      saved={saved}
+      faction={faction}
+      switcher={switcher}
+      mutation={save}
+      onSave={(body, done) => save.mutate(body, { onSuccess: done })}
+    />
+  )
+}
 
+/** Un Cielo nuovo: una bozza vuota che esiste solo quando la salvi; Annulla la butta. */
+function DraftSky({
+  faction,
+  number,
+  switcher,
+  onCreated,
+  onDiscard,
+}: {
+  faction: Faction | null
+  number: number
+  switcher: SwitcherRender
+  onCreated: (id: number) => void
+  onDiscard: () => void
+}) {
+  const create = useCreateDeck()
+  const draft = { name: `${COPY.newDeckName} ${number}`, slots: EMPTY_SKY_SLOTS, problems: [] }
+  return (
+    <SkyEditor
+      saved={draft}
+      faction={faction}
+      switcher={switcher}
+      mutation={create}
+      isDraft
+      onSave={(body) => create.mutate(body, { onSuccess: (created) => onCreated(created.id) })}
+      onDiscard={onDiscard}
+    />
+  )
+}
+
+/** Il Cielo come lo legge l'editor: nome, caselle e problemi del backend (vuoti per una bozza). */
+interface EditableSky {
+  name: string
+  slots: SkySlots
+  problems: ServerProblem[]
+}
+
+/** Stato del salvataggio che l'editor mostra (errore, attesa, riuscito). */
+interface SaveState {
+  isPending: boolean
+  isSuccess: boolean
+  error: Error | null
+  reset: () => void
+}
+
+/** Il costruttore di un Cielo: caselle, Fazione, avvisi, equilibrio e selettore. */
+function SkyEditor({
+  saved,
+  faction,
+  switcher,
+  mutation: save,
+  onSave,
+  isDraft = false,
+  onDiscard,
+}: {
+  saved: EditableSky
+  faction: Faction | null
+  switcher: SwitcherRender
+  mutation: SaveState
+  onSave: (body: { name: string; slots: SkySlots }, done: () => void) => void
+  isDraft?: boolean
+  onDiscard?: () => void
+}) {
+  const catalog = useCatalog()
+  const { owned } = useCollection()
   const [name, setName] = useState(saved.name)
   const [slots, setSlots] = useState<SkySlots>(saved.slots)
   const [editingName, setEditingName] = useState(false)
@@ -143,10 +275,12 @@ function SkyEditor({ deckId, faction }: { deckId: number; faction: Faction | nul
   // tavola Collezione-Cielo. Su telefono e tablet la finestra si apre solo toccando una casella.
   const active = selected ?? (isDesktop ? 'SOLE' : null)
 
-  const dirty = name.trim() !== saved.name || !sameSlots(slots, saved.slots)
+  const changed = name.trim() !== saved.name || !sameSlots(slots, saved.slots)
+  // Una bozza è sempre da salvare (o da buttare con Annulla)
+  const dirty = isDraft || changed
   const warnings = skyWarnings(slots, catalog)
   // I problemi del backend valgono per il Cielo salvato: con modifiche in corso contano gli avvisi.
-  const serverProblems = dirty ? [] : saved.problems
+  const serverProblems = dirty ? [] : uncoveredServerProblems(saved.problems, warnings)
   const problemCount = warnings.length + serverProblems.length
   const cards = slotCards(slots, catalog)
   const counts = elementCounts(slots, catalog)
@@ -200,12 +334,10 @@ function SkyEditor({ deckId, faction }: { deckId: number; faction: Faction | nul
   }
 
   const submit = () =>
-    save.mutate(
-      { name: name.trim() || saved.name, slots },
-      { onSuccess: () => setEditingName(false) },
-    )
+    onSave({ name: name.trim() || saved.name, slots }, () => setEditingName(false))
 
   const cancel = () => {
+    if (isDraft) return onDiscard?.()
     setName(saved.name)
     setSlots(saved.slots)
     setSelected(null)
@@ -220,9 +352,11 @@ function SkyEditor({ deckId, faction }: { deckId: number; faction: Faction | nul
         : null
 
   return (
-    <div className="mt-8 grid gap-7 pb-10 xl:grid-cols-[minmax(0,1fr)_30rem]">
-      <div className="flex min-w-0 flex-col gap-4">
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+    // Su desktop la pagina sta in uno schermo: la riga del titolo (con Annulla e Salva) resta
+    // ferma, sotto scorrono Fazione, caselle, avvisi ed equilibrio; il selettore è alto quanto lo spazio
+    <div className="mt-8 grid gap-7 pb-10 xl:min-h-0 xl:flex-1 xl:grid-cols-[minmax(0,1fr)_30rem] xl:pb-8">
+      <div className="flex min-w-0 flex-col gap-4 xl:min-h-0">
+        <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-3">
           {editingName ? (
             <input
               aria-label={COPY.nameLabel}
@@ -236,8 +370,8 @@ function SkyEditor({ deckId, faction }: { deckId: number; faction: Faction | nul
               className="rounded-md h-10 min-w-0 border border-field-border bg-field-bg px-3 font-display text-[1.25rem] font-bold text-text"
             />
           ) : (
-            <h2 className="flex items-center gap-2 font-display text-[1.25rem] font-bold tracking-[0.08em] text-text uppercase">
-              {name || saved.name}
+            <h2 className="flex items-center gap-1">
+              {switcher(changed, name || saved.name)}
               <button
                 type="button"
                 aria-label={COPY.rename}
@@ -267,35 +401,46 @@ function SkyEditor({ deckId, faction }: { deckId: number; faction: Faction | nul
                   ? COPY.saved
                   : ''}
           </span>
-          <span className="flex gap-3 xl:ml-auto">
-            <SecondaryButton onClick={cancel} disabled={!dirty || save.isPending} className="w-32">
+          <span className="flex flex-wrap items-center gap-3 max-sm:w-full xl:ml-auto">
+            <SecondaryButton
+              onClick={cancel}
+              disabled={!dirty || save.isPending}
+              className="w-32 max-sm:flex-1"
+            >
               {COPY.cancel}
             </SecondaryButton>
-            <GoldButton onClick={submit} disabled={!dirty} busy={save.isPending} className="w-32">
+            <GoldButton
+              onClick={submit}
+              disabled={!dirty}
+              busy={save.isPending}
+              className="w-32 max-sm:flex-1"
+            >
               {save.isPending ? COPY.saving : COPY.save}
             </GoldButton>
           </span>
         </div>
         {saveError && <InlineError message={saveError} onRetry={submit} />}
 
-        <FactionBand faction={faction} benefiting={benefiting} />
+        <div className="flex flex-col gap-4 xl:-mx-4 xl:-mt-2 xl:min-h-0 xl:flex-1 xl:[scrollbar-width:none] xl:overflow-y-auto xl:overscroll-contain xl:px-4 xl:pt-4 xl:pb-3 xl:[&::-webkit-scrollbar]:hidden">
+          <FactionBand faction={faction} benefiting={benefiting} />
 
-        <ul className="grid gap-3 md:grid-cols-2">
-          {SKY_LAYOUT.map((slot) => (
-            <li key={slot}>
-              <SkySlotTile
-                slot={slot}
-                card={cards[slot]}
-                selected={active === slot}
-                ascendantTargets={slot === 'ASCENDANT' ? ascendantTargets : undefined}
-                onSelect={() => open(slot)}
-              />
-            </li>
-          ))}
-        </ul>
+          <ul className="grid gap-3 md:grid-cols-2">
+            {SKY_LAYOUT.map((slot) => (
+              <li key={slot}>
+                <SkySlotTile
+                  slot={slot}
+                  card={cards[slot]}
+                  selected={active === slot}
+                  ascendantTargets={slot === 'ASCENDANT' ? ascendantTargets : undefined}
+                  onSelect={() => open(slot)}
+                />
+              </li>
+            ))}
+          </ul>
 
-        <SkyWarnings warnings={warnings} serverProblems={serverProblems} onFix={fix} />
-        <ElementBalance counts={counts} complete={creaturesComplete} />
+          <SkyWarnings warnings={warnings} serverProblems={serverProblems} onFix={fix} />
+          <ElementBalance counts={counts} complete={creaturesComplete} />
+        </div>
       </div>
 
       {isDesktop ? (

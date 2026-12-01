@@ -1,4 +1,5 @@
-import type { Element } from '@/domain/game'
+import type { Element, PlanetCode } from '@/domain/game'
+import { ELEMENT_LABELS, PLANET_LABELS } from '@/domain/labels'
 import type { Catalog } from '@/features/cards/queries'
 import type { CardDefinition } from '@/features/cards/types'
 import { DECK_SLOTS, type DeckSlot } from '@/features/decks/types'
@@ -107,4 +108,92 @@ export function skyWarnings(slots: SkySlots, catalog: Catalog): SkyWarning[] {
  */
 export function sameSlots(a: SkySlots, b: SkySlots): boolean {
   return DECK_SLOTS.every((slot) => a[slot] === b[slot])
+}
+
+/** Un problema del Cielo mandato dal backend (`DeckProblem`, regole V2, V3, V4, V8 dell'engine). */
+export interface ServerProblem {
+  rule: string
+  code: string
+  element?: string
+  planet?: string
+}
+
+/** L'elemento di un problema del backend, in italiano (engine) o in inglese. */
+const ELEMENT_CODES: Record<string, Element> = {
+  FUOCO: 'FIRE',
+  FIRE: 'FIRE',
+  ACQUA: 'WATER',
+  WATER: 'WATER',
+  TERRA: 'EARTH',
+  EARTH: 'EARTH',
+  ARIA: 'AIR',
+  AIR: 'AIR',
+}
+
+/**
+ * I problemi del backend che gli avvisi della pagina non dicono già. Le regole dell'engine
+ * coincidono con gli avvisi calcolati qui (caselle vuote, elementi fuori da 1–3): ripeterle con un
+ * codice tecnico confonderebbe. Restano quelli che gli avvisi non coprono (es. due carte per lo
+ * stesso pianeta).
+ *
+ * @param problems Problemi del Cielo salvato.
+ * @param warnings Avvisi calcolati dalla pagina.
+ * @returns I problemi da mostrare in più.
+ */
+export function uncoveredServerProblems(
+  problems: ServerProblem[],
+  warnings: SkyWarning[],
+): ServerProblem[] {
+  const missing = new Set(warnings.flatMap((w) => (w.kind === 'MISSING' ? w.slots : [])))
+  const none = new Set(warnings.flatMap((w) => (w.kind === 'ELEMENT_NONE' ? [w.element] : [])))
+  const many = new Set(warnings.flatMap((w) => (w.kind === 'ELEMENT_TOO_MANY' ? [w.element] : [])))
+  // Come gli avvisi della pagina: gli elementi contano solo con tutte le creature in campo
+  const creaturesMissing = [...missing].some((slot) => slot !== 'ASCENDANT')
+  return problems.filter((p) => {
+    if ((p.code === 'ELEMENT_MISSING' || p.code === 'ELEMENT_EXCESS') && creaturesMissing)
+      return false
+    const element = p.element ? ELEMENT_CODES[p.element] : undefined
+    switch (p.code) {
+      case 'ASCENDANT_MISSING':
+        return !missing.has('ASCENDANT')
+      case 'CARD_COUNT':
+        return ![...missing].some((slot) => slot !== 'ASCENDANT')
+      case 'PLANET_MISSING':
+        return !(p.planet && missing.has(p.planet as DeckSlot))
+      case 'ELEMENT_MISSING':
+        return !(element && none.has(element))
+      case 'ELEMENT_EXCESS':
+        return !(element && many.has(element))
+      default:
+        return true
+    }
+  })
+}
+
+/**
+ * Un problema del backend in parole del giocatore, mai con il codice.
+ *
+ * @param p Il problema.
+ * @returns Il testo.
+ */
+export function serverProblemText(p: ServerProblem): string {
+  const element = p.element ? ELEMENT_CODES[p.element] : undefined
+  const planet =
+    p.planet && p.planet in PLANET_LABELS ? PLANET_LABELS[p.planet as PlanetCode] : p.planet
+  switch (p.code) {
+    case 'ASCENDANT_MISSING':
+      return "Manca l'Ascendente."
+    case 'CARD_COUNT':
+      return 'Il Cielo deve avere 7 carte di gioco, una per pianeta.'
+    case 'PLANET_MISSING':
+      return `Manca la carta di ${planet ?? 'un pianeta'}.`
+    case 'PLANET_DUPLICATE':
+      return `Ci sono due carte per ${planet ?? 'lo stesso pianeta'}: ne serve una sola.`
+    case 'ELEMENT_MISSING':
+      return `Serve almeno una carta ${element ? `di ${ELEMENT_LABELS[element]}` : 'per ogni elemento'}.`
+    case 'ELEMENT_EXCESS':
+      return `Troppe carte ${element ? `di ${ELEMENT_LABELS[element]}` : 'dello stesso elemento'}: al massimo 3.`
+    default:
+      return 'Il Cielo non rispetta una regola del gioco.'
+  }
 }
