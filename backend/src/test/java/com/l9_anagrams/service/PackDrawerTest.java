@@ -76,6 +76,24 @@ class PackDrawerTest {
 	}
 
 	@Test
+	void zenitStarsEachRaiseTheCounter() {
+		// Zenit: 4 Stelle senza Leggendaria → il contatore sale di 4
+		DrawResult result = draw(ZENIT, ALWAYS_RARE, Set.of(), 2, 1);
+		assertEquals(6, result.pityAfter());
+		assertFalse(result.sunFound());
+	}
+
+	@Test
+	void sunGuaranteeCanFallOnAnyStarOfThePack() {
+		// Contatore a 8: la seconda Stella di Zenit (slot 8) è la decima → Leggendaria, poi si riparte da 0
+		DrawResult result = draw(ZENIT, ALWAYS_RARE, Set.of(), 8, 1);
+		assertEquals(CardRarity.RARE, CardRarity.of(result.cards().get(6).card()));
+		assertEquals(CardRarity.LEGENDARY, CardRarity.of(result.cards().get(7).card()));
+		assertEquals(2, result.pityAfter());
+		assertTrue(result.sunFound());
+	}
+
+	@Test
 	void epicIsNotDuplicatedWhileSomeAreMissing() {
 		List<CardDefinition> epics = catalog.get(CardRarity.EPIC);
 		CardDefinition missing = epics.get(5);
@@ -84,16 +102,16 @@ class PackDrawerTest {
 				.map(CardDefinition::getId)
 				.collect(Collectors.toSet());
 		for (int seed = 0; seed < 50; seed++) {
-			DrawResult result = draw(ZENIT, ALWAYS_RARE, owned, 0, seed);
-			assertEquals(missing.getId(), result.cards().get(8).card().getId()); // slot 9: Epica
+			DrawResult result = draw(LUNA_PIENA, ALWAYS_RARE, owned, 0, seed);
+			assertEquals(missing.getId(), result.cards().get(9).card().getId()); // slot 10: Epica
 		}
 	}
 
 	@Test
 	void epicCanRepeatWhenAllAreOwned() {
 		Set<Long> owned = catalog.get(CardRarity.EPIC).stream().map(CardDefinition::getId).collect(Collectors.toSet());
-		DrawResult result = draw(ZENIT, ALWAYS_RARE, owned, 0, 3);
-		assertTrue(owned.contains(result.cards().get(8).card().getId()));
+		DrawResult result = draw(LUNA_PIENA, ALWAYS_RARE, owned, 0, 3);
+		assertTrue(owned.contains(result.cards().get(9).card().getId())); // slot 10: Epica
 	}
 
 	@Test

@@ -22,9 +22,9 @@ final class PackTestData {
 
 	static final Sign SIGN = new Sign("Ariete", SignType.FIRE, 13, 7);
 
-	static final List<PackSlotType> COSTELLAZIONE = slotTypes(3, 1, 0, 0);
-	static final List<PackSlotType> ZENIT = slotTypes(6, 2, 1, 0);
-	static final List<PackSlotType> LUNA_PIENA = slotTypes(6, 3, 1, 1);
+	static final List<PackSlotType> COSTELLAZIONE = slotTypes(3, 1, 0, 0, 1);
+	static final List<PackSlotType> ZENIT = slotTypes(3, 3, 0, 0, 4);
+	static final List<PackSlotType> LUNA_PIENA = slotTypes(6, 3, 1, 1, 1);
 
 	static final Map<CardRarity, BigDecimal> LAUNCH_ODDS = odds("0.60", "0.30", "0.08", "0.02");
 
@@ -102,13 +102,13 @@ final class PackTestData {
 		return odds;
 	}
 
-	private static List<PackSlotType> slotTypes(int commons, int rares, int epics, int ascendants) {
+	private static List<PackSlotType> slotTypes(int commons, int rares, int epics, int ascendants, int stars) {
 		List<PackSlotType> types = new ArrayList<>();
 		types.addAll(java.util.Collections.nCopies(commons, PackSlotType.COMMON));
 		types.addAll(java.util.Collections.nCopies(rares, PackSlotType.RARE));
 		types.addAll(java.util.Collections.nCopies(epics, PackSlotType.EPIC));
 		types.addAll(java.util.Collections.nCopies(ascendants, PackSlotType.ASCENDANT));
-		types.add(PackSlotType.STAR);
+		types.addAll(java.util.Collections.nCopies(stars, PackSlotType.STAR));
 		return List.copyOf(types);
 	}
 }
