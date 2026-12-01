@@ -1,5 +1,6 @@
 package com.l9_anagrams.auth.jwt;
 
+import java.time.Duration;
 import java.util.Date;
 
 import javax.crypto.SecretKey;
@@ -16,11 +17,11 @@ import io.jsonwebtoken.security.Keys;
 @Service
 public class JwtService {
 	private final SecretKey key;
-	private final long expirationMs;
+	private final Duration accessTtl;
 
 	public JwtService(JwtProperties prop) {
 		this.key = Keys.hmacShaKeyFor(Decoders.BASE64.decode(prop.secretKey()));
-		this.expirationMs = prop.expirationMs();
+		this.accessTtl = prop.accessTtl();
 	}
 
 	public String generateToken(UserDetails user) {
@@ -28,9 +29,14 @@ public class JwtService {
 		return Jwts.builder()
 				.subject(user.getUsername())
 				.issuedAt(now)
-				.expiration(new Date(now.getTime() + expirationMs))
+				.expiration(new Date(now.getTime() + accessTtl.toMillis()))
 				.signWith(key)
 				.compact();
+	}
+
+	/** Secondi di validità dell'access token: il campo "expiresIn" delle risposte di autenticazione. */
+	public long accessTtlSeconds() {
+		return accessTtl.toSeconds();
 	}
 
 	public String extractUsername(String token) {

@@ -36,6 +36,10 @@ public class SecurityConfig {
 			"/api/auth/register",
 			"/api/auth/register/preview",
 			"/api/auth/nickname-available",
+			// refresh e logout usano il cookie za_refresh, non l'access token:
+			// il logout deve funzionare anche ad access token scaduto
+			"/api/auth/refresh",
+			"/api/auth/logout",
 			// Spring inoltra ogni errore a /error: se fosse protetto, 404/409/422
 			// arriverebbero al client come 401 (contratto §1.2, issue #48)
 			"/error",
@@ -56,6 +60,7 @@ public class SecurityConfig {
 	@Profile("!securitydisabled")
 	public SecurityFilterChain secureChain(HttpSecurity http, JwtAuthFilter jwtFilter) throws Exception {
 		return http
+				// TODO protezione CSRF con token: per ora bastano i cookie SameSite=Strict e le API solo JSON
 				.csrf(csrf -> csrf.disable())
 				.sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 				.authorizeHttpRequests(auth -> auth

@@ -1,0 +1,204 @@
+package com.l9_anagrams.auth;
+
+import static org.hamcrest.Matchers.allOf;
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.not;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.security.Principal;
+import java.util.List;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.l9_anagrams.auth.RefreshTokenService.Rejected;
+import com.l9_anagrams.auth.RefreshTokenService.Rotated;
+import com.l9_anagrams.auth.config.JwtProperties;
+import com.l9_anagrams.auth.config.SecurityConfig;
+import com.l9_anagrams.auth.jwt.AuthCookies;
+import com.l9_anagrams.auth.jwt.JwtAuthFilter;
+import com.l9_anagrams.auth.jwt.JwtService;
+import com.l9_anagrams.auth.userdetails.AppUserPrincipal;
+import com.l9_anagrams.service.RegistrationService;
+
+import jakarta.servlet.http.Cookie;
+
+@WebMvcTest(controllers = { AuthController.class, AuthControllerTest.ProtectedTestController.class })
+@EnableConfigurationProperties(JwtProperties.class)
+@Import({ SecurityConfig.class, JwtAuthFilter.class, JwtService.class, AuthCookies.class, AuthSessionService.class,
+		AuthControllerTest.ProtectedTestController.class })
+class AuthControllerTest {
+
+	private static final String EMAIL = "player@example.com";
+	private static final String LOGIN_BODY = "{\"email\":\"" + EMAIL + "\",\"password\":\"Password1!\"}";
+	private static final String OLD_REFRESH = "old-refresh-token";
+	private static final String NEW_REFRESH = "new-refresh-token";
+
+	@Autowired
+	private MockMvc mvc;
+
+	@Autowired
+	private JwtService jwtService;
+
+	@MockitoBean
+	private AuthenticationManager authenticationManager;
+
+	@MockitoBean
+	private UserDetailsService userDetailsService;
+
+	@MockitoBean
+	private RefreshTokenService refreshTokenService;
+
+	@MockitoBean
+	private RegistrationService registrationService;
+
+	private final AppUserPrincipal principal = new AppUserPrincipal(
+			7L, EMAIL, "hash", List.of(new SimpleGrantedAuthority("ROLE_USER")));
+
+	/** Endpoint protetto qualsiasi, per provare l'autenticazione via cookie o header. */
+	@RestController
+	static class ProtectedTestController {
+		@GetMapping("/api/test/me")
+		String me(Principal principal) {
+			return principal.getName();
+		}
+	}
+
+	@BeforeEach
+	void setUp() {
+		when(userDetailsService.loadUserByUsername(EMAIL)).thenReturn(principal);
+		when(refreshTokenService.issue(7L)).thenReturn(NEW_REFRESH);
+	}
+
+	@Test
+	void loginSetsBothCookiesAndReturnsTokenAndExpiresIn() throws Exception {
+		when(authenticationManager.authenticate(any()))
+				.thenReturn(new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities()));
+
+		MvcResult result = mvc.perform(post("/api/auth/login")
+				.contentType(MediaType.APPLICATION_JSON)
+				.content(LOGIN_BODY))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.token").isNotEmpty())
+				.andExpect(jsonPath("$.expiresIn").value(900))
+				.andExpect(header().stringValues(HttpHeaders.SET_COOKIE, hasItem(allOf(
+						containsString("za_access="), containsString("Path=/api;"), containsString("Max-Age=900"),
+						containsString("HttpOnly"), containsString("SameSite=Strict")))))
+				.andExpect(header().stringValues(HttpHeaders.SET_COOKIE, hasItem(allOf(
+						containsString("za_refresh=" + NEW_REFRESH), containsString("Path=/api/auth"),
+						containsString("Max-Age=604800"), containsString("HttpOnly"),
+						containsString("SameSite=Strict")))))
+				.andReturn();
+
+		verify(refreshTokenService).purge(7L);
+		String token = com.jayway.jsonpath.JsonPath.read(result.getResponse().getContentAsString(), "$.token");
+		assertEquals(EMAIL, jwtService.extractUsername(token));
+		assertEquals(token, result.getResponse().getCookie(AuthCookies.ACCESS_COOKIE).getValue());
+	}
+
+	@Test
+	void protectedEndpointAcceptsOnlyTheAccessCookie() throws Exception {
+		mvc.perform(get("/api/test/me").cookie(new Cookie(AuthCookies.ACCESS_COOKIE, jwtService.generateToken(principal))))
+				.andExpect(status().isOk())
+				.andExpect(content().string(EMAIL));
+	}
+
+	@Test
+	void protectedEndpointAcceptsOnlyTheBearerHeader() throws Exception {
+		mvc.perform(get("/api/test/me").header(HttpHeaders.AUTHORIZATION, "Bearer " + jwtService.generateToken(principal)))
+				.andExpect(status().isOk())
+				.andExpect(content().string(EMAIL));
+	}
+
+	@Test
+	void protectedEndpointWithoutOrWithInvalidTokenIs401() throws Exception {
+		mvc.perform(get("/api/test/me")).andExpect(status().isUnauthorized());
+		mvc.perform(get("/api/test/me").cookie(new Cookie(AuthCookies.ACCESS_COOKIE, "not-a-jwt")))
+				.andExpect(status().isUnauthorized());
+	}
+
+	@Test
+	void refreshWithValidTokenRotatesBothCookies() throws Exception {
+		when(refreshTokenService.rotate(OLD_REFRESH)).thenReturn(new Rotated(7L, EMAIL, NEW_REFRESH));
+
+		mvc.perform(post("/api/auth/refresh").cookie(new Cookie(AuthCookies.REFRESH_COOKIE, OLD_REFRESH)))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.token").isNotEmpty())
+				.andExpect(jsonPath("$.expiresIn").value(900))
+				.andExpect(header().stringValues(HttpHeaders.SET_COOKIE, hasItem(allOf(
+						containsString("za_access="), containsString("Max-Age=900")))))
+				.andExpect(header().stringValues(HttpHeaders.SET_COOKIE, hasItem(allOf(
+						containsString("za_refresh=" + NEW_REFRESH), containsString("Max-Age=604800")))));
+	}
+
+	@Test
+	void refreshWithRejectedTokenIs401AndClearsCookies() throws Exception {
+		when(refreshTokenService.rotate(OLD_REFRESH)).thenReturn(new Rejected());
+
+		mvc.perform(post("/api/auth/refresh").cookie(new Cookie(AuthCookies.REFRESH_COOKIE, OLD_REFRESH)))
+				.andExpect(status().isUnauthorized())
+				.andExpect(jsonPath("$.code").value("UNAUTHORIZED"))
+				.andExpect(header().stringValues(HttpHeaders.SET_COOKIE, hasItem(allOf(
+						containsString("za_access=;"), containsString("Max-Age=0")))))
+				.andExpect(header().stringValues(HttpHeaders.SET_COOKIE, hasItem(allOf(
+						containsString("za_refresh=;"), containsString("Max-Age=0")))));
+	}
+
+	@Test
+	void refreshWithoutCookieIs401AndClearsCookies() throws Exception {
+		when(refreshTokenService.rotate(null)).thenReturn(new Rejected());
+
+		mvc.perform(post("/api/auth/refresh"))
+				.andExpect(status().isUnauthorized())
+				.andExpect(header().stringValues(HttpHeaders.SET_COOKIE, hasItem(containsString("za_refresh=;"))))
+				.andExpect(header().stringValues(HttpHeaders.SET_COOKIE, not(hasItem(containsString("Max-Age=604800")))));
+	}
+
+	@Test
+	void logoutRevokesTokenAndClearsCookiesEvenWithExpiredAccessToken() throws Exception {
+		mvc.perform(post("/api/auth/logout")
+				.cookie(new Cookie(AuthCookies.REFRESH_COOKIE, OLD_REFRESH),
+						new Cookie(AuthCookies.ACCESS_COOKIE, "expired-or-invalid")))
+				.andExpect(status().isNoContent())
+				.andExpect(header().stringValues(HttpHeaders.SET_COOKIE, hasItem(allOf(
+						containsString("za_access=;"), containsString("Max-Age=0")))))
+				.andExpect(header().stringValues(HttpHeaders.SET_COOKIE, hasItem(allOf(
+						containsString("za_refresh=;"), containsString("Max-Age=0")))));
+
+		verify(refreshTokenService).revoke(OLD_REFRESH);
+	}
+
+	@Test
+	void logoutWithoutCookieIs204() throws Exception {
+		mvc.perform(post("/api/auth/logout")).andExpect(status().isNoContent());
+
+		verify(refreshTokenService).revoke(null);
+		verify(refreshTokenService, never()).rotate(any());
+	}
+}
