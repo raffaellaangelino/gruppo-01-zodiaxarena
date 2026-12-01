@@ -7,9 +7,8 @@ export const LANDING_COPY = {
     items: ['Il Sole del tuo segno', '7 carte', '300 crediti'],
   },
   bar: {
-    sections: 'Sezioni della pagina',
     login: 'Accedi',
-    play: 'Gioca gratis',
+    play: 'Iscriviti',
   },
   hero: {
     eyebrow: 'Gioco di carte collezionabili · Astrologia e mito greco',
