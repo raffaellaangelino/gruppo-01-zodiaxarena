@@ -1,5 +1,6 @@
 import { queryOptions, useSuspenseQuery } from '@tanstack/react-query'
 import { fetchPlayerSummary } from '@/features/player/api'
+import { pollInterval } from '@/features/live/liveStatus'
 
 /**
  * Richiesta del riepilogo del giocatore: chiave della cache e funzione, in un posto solo.
@@ -8,9 +9,9 @@ import { fetchPlayerSummary } from '@/features/player/api'
 export const playerSummaryQuery = queryOptions({
   queryKey: ['player', 'summary'],
   queryFn: ({ signal }) => fetchPlayerSummary(signal),
-  // I contatori della barra (sfide arrivate nel frattempo) si aggiornano da soli,
-  // finché non arrivano gli eventi in tempo reale. Come le liste delle sfide.
-  refetchInterval: 30_000,
+  // I contatori della barra (sfide arrivate nel frattempo): li aggiornano gli eventi in tempo
+  // reale; il controllo periodico resta per sicurezza (`liveStatus`). Come le liste delle sfide.
+  refetchInterval: pollInterval,
 })
 
 /**

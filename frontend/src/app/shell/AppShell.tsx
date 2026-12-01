@@ -8,6 +8,9 @@ import { MobileHeader } from '@/app/shell/MobileHeader'
 import { MobileTabBar } from '@/app/shell/MobileTabBar'
 import { MockDataNotice } from '@/app/shell/MockDataNotice'
 import { IncomingToasts } from '@/features/notifications/components/IncomingToasts'
+import { LiveEvents } from '@/features/live/LiveEvents'
+import { useAuth } from '@/features/auth/useAuth'
+import { getJwtSubject } from '@/lib/jwt'
 import { MEDIA } from '@/config/breakpoints'
 import { shouldUseMocks } from '@/config/env'
 import { usePlayerSummary } from '@/features/player/queries'
@@ -24,6 +27,9 @@ export function AppShell() {
   const player = usePlayerSummary()
   const isDesktop = useMediaQuery(MEDIA.desktop)
   const { pathname } = useLocation()
+  const { token } = useAuth()
+  // Un altro account (cambiato in un'altra scheda) riapre lo stream con i suoi eventi
+  const account = token ? getJwtSubject(token) : null
   // Con i dati di esempio attivi tutto è finto (tranne la Guida, che non ha dati). Con il backend
   // vero la Home, finché non c'è il suo endpoint, si compone dalle API che esistono e nasconde il
   // resto (`features/home/compose`): niente di finto da segnalare.
@@ -47,6 +53,7 @@ export function AppShell() {
       {showsSampleData && <MockDataNotice />}
       {/* Sfide e scambi in arrivo come avvisi; non nel Rotolo e nell'arena, per non interrompere */}
       <IncomingToasts />
+      {account && <LiveEvents key={account} />}
     </div>
   )
 }

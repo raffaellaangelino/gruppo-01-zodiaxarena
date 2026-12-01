@@ -119,55 +119,82 @@ export function setUnauthorizedHandler(handler: UnauthorizedHandler | null): voi
  * @returns Il corpo della risposta già convertito; `undefined` se la risposta è vuota.
  * @throws {ApiError} Se la risposta non è 2xx o se il server non è raggiungibile.
  */
-export function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  return send<T>(path, options, true)
+export async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  const response = await fetchWithSession(path, options, 'application/json')
+  if (!response.ok) {
+    const errorBody = (await response.json().catch(() => ({}))) as ApiErrorBody
+    const { method = 'GET' } = options
+    throw new ApiError(response.status, `${method} ${path} → ${response.status}`, errorBody)
+  }
+  const text = await response.text()
+  return (text ? JSON.parse(text) : undefined) as T
 }
 
 /**
- * Invia la richiesta. Al primo 401 con il token della sessione prova a rinnovarla e la ripete una
- * volta con il token nuovo; se il rinnovo non riesce la sessione è finita.
+ * Apre uno stream di Server-Sent Events con il token della sessione (con `fetch` e non con
+ * `EventSource`, che non può mandare l'header `Authorization`). Il corpo si legge con
+ * `readEventStream` (`lib/eventStream`).
+ *
+ * @param path Percorso dopo `/api`.
+ * @param signal Chiude lo stream.
+ * @returns La risposta aperta; il corpo arriva a pezzi finché il server o il segnale la chiudono.
+ * @throws {ApiError} Se la risposta non è 2xx o se il server non è raggiungibile.
  */
-async function send<T>(path: string, options: RequestOptions, mayRefresh: boolean): Promise<T> {
+export async function openStream(path: string, signal: AbortSignal): Promise<Response> {
+  const response = await fetchWithSession(path, { signal }, 'text/event-stream')
+  if (!response.ok) throw new ApiError(response.status, `GET ${path} → ${response.status}`)
+  return response
+}
+
+/**
+ * Invia la richiesta con il token. Al primo 401 con il token della sessione prova a rinnovarla e
+ * la ripete una volta con il token nuovo; se il rinnovo non riesce la sessione è finita.
+ *
+ * @returns La risposta, anche se non è 2xx: la legge chi chiama.
+ */
+async function fetchWithSession(
+  path: string,
+  options: RequestOptions,
+  accept: string,
+): Promise<Response> {
   const { method = 'GET', headers: extraHeaders, body, signal } = options
   // Solo il token della sessione si rinnova: un token passato a mano (o `null`) no
   const sessionToken = options.token === undefined
   const token = sessionToken ? tokenProvider() : options.token
-  const headers: Record<string, string> = { Accept: 'application/json', ...extraHeaders }
-  if (body !== undefined) headers['Content-Type'] = 'application/json'
-  if (token) headers.Authorization = `Bearer ${token}`
 
-  let response: Response
-  try {
-    response = await fetch(`${API_BASE}${path}`, {
-      method,
-      headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
-      signal,
-    })
-  } catch (error) {
-    if (error instanceof DOMException && error.name === 'AbortError') throw error
-    throw new ApiError(0, `Rete non raggiungibile: ${String(error)}`)
-  }
-
-  if (response.status === 401 && token) {
-    if (mayRefresh && sessionToken && refreshSession) {
-      let renewed: string | null
-      try {
-        renewed = await refreshSession(token)
-      } catch {
-        // Il server non risponde: la sessione non si chiude, la richiesta fallisce come rete
-        throw new ApiError(0, `${method} ${path} → rinnovo della sessione non raggiungibile`)
-      }
-      if (renewed) return send<T>(path, { ...options, token: renewed }, false)
+  const call = async (bearer: string | null | undefined): Promise<Response> => {
+    const headers: Record<string, string> = { Accept: accept, ...extraHeaders }
+    if (body !== undefined) headers['Content-Type'] = 'application/json'
+    if (bearer) headers.Authorization = `Bearer ${bearer}`
+    try {
+      return await fetch(`${API_BASE}${path}`, {
+        method,
+        headers,
+        body: body === undefined ? undefined : JSON.stringify(body),
+        signal,
+      })
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'AbortError') throw error
+      throw new ApiError(0, `Rete non raggiungibile: ${String(error)}`)
     }
-    onUnauthorized?.()
   }
 
-  if (!response.ok) {
-    const errorBody = (await response.json().catch(() => ({}))) as ApiErrorBody
-    throw new ApiError(response.status, `${method} ${path} → ${response.status}`, errorBody)
-  }
+  const response = await call(token)
+  if (response.status !== 401 || !token) return response
 
-  const text = await response.text()
-  return (text ? JSON.parse(text) : undefined) as T
+  if (sessionToken && refreshSession) {
+    let renewed: string | null
+    try {
+      renewed = await refreshSession(token)
+    } catch {
+      // Il server non risponde: la sessione non si chiude, la richiesta fallisce come rete
+      throw new ApiError(0, `${method} ${path} → rinnovo della sessione non raggiungibile`)
+    }
+    if (renewed) {
+      const retried = await call(renewed)
+      if (retried.status !== 401) return retried
+    }
+  }
+  onUnauthorized?.()
+  return response
 }

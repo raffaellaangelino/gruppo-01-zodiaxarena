@@ -2,9 +2,7 @@ import { queryOptions, useSuspenseQuery, type QueryClient } from '@tanstack/reac
 import { fetchTheirTradableCards, fetchTrades } from '@/features/trades/api'
 import type { Trade, TradeBox } from '@/features/trades/types'
 import { collectionQuery } from '@/features/collection/queries'
-
-/** Ogni quanto si riguardano le liste mentre la pagina è aperta, come per le sfide. */
-const REFRESH_MS = 30_000
+import { pollInterval } from '@/features/live/liveStatus'
 
 /** Chiave comune degli scambi: basta invalidarla per riscaricare tutte le liste. */
 export const TRADES_KEY = ['trades'] as const
@@ -32,7 +30,8 @@ export const tradesQuery = (box: TradeBox) =>
   queryOptions({
     queryKey: [...TRADES_KEY, box],
     queryFn: ({ signal }) => fetchTrades(box, signal),
-    refetchInterval: REFRESH_MS,
+    // Con gli eventi in tempo reale basta un controllo di sicurezza (`liveStatus`)
+    refetchInterval: pollInterval,
   })
 
 /**
