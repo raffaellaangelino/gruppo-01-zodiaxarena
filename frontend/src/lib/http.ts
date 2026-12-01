@@ -65,8 +65,25 @@ export interface RequestOptions {
   signal?: AbortSignal
 }
 
-/** Chiamato quando una richiesta con token riceve 401: la sessione non è più valida. */
+/** Chiamato quando una richiesta con token riceve 401 e il rinnovo non riesce: la sessione è finita. */
 type UnauthorizedHandler = () => void
+
+/**
+ * Rinnova la sessione dopo un 401: restituisce il token nuovo, oppure `null` se la sessione è
+ * finita. Lancia {@link ApiError} con stato 0 se il server non risponde (la sessione non è chiusa).
+ */
+type SessionRefresher = (expiredToken: string) => Promise<string | null>
+
+let refreshSession: SessionRefresher | null = null
+
+/**
+ * Registra chi rinnova la sessione (lo fa il provider dell'autenticazione).
+ *
+ * @param refresher Funzione chiamata al primo 401 di una richiesta autenticata; `null` per toglierla.
+ */
+export function setSessionRefresher(refresher: SessionRefresher | null): void {
+  refreshSession = refresher
+}
 
 let onUnauthorized: UnauthorizedHandler | null = null
 
@@ -102,9 +119,19 @@ export function setUnauthorizedHandler(handler: UnauthorizedHandler | null): voi
  * @returns Il corpo della risposta già convertito; `undefined` se la risposta è vuota.
  * @throws {ApiError} Se la risposta non è 2xx o se il server non è raggiungibile.
  */
-export async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
+export function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  return send<T>(path, options, true)
+}
+
+/**
+ * Invia la richiesta. Al primo 401 con il token della sessione prova a rinnovarla e la ripete una
+ * volta con il token nuovo; se il rinnovo non riesce la sessione è finita.
+ */
+async function send<T>(path: string, options: RequestOptions, mayRefresh: boolean): Promise<T> {
   const { method = 'GET', headers: extraHeaders, body, signal } = options
-  const token = options.token === undefined ? tokenProvider() : options.token
+  // Solo il token della sessione si rinnova: un token passato a mano (o `null`) no
+  const sessionToken = options.token === undefined
+  const token = sessionToken ? tokenProvider() : options.token
   const headers: Record<string, string> = { Accept: 'application/json', ...extraHeaders }
   if (body !== undefined) headers['Content-Type'] = 'application/json'
   if (token) headers.Authorization = `Bearer ${token}`
@@ -122,7 +149,19 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
     throw new ApiError(0, `Rete non raggiungibile: ${String(error)}`)
   }
 
-  if (response.status === 401 && token) onUnauthorized?.()
+  if (response.status === 401 && token) {
+    if (mayRefresh && sessionToken && refreshSession) {
+      let renewed: string | null
+      try {
+        renewed = await refreshSession(token)
+      } catch {
+        // Il server non risponde: la sessione non si chiude, la richiesta fallisce come rete
+        throw new ApiError(0, `${method} ${path} → rinnovo della sessione non raggiungibile`)
+      }
+      if (renewed) return send<T>(path, { ...options, token: renewed }, false)
+    }
+    onUnauthorized?.()
+  }
 
   if (!response.ok) {
     const errorBody = (await response.json().catch(() => ({}))) as ApiErrorBody

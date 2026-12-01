@@ -1,11 +1,11 @@
 /**
  * Conservazione del token JWT nel browser.
  *
- * Si usa `localStorage`: il giocatore resta connesso anche chiudendo il browser, finché il
- * token non scade. Il backend non ha ancora il rinnovo del token (issue #50), quindi non
- * ci sono alternative più sicure a parità di comportamento (un cookie HttpOnly richiederebbe
- * modifiche al backend). Se lo storage non è disponibile (es. navigazione privata con
- * restrizioni), la sessione dura solo finché la pagina resta aperta.
+ * Si usa `localStorage`, così tutte le schede vedono lo stesso token e un rinnovo fatto in una vale
+ * per le altre. Il token dura 15 minuti: la sessione vera è il cookie HttpOnly di rinnovo
+ * (`za_refresh`, 7 giorni), che JavaScript non legge (vedi `session.ts`). Il backend accetta anche
+ * il cookie `za_access`; il frontend manda ancora l'header `Authorization`, come prima. Se lo
+ * storage non è disponibile (es. navigazione privata con restrizioni), il token resta in memoria.
  */
 
 const STORAGE_KEY = 'za.auth.token'
