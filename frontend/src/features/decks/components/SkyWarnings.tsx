@@ -2,7 +2,7 @@ import { TilePanel } from '@/components/panels/TilePanel'
 import type { Element, PlanetCode } from '@/domain/game'
 import { ELEMENT_LABELS, PLANET_LABELS } from '@/domain/labels'
 import { SKY_COPY } from '@/features/decks/messages'
-import type { SkyWarning } from '@/features/decks/sky'
+import { serverProblemText, type ServerProblem, type SkyWarning } from '@/features/decks/sky'
 import type { DeckSlot } from '@/features/decks/types'
 
 const COPY = SKY_COPY.warnings
@@ -17,13 +17,6 @@ const ofElement = (element: Element) => {
 const slotName = (slot: DeckSlot) =>
   slot === 'ASCENDANT' ? "l'Ascendente" : PLANET_LABELS[slot as PlanetCode]
 
-/** Un problema mandato dal backend (`DeckProblem`), quando le regole V1–V8 saranno attive. */
-export interface ServerProblem {
-  rule: string
-  code: string
-  element?: string
-}
-
 /** Proprietà di {@link SkyWarnings}. */
 export interface SkyWarningsProps {
   warnings: SkyWarning[]
@@ -34,8 +27,8 @@ export interface SkyWarningsProps {
 
 /**
  * "Da correggere" (S07, tavola Collezione-Cielo-Problemi): ogni avviso in parole del giocatore,
- * con l'azione che lo risolve. Gli avvisi sono un'anteprima finché il backend non manda i suoi
- * problemi; quelli del backend, quando ci sono, si mostrano con la regola e il codice.
+ * con l'azione che lo risolve. I problemi del backend arrivano già filtrati (solo quelli che gli
+ * avvisi non dicono) e si mostrano anche loro in parole, mai con il codice.
  */
 export function SkyWarnings({ warnings, serverProblems, onFix }: SkyWarningsProps) {
   if (warnings.length === 0 && serverProblems.length === 0) return null
@@ -89,15 +82,10 @@ export function SkyWarnings({ warnings, serverProblems, onFix }: SkyWarningsProp
               { label: COPY.tooManyAction, run: () => onFix(w) },
             )
           })}
-          {serverProblems.map((p) =>
-            row(
-              `srv-${p.rule}-${p.code}`,
-              COPY.server,
-              `${p.rule} · ${p.code}${p.element ? ` · ${p.element}` : ''}`,
-            ),
+          {serverProblems.map((p, i) =>
+            row(`srv-${p.code}-${p.planet ?? p.element ?? i}`, serverProblemText(p), ''),
           )}
         </ul>
-        {warnings.length > 0 && <p className="mt-1 text-text-muted type-caption">{COPY.preview}</p>}
       </div>
     </TilePanel>
   )

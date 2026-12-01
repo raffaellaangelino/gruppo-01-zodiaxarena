@@ -1,4 +1,5 @@
 import { ElementEmblem } from '@/components/game/ElementEmblem'
+import { GoldClasp } from '@/components/ornaments/GoldClasp'
 import { TilePanel } from '@/components/panels/TilePanel'
 import { Icon } from '@/components/ui/Icon'
 import type { PlanetCode } from '@/domain/game'
@@ -59,80 +60,95 @@ export function SkySlotTile({
     : `${PLANET_LABELS[slot as PlanetCode]} · ${TIER_LABELS[tier]}`
 
   return (
-    <TilePanel
-      as="div"
-      className={`h-full transition-[filter] ${selected ? '[filter:var(--za-glow-selected)]' : ''}`}
-    >
-      <button
-        type="button"
-        aria-pressed={selected}
-        onClick={onSelect}
-        className="flex h-full w-full cursor-pointer items-center gap-3 border-0 bg-transparent px-3.5 py-3 text-left"
+    // La casella aperta nel selettore: fermaglio d'oro sul bordo (come la voce attiva della barra),
+    // bagliore e la freccia verso il selettore a destra; le altre si accendono al passaggio
+    <div className="relative h-full">
+      {selected && (
+        <GoldClasp size={20} className="absolute -top-2.5 left-1/2 z-10 -translate-x-1/2" />
+      )}
+      <TilePanel
+        as="div"
+        className={`h-full transition-[filter] ${selected ? '[filter:var(--za-glow-selected)]' : 'hover:[filter:brightness(1.12)]'}`}
       >
-        {/* Miniatura: l'illustrazione ritagliata dalla carta (tavola: 56 × 76), non la carta
-            intera rimpicciolita, che a questa misura diventa illeggibile. */}
-        <span
-          aria-hidden="true"
-          className={`relative flex h-[4.75rem] w-14 shrink-0 items-center justify-center overflow-hidden rounded-[4px] bg-bg-deep/70 inset-ring ${
-            card ? TIER_RING[tier] : 'inset-ring-gold/35'
-          }`}
+        <button
+          type="button"
+          aria-pressed={selected}
+          onClick={onSelect}
+          className="flex h-full w-full cursor-pointer items-center gap-3 border-0 bg-transparent px-3.5 py-3 text-left"
         >
-          {card?.imageUrl ? (
-            <img
-              src={card.imageUrl}
-              alt=""
-              className="absolute top-[-52%] left-[-56%] w-[212%] max-w-none"
-            />
-          ) : (
-            <Icon name={isAscendant ? 'ascendente' : 'carta'} size={24} className="text-gold/60" />
-          )}
-        </span>
-        <span className="flex min-w-0 flex-1 flex-col gap-1">
-          <span className="flex items-center gap-2">
-            <span
-              className={`flex items-center gap-1.5 type-eyebrow tracking-[0.12em] uppercase ${TIER_TEXT[tier]}`}
-            >
-              {!isAscendant && (
-                <span aria-hidden="true" className="font-symbol text-[0.875rem] font-normal">
-                  {PLANET_GLYPHS[slot as PlanetCode]}
+          {/* Miniatura: l'illustrazione ritagliata dalla carta (tavola: 56 × 76), non la carta
+            intera rimpicciolita, che a questa misura diventa illeggibile. */}
+          <span
+            aria-hidden="true"
+            className={`relative flex h-[4.75rem] w-14 shrink-0 items-center justify-center overflow-hidden rounded-[4px] bg-bg-deep/70 inset-ring ${
+              card ? TIER_RING[tier] : 'inset-ring-gold/35'
+            }`}
+          >
+            {card?.imageUrl ? (
+              <img
+                src={card.imageUrl}
+                alt=""
+                className="absolute top-[-52%] left-[-56%] w-[212%] max-w-none"
+              />
+            ) : (
+              <Icon
+                name={isAscendant ? 'ascendente' : 'carta'}
+                size={24}
+                className="text-gold/60"
+              />
+            )}
+          </span>
+          <span className="flex min-w-0 flex-1 flex-col gap-1">
+            <span className="flex items-center gap-2">
+              <span
+                className={`flex items-center gap-1.5 type-eyebrow tracking-[0.12em] uppercase ${TIER_TEXT[tier]}`}
+              >
+                {!isAscendant && (
+                  <span aria-hidden="true" className="font-symbol text-[0.875rem] font-normal">
+                    {PLANET_GLYPHS[slot as PlanetCode]}
+                  </span>
+                )}
+                {eyebrow}
+              </span>
+              {card && !isAscendant && (
+                <span aria-hidden="true" className="ml-auto">
+                  <ElementEmblem element={card.element} size={16} />
                 </span>
               )}
-              {eyebrow}
+            </span>
+            <span className="truncate font-display text-[0.9375rem] font-bold text-text">
+              {card ? (
+                <>
+                  {card.name}{' '}
+                  <span aria-hidden="true" className="font-symbol font-normal text-gold-bright">
+                    {SIGN_GLYPHS[card.sign]}
+                  </span>
+                </>
+              ) : isAscendant ? (
+                COPY.chooseAscendant
+              ) : (
+                COPY.choose
+              )}
             </span>
             {card && !isAscendant && (
-              <span aria-hidden="true" className="ml-auto">
-                <ElementEmblem element={card.element} size={16} />
+              <span className="flex flex-wrap items-center gap-2">
+                <StatPills card={card} />
+                {card.house && <span className="text-text-muted type-meta">Casa {card.house}</span>}
+              </span>
+            )}
+            {card && isAscendant && (
+              <span className="text-text-muted type-meta">
+                {COPY.ascendantTargets(ascendantTargets)}
               </span>
             )}
           </span>
-          <span className="truncate font-display text-[0.9375rem] font-bold text-text">
-            {card ? (
-              <>
-                {card.name}{' '}
-                <span aria-hidden="true" className="font-symbol font-normal text-gold-bright">
-                  {SIGN_GLYPHS[card.sign]}
-                </span>
-              </>
-            ) : isAscendant ? (
-              COPY.chooseAscendant
-            ) : (
-              COPY.choose
-            )}
-          </span>
-          {card && !isAscendant && (
-            <span className="flex flex-wrap items-center gap-2">
-              <StatPills card={card} />
-              {card.house && <span className="text-text-muted type-meta">Casa {card.house}</span>}
-            </span>
+          {selected ? (
+            <Icon name="avanti" size={20} className="hidden shrink-0 text-gold-bright xl:block" />
+          ) : (
+            !card && <Icon name="aggiungi" size={20} className="shrink-0 text-gold-bright" />
           )}
-          {card && isAscendant && (
-            <span className="text-text-muted type-meta">
-              {COPY.ascendantTargets(ascendantTargets)}
-            </span>
-          )}
-        </span>
-        {!card && <Icon name="aggiungi" size={20} className="shrink-0 text-gold-bright" />}
-      </button>
-    </TilePanel>
+        </button>
+      </TilePanel>
+    </div>
   )
 }

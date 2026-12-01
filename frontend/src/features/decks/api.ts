@@ -50,3 +50,14 @@ export async function saveDeck(id: number, body: DeckSaveBody): Promise<DeckDto>
   if (shouldUseMocks()) return mockResponse(saveDeckMock(id, body))
   return request<DeckDto>(`/decks/${id}`, { method: 'PUT', body })
 }
+
+/**
+ * Elimina un Cielo: `DELETE /api/decks/{id}`. Le carte restano nella collezione.
+ *
+ * @param id Mazzo.
+ * @throws {import('@/lib/http').ApiError} 409 `LAST_DECK` se è l'unico Cielo del giocatore.
+ */
+export async function deleteDeck(id: number): Promise<void> {
+  if (shouldUseMocks()) return mockResponse(undefined)
+  await request<void>(`/decks/${id}`, { method: 'DELETE' })
+}

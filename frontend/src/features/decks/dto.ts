@@ -5,7 +5,10 @@ import { DECK_SLOTS, type Deck, type DeckSlot } from '@/features/decks/types'
 interface DeckProblemDto {
   rule: string
   code: string
+  /** Solo V8: l'elemento, in italiano dall'engine (`FUOCO`) o in inglese (`FIRE`). */
   element?: string
+  /** Solo V4: il pianeta della casella (`SOLE`). */
+  planet?: string
 }
 
 /**
