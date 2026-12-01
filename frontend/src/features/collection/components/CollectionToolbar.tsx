@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ElementEmblem } from '@/components/game/ElementEmblem'
 import { TilePanel } from '@/components/panels/TilePanel'
 import { Icon } from '@/components/ui/Icon'
+import { Switch } from '@/components/ui/Switch'
 import { TertiaryButton } from '@/components/ui/TertiaryButton'
 import type { Element, SignCode, Tier } from '@/domain/game'
 import { ELEMENT_LABELS, SIGN_GLYPHS, SIGN_LABELS, TIER_LABELS } from '@/domain/labels'
@@ -33,8 +34,10 @@ const toggle = <T,>(list: T[], value: T): T[] =>
 export interface CollectionToolbarProps {
   filters: CollectionFilters
   onChange: (filters: CollectionFilters) => void
-  /** Copie in più (doppioni) da mostrare a destra; 0 per nasconderle. */
-  duplicates: number
+  /** Copie riciclabili adesso e quanto valgono (`duplicates` del backend); 0 per nasconderle. */
+  duplicates: { copies: number; recycleValue: number }
+  /** Apre "Ricicla i doppioni". */
+  onRecycle: () => void
 }
 
 /**
@@ -42,7 +45,12 @@ export interface CollectionToolbarProps {
  * rombi del colore del tier), "Altri filtri" (segno e stato), "Solo possedute" e i doppioni.
  * Ogni filtro è un pulsante vero con il suo stato (`aria-pressed`, `role="switch"`).
  */
-export function CollectionToolbar({ filters, onChange, duplicates }: CollectionToolbarProps) {
+export function CollectionToolbar({
+  filters,
+  onChange,
+  duplicates,
+  onRecycle,
+}: CollectionToolbarProps) {
   const [moreOpen, setMoreOpen] = useState(false)
   const moreRef = useRef<HTMLDivElement>(null)
   const moreCount = (filters.sign ? 1 : 0) + (filters.state !== 'ALL' ? 1 : 0)
@@ -205,32 +213,23 @@ export function CollectionToolbar({ filters, onChange, duplicates }: CollectionT
       </div>
 
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3 xl:ml-auto">
-        <button
-          type="button"
-          role="switch"
-          aria-checked={filters.onlyOwned}
-          onClick={() => onChange({ ...filters, onlyOwned: !filters.onlyOwned })}
-          className="flex cursor-pointer items-center gap-3 border-0 bg-transparent p-0 text-text type-meta-strong"
+        <Switch
+          checked={filters.onlyOwned}
+          onChange={(onlyOwned) => onChange({ ...filters, onlyOwned })}
         >
-          <span
-            aria-hidden="true"
-            className={`relative h-6 w-10 rounded-full transition-colors ${
-              filters.onlyOwned ? 'bg-gold/80' : 'bg-surface-3'
-            } shadow-[inset_0_0_0_1px_rgba(243,235,221,0.2)]`}
-          >
-            <span
-              className={`absolute top-1 size-4 rounded-full bg-text-soft transition-[left] ${
-                filters.onlyOwned ? 'left-5' : 'left-1'
-              }`}
-            />
-          </span>
           {COPY.onlyOwned}
-        </button>
-        {duplicates > 0 && (
-          <span className="flex items-center gap-2 text-text-soft type-meta-strong">
-            <Icon name="doppione" size={16} className="text-gold-bright" />
-            {COLLECTION_COPY.duplicates(duplicates)}
-          </span>
+        </Switch>
+        {duplicates.copies > 0 && (
+          // Tavola Collezione: la pillola dei doppioni apre "Ricicla i doppioni" (X07)
+          <button
+            type="button"
+            onClick={onRecycle}
+            className="flex h-10 cursor-pointer items-center gap-2 rounded-pill border-0 bg-transparent px-4 text-text inset-ring inset-ring-gold/50 type-meta-strong hover:inset-ring-gold-bright"
+          >
+            <Icon name="ricicla" size={16} className="text-gold-bright" />
+            {COLLECTION_COPY.duplicates(duplicates.copies)} ·{' '}
+            <span className="text-gold-bright">+{duplicates.recycleValue}</span>
+          </button>
         )}
       </div>
     </fieldset>
