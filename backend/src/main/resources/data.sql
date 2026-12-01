@@ -116,16 +116,16 @@ SELECT x.code, x.name, x.role, x.price, x.purchase_limit, NULL, TRUE, x.sort_ord
 FROM (
     SELECT 'COSTELLAZIONE' AS code, 'Costellazione' AS name, 'Il pacchetto di tutti i giorni' AS role,
            100 AS price, 'NONE' AS purchase_limit, 1 AS sort_order UNION ALL
-    SELECT 'ZENIT', 'Zenit', 'Un''Epica garantita',
-           250, 'NONE', 2 UNION ALL
+    SELECT 'ZENIT', 'Zenit', 'Quattro Stelle: aperture piu'' ricche',
+           300, 'NONE', 2 UNION ALL
     SELECT 'LUNA_PIENA', 'Luna Piena', 'Un Ascendente garantito, una volta per ciclo lunare',
            600, 'ONCE_PER_LUNAR_CYCLE', 3
 ) x
 WHERE NOT EXISTS (SELECT 1 FROM pack_definition p WHERE p.code = x.code);
 
--- Slot: intervalli di posizioni per tipo; la Stella e' sempre l'ultimo
+-- Slot: intervalli di posizioni per tipo; le Stelle sono sempre in fondo
 --   COSTELLAZIONE (5):  1-3 Comune, 4 Rara, 5 Stella
---   ZENIT (10):         1-6 Comune, 7-8 Rara, 9 Epica, 10 Stella
+--   ZENIT (10):         1-3 Comune, 4-6 Rara, 7-10 Stella
 --   LUNA_PIENA (12):    1-6 Comune, 7-9 Rara, 10 Epica, 11 Ascendente, 12 Stella
 INSERT INTO pack_slot (pack_id, slot_number, slot_type)
 SELECT p.id, n.n, r.slot_type
@@ -133,10 +133,9 @@ FROM (
     SELECT 'COSTELLAZIONE' AS code,  1 AS first_slot,  3 AS last_slot, 'COMMON' AS slot_type UNION ALL
     SELECT 'COSTELLAZIONE',          4,                4,              'RARE'                UNION ALL
     SELECT 'COSTELLAZIONE',          5,                5,              'STAR'                UNION ALL
-    SELECT 'ZENIT',                  1,                6,              'COMMON'              UNION ALL
-    SELECT 'ZENIT',                  7,                8,              'RARE'                UNION ALL
-    SELECT 'ZENIT',                  9,                9,              'EPIC'                UNION ALL
-    SELECT 'ZENIT',                 10,               10,              'STAR'                UNION ALL
+    SELECT 'ZENIT',                  1,                3,              'COMMON'              UNION ALL
+    SELECT 'ZENIT',                  4,                6,              'RARE'                UNION ALL
+    SELECT 'ZENIT',                  7,               10,              'STAR'                UNION ALL
     SELECT 'LUNA_PIENA',             1,                6,              'COMMON'              UNION ALL
     SELECT 'LUNA_PIENA',             7,                9,              'RARE'                UNION ALL
     SELECT 'LUNA_PIENA',            10,               10,              'EPIC'                UNION ALL
