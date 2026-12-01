@@ -3,10 +3,12 @@ import { useQuery } from '@tanstack/react-query'
 import { useToast } from '@/components/overlay/toast'
 import { challengesQuery } from '@/features/challenges/queries'
 import { notificationsFrom } from '@/features/notifications/feed'
+import { friendRequestsQuery } from '@/features/friends/queries'
 import { tradesQuery } from '@/features/trades/queries'
 
 /**
- * Ciò che arriva mentre giochi (una sfida, una proposta di scambio, una risposta) compare anche
+ * Ciò che arriva mentre giochi (una sfida, una proposta di scambio, una richiesta d'amicizia, una
+ * risposta) compare anche
  * come avviso a comparsa con la sua azione, oltre che nella campanella. Solo gli eventi nuovi e
  * fatti dall'altro giocatore: all'ingresso si prende nota di quelli che ci sono già, senza avvisi.
  * Va montato una volta sola (nella shell); non disegna nulla.
@@ -17,8 +19,15 @@ export function IncomingToasts() {
   const sent = useQuery(challengesQuery('SENT'))
   const received = useQuery(tradesQuery('RECEIVED'))
   const closed = useQuery(tradesQuery('CLOSED'))
+  // Le richieste d'amicizia non bloccano gli altri avvisi se il loro endpoint non risponde
+  const friendRequests = useQuery(friendRequestsQuery('RECEIVED'))
   const known = useRef<Set<string> | null>(null)
-  const ready = toPlay.isSuccess && sent.isSuccess && received.isSuccess && closed.isSuccess
+  const ready =
+    toPlay.isSuccess &&
+    sent.isSuccess &&
+    received.isSuccess &&
+    closed.isSuccess &&
+    !friendRequests.isPending
 
   useEffect(() => {
     if (!ready) return
@@ -27,6 +36,9 @@ export function IncomingToasts() {
       sent.data ?? [],
       received.data ?? [],
       closed.data ?? [],
+      friendRequests.data ?? [],
+      // Tutte, senza taglio: se una sparisce, quella oltre il limite non deve sembrare nuova
+      Infinity,
     )
     if (known.current === null) {
       known.current = new Set(items.map((n) => n.id))
@@ -43,7 +55,7 @@ export function IncomingToasts() {
         action: n.action,
       })
     }
-  }, [ready, toPlay.data, sent.data, received.data, closed.data, toast])
+  }, [ready, toPlay.data, sent.data, received.data, closed.data, friendRequests.data, toast])
 
   return null
 }

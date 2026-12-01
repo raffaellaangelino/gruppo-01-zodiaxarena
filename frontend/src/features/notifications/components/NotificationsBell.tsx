@@ -14,6 +14,7 @@ import {
   writeSeen,
   type GameNotification,
 } from '@/features/notifications/feed'
+import { friendRequestsQuery } from '@/features/friends/queries'
 import { tradesQuery } from '@/features/trades/queries'
 import { daysAgoLabel, parseApiDate } from '@/lib/dates'
 import { usePresence } from '@/hooks/usePresence'
@@ -40,12 +41,14 @@ export function NotificationsBell({ playerId, density }: NotificationsBellProps)
   const sentQ = useQuery(challengesQuery('SENT'))
   const receivedQ = useQuery(tradesQuery('RECEIVED'))
   const closedQ = useQuery(tradesQuery('CLOSED'))
+  const friendsQ = useQuery(friendRequestsQuery('RECEIVED'))
   // "Adesso" è l'ora dell'ultimo aggiornamento dei dati (niente orologio durante il disegno)
   const now = Math.max(
     toPlayQ.dataUpdatedAt,
     sentQ.dataUpdatedAt,
     receivedQ.dataUpdatedAt,
     closedQ.dataUpdatedAt,
+    friendsQ.dataUpdatedAt,
   )
   const [seen, setSeen] = useState(() => readSeen(playerId))
   const [removed, setRemoved] = useState(() => readRemoved(playerId))
@@ -55,6 +58,7 @@ export function NotificationsBell({ playerId, density }: NotificationsBellProps)
     sentQ.data ?? [],
     receivedQ.data ?? [],
     closedQ.data ?? [],
+    friendsQ.data ?? [],
   ).filter((n) => !removed.has(n.id) && now - parseApiDate(n.at) < KEEP_DAYS * DAY_MS)
   const unread = items.filter((n) => !seen.has(n.id)).length
   const readIds = items.filter((n) => seen.has(n.id)).map((n) => n.id)

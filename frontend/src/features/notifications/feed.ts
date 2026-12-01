@@ -1,6 +1,7 @@
 import { matchPath, PATHS, tradeProposalPath } from '@/app/paths'
 import type { IconName } from '@/components/ui/Icon'
 import type { Challenge } from '@/features/challenges/types'
+import type { FriendRequest } from '@/features/friends/types'
 import type { Trade } from '@/features/trades/types'
 import { parseApiDate } from '@/lib/dates'
 
@@ -36,6 +37,8 @@ const LIMIT = 30
  * @param sent Sfide inviate.
  * @param received Scambi ricevuti.
  * @param closed Scambi chiusi.
+ * @param friendRequests Richieste d'amicizia ricevute, in attesa.
+ * @param limit Quante al massimo (il pannello ne mostra {@link LIMIT}; gli avvisi le guardano tutte).
  * @returns Le notifiche.
  */
 export function notificationsFrom(
@@ -43,8 +46,20 @@ export function notificationsFrom(
   sent: Challenge[],
   received: Trade[],
   closed: Trade[],
+  friendRequests: FriendRequest[] = [],
+  limit = LIMIT,
 ): GameNotification[] {
   const list: GameNotification[] = []
+  for (const r of friendRequests)
+    list.push({
+      id: `amicizia-${r.id}`,
+      byOther: true,
+      icon: 'gruppo',
+      who: r.other.nickname,
+      text: 'ti chiede l’amicizia.',
+      at: r.createdAt,
+      action: { label: 'Rispondi', to: PATHS.friends },
+    })
   for (const c of toPlay) {
     const who = c.opponent.nickname
     if (c.status === 'PENDING' && c.direction === 'RECEIVED')
@@ -126,7 +141,7 @@ export function notificationsFrom(
         text: 'lo scambio non è più valido: una carta non c’era più.',
       })
   }
-  return list.sort((a, b) => parseApiDate(b.at) - parseApiDate(a.at)).slice(0, LIMIT)
+  return list.sort((a, b) => parseApiDate(b.at) - parseApiDate(a.at)).slice(0, limit)
 }
 
 /** Per quanti giorni una notifica resta nel pannello: oltre, sparisce da sola. */
