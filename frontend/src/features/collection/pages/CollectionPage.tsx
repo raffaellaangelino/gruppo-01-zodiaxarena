@@ -19,16 +19,29 @@ import { CardDetail } from '@/features/collection/components/CardDetail'
 import { CollectionHeader } from '@/features/collection/components/CollectionHeader'
 import { CollectionProgress } from '@/features/collection/components/CollectionProgress'
 import { CollectionTile } from '@/features/collection/components/CollectionTile'
+import { CardRow } from '@/features/collection/components/CardRow'
 import { CollectionToolbar } from '@/features/collection/components/CollectionToolbar'
+import { RecycleDialog } from '@/features/collection/components/RecycleDialog'
+import { recyclableCopies, recyclableEntries } from '@/features/collection/recycle'
+import { RECYCLE_VALUE } from '@/domain/rules'
+import { plural } from '@/lib/plural'
 import { COLLECTION_COPY } from '@/features/collection/messages'
 import { useCollectionEntries } from '@/features/collection/queries'
 import type { CollectionEntry } from '@/features/collection/types'
 
 const COPY = COLLECTION_COPY
 
-/** Colonne della griglia: 12 su desktop (un pianeta per riga, come la tavola), meno sui piccoli. */
-const GRID =
-  'grid grid-cols-3 gap-x-3 gap-y-4 sm:grid-cols-4 md:grid-cols-6 xl:grid-cols-12 xl:gap-x-4'
+/** Griglia della vista filtrata: 6 carte grandi per riga su desktop, come le file dell'album. */
+const GRID = 'grid grid-cols-3 gap-x-3 gap-y-4 pt-4 sm:grid-cols-4 md:grid-cols-6 xl:gap-x-5'
+
+/** Colore della rarità accanto al nome della fila (token dei tier, versione testo, come la tavola). */
+const TIER_TEXT = {
+  COMMON: 'text-tier-comune-text',
+  RARE: 'text-tier-rara-text',
+  EPIC: 'text-tier-epica-text',
+  LEGENDARY: 'text-tier-leggendaria-text',
+  ASCENDANT: 'text-tier-ascendente-text',
+} as const
 
 /** Stato vuoto o senza risultati (tavola Collezione-Vuota): il ventaglio di dorsi vuoti, titolo e azione. */
 function EmptyState({ title, text, action }: { title: string; text: string; action: ReactNode }) {
@@ -64,6 +77,9 @@ export function CollectionPage() {
   const { entries, collection } = useCollectionEntries()
   const [filters, setFilters] = useState<CollectionFilters>(NO_FILTERS)
   const [openId, setOpenId] = useState<number | null>(null)
+  // "Ricicla i doppioni": tutti (true) o a partire da una carta del dettaglio (il suo id)
+  const [recycling, setRecycling] = useState<true | number | null>(null)
+  const [recycled, setRecycled] = useState<string | null>(null)
 
   const filtered = useMemo(() => applyFilters(entries, filters), [entries, filters])
   const filteredView = isFiltered(filters)
@@ -86,7 +102,7 @@ export function CollectionPage() {
   )
 
   return (
-    <main className="mx-auto w-full max-w-[90rem] px-4 pt-(--shell-top) pb-(--shell-bottom) xl:px-8">
+    <main className="mx-auto flex w-full max-w-[90rem] flex-col px-4 pt-(--shell-top) pb-(--shell-bottom) xl:h-dvh xl:px-8">
       <title>{`${COPY.title} · Zodiax Arena`}</title>
       <PorticoBackdrop />
 
@@ -96,9 +112,20 @@ export function CollectionPage() {
         <CollectionToolbar
           filters={filters}
           onChange={setFilters}
-          duplicates={collection.duplicates.copies}
+          duplicates={collection.duplicates}
+          onRecycle={() => {
+            setRecycled(null)
+            setRecycling(true)
+          }}
         />
       </div>
+
+      {recycled && (
+        <output className="mt-4 flex shrink-0 items-center gap-2 text-success type-meta-strong">
+          <Icon name="conferma" size={18} />
+          {recycled}
+        </output>
+      )}
 
       {filteredView && (
         <div className="mt-4 flex flex-wrap items-center gap-3">
@@ -133,7 +160,7 @@ export function CollectionPage() {
       {/* Su desktop i segni sono le colonne dell'album e il filtro per segno: un tocco mostra solo
           quel segno, un altro lo toglie. Su mobile il segno sta in "Altri filtri". */}
       {!(nothingOwned && !filteredView) && (
-        <fieldset className={`m-0 mt-6 hidden border-0 p-0 ${GRID} xl:grid`}>
+        <fieldset className="m-0 mt-6 hidden shrink-0 justify-between border-0 p-0 xl:flex">
           <legend className="sr-only">{COPY.filters.sign}</legend>
           {SIGN_ORDER.map((sign) => {
             const pressed = filters.sign === sign
@@ -163,7 +190,9 @@ export function CollectionPage() {
         </fieldset>
       )}
 
-      <div className="mt-4 pb-10">
+      {/* L'album scorre qui dentro: titolo, filtri e segni restano fermi (la pagina non scorre).
+          I margini lasciano spazio alle frecce delle file, che escono dal bordo. */}
+      <div className="mt-2 pb-10 xl:-mx-6 xl:min-h-0 xl:flex-1 xl:[scrollbar-width:none] xl:overflow-y-auto xl:overscroll-contain xl:px-6 xl:pb-8 xl:[&::-webkit-scrollbar]:hidden">
         {nothingOwned && !filteredView ? (
           <EmptyState
             title={COPY.empty.title}
@@ -194,7 +223,7 @@ export function CollectionPage() {
               <section
                 key={group.key}
                 aria-labelledby={`gruppo-${group.key}`}
-                className="flex flex-col gap-4"
+                className="flex flex-col gap-1"
               >
                 <div className="flex items-center gap-4">
                   <h2
@@ -202,7 +231,9 @@ export function CollectionPage() {
                     className="flex items-center gap-3 font-display text-[1.0625rem] font-bold tracking-[0.08em] text-text uppercase"
                   >
                     {group.title}
-                    <span className="flex items-center gap-1.5 type-eyebrow tracking-[0.12em] text-gold">
+                    <span
+                      className={`flex items-center gap-1.5 type-eyebrow tracking-[0.12em] ${TIER_TEXT[group.tier]}`}
+                    >
                       <span aria-hidden="true" className="size-1.5 rotate-45 bg-current" />
                       {TIER_LABELS[group.tier]}
                     </span>
@@ -212,7 +243,7 @@ export function CollectionPage() {
                     {COPY.groupCount(group.owned, group.entries.length)}
                   </span>
                 </div>
-                <ul className={GRID}>{group.entries.map(tile)}</ul>
+                <CardRow label={group.title}>{group.entries.map(tile)}</CardRow>
               </section>
             ))}
           </div>
@@ -227,8 +258,38 @@ export function CollectionPage() {
             total={filtered.length}
             onPrevious={() => setOpenId(filtered[openIndex - 1]?.card.id ?? openId)}
             onNext={() => setOpenId(filtered[openIndex + 1]?.card.id ?? openId)}
+            recycle={
+              openEntry.owned
+                ? {
+                    copies: recyclableCopies(openEntry.owned),
+                    value: RECYCLE_VALUE[openEntry.card.tier],
+                    onRecycle: () => {
+                      setRecycled(null)
+                      setRecycling(openEntry.card.id)
+                      setOpenId(null)
+                    },
+                  }
+                : undefined
+            }
           />
         </Dialog>
+      )}
+
+      {recycling !== null && (
+        <RecycleDialog
+          items={recyclableEntries(entries)}
+          startWith={recycling === true ? undefined : recycling}
+          onClose={() => setRecycling(null)}
+          onDone={(result, copies) => {
+            setRecycling(null)
+            setRecycled(
+              `${copies === 1 ? 'Riciclata' : 'Riciclate'} ${plural(copies, 'carta', 'carte')}: +${result.creditsGained} crediti.` +
+                (result.invalidatedTrades.length > 0
+                  ? ` ${plural(result.invalidatedTrades.length, 'proposta di scambio', 'proposte di scambio')} non più ${result.invalidatedTrades.length === 1 ? 'valida' : 'valide'}.`
+                  : ''),
+            )
+          }}
+        />
       )}
     </main>
   )

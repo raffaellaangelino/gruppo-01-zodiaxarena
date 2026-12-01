@@ -76,6 +76,18 @@ export function toSignCode(name: string): SignCode | null {
   return code in SIGN_ELEMENT ? (code as SignCode) : null
 }
 
+/**
+ * Crediti per una copia riciclata, per rarità (economia del 12/11, contratto §4.4; il backend li
+ * ha in `CardRarity`). Servono a mostrare il totale prima di riciclare: il server rifà il conto.
+ */
+export const RECYCLE_VALUE: Record<Tier, number> = {
+  COMMON: 5,
+  RARE: 10,
+  EPIC: 25,
+  LEGENDARY: 60,
+  ASCENDANT: 100,
+}
+
 /** Rarità decisa dal pianeta (regolamento: Sole Leggendario, Luna e Marte Epici, Giove e Saturno Rari, Mercurio e Venere Comuni). */
 export const PLANET_TIER: Record<PlanetCode, Tier> = {
   SOLE: 'LEGENDARY',

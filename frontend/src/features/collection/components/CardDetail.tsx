@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { GameCard } from '@/components/game/GameCard'
 import { Icon } from '@/components/ui/Icon'
+import { TertiaryButton } from '@/components/ui/TertiaryButton'
 import { Medallion } from '@/components/ui/Medallion'
 import {
   ELEMENT_ABILITY,
@@ -78,15 +79,17 @@ export interface CardDetailProps {
   total: number
   onPrevious: () => void
   onNext: () => void
+  /** Copie che si possono riciclare e quanto vale ognuna: "Ricicla +valore" apre la finestra. */
+  recycle?: { copies: number; value: number; onRecycle: () => void }
 }
 
 /**
  * Dettaglio di una carta (X01, tavola Collezione-Dettaglio): la carta grande con precedente e
  * successiva nell'ordine della lista, le statistiche spiegate (il giocatore non deve fare conti),
  * pianeta, segno con il ciclo degli elementi e casa (o l'effetto dell'Ascendente), e quante ne ha.
- * Le azioni della tavola (Usa nel Cielo, Proponi in scambio, Ricicla) arrivano con le loro pagine.
+ * Ricicla apre "Ricicla i doppioni" con questa carta; Usa nel Cielo e Proponi in scambio arriveranno.
  */
-export function CardDetail({ entry, index, total, onPrevious, onNext }: CardDetailProps) {
+export function CardDetail({ entry, index, total, onPrevious, onNext, recycle }: CardDetailProps) {
   const { card, owned, number } = entry
   const element = card.element
   const planet = card.planetStats
@@ -187,6 +190,13 @@ export function CardDetail({ entry, index, total, onPrevious, onNext }: CardDeta
           <span>{owned ? COPY.owned(owned.quantity) : COPY.missing}</span>
           {owned?.inDeck && <span>{COPY.inDeck}</span>}
           {owned?.isNew && <span>{COPY.isNew}</span>}
+          {recycle && recycle.copies > 0 && (
+            <span className="ml-auto">
+              <TertiaryButton icon="ricicla" onClick={recycle.onRecycle}>
+                Ricicla +{recycle.value}
+              </TertiaryButton>
+            </span>
+          )}
         </p>
       </div>
     </div>
