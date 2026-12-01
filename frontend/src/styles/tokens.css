@@ -231,6 +231,7 @@
   --za-ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);     /* entrate */
   --za-ease-in: cubic-bezier(0.5, 0, 0.75, 0.2);     /* uscite */
   --za-ease-inout: cubic-bezier(0.65, 0, 0.35, 1);   /* spostamenti, replay */
+  --za-ease-pop: cubic-bezier(0.16, 1, 0.3, 1);      /* avvisi e pannelli a comparsa: arrivano veloci e si posano piano */
   --za-sky-twinkle: 3s;      /* stelle: 3–7 s, sfasate */
   --za-sky-shooting: 16s;    /* stella cadente: 16–23 s, una alla volta */
   --za-sky-drift: 70s;       /* nuvole: deriva di ±14 px */

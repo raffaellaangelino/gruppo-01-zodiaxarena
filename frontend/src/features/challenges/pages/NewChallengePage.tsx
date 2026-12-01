@@ -102,6 +102,10 @@ export function NewChallengePage() {
                 {query.trim() && !search.active && (
                   <p className="text-text-muted type-meta">{NEW_CHALLENGE_COPY.searchHint}</p>
                 )}
+                {/* Primo ingresso: nessun avversario recente, la colonna non resta vuota */}
+                {!query.trim() && recentOptions.length === 0 && (
+                  <p className="text-text-muted type-meta">{NEW_CHALLENGE_COPY.firstSearch}</p>
+                )}
                 {search.active && search.searching && (
                   <p className="text-text-muted type-meta">{NEW_CHALLENGE_COPY.searching}</p>
                 )}

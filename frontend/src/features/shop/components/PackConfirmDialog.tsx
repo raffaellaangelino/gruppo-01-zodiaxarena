@@ -1,5 +1,4 @@
 import { Dialog } from '@/components/overlay/Dialog'
-import { Coin } from '@/components/ui/Coin'
 import { GoldButton } from '@/components/ui/GoldButton'
 import { InlineError } from '@/components/ui/InlineError'
 import { SecondaryButton } from '@/components/ui/SecondaryButton'
@@ -7,6 +6,7 @@ import { SlotTokens } from '@/features/shop/components/SlotTokens'
 import { SHOP_COPY } from '@/features/shop/messages'
 import { packArt } from '@/features/shop/packArt'
 import type { ShopPack } from '@/features/shop/types'
+import { CreditAmount } from '@/components/ui/CreditAmount'
 
 const COPY = SHOP_COPY.confirm
 
@@ -45,10 +45,7 @@ export function PackConfirmDialog({
         <div className="flex flex-col gap-4">
           <h1 className="text-text type-h1-m xl:type-h1">{COPY.title(pack.name)}</h1>
           <p className="flex flex-wrap items-center gap-3 type-body">
-            <Coin size={28} />
-            <b className="text-[1.25rem]">
-              {pack.price} {SHOP_COPY.credits}
-            </b>
+            <CreditAmount amount={pack.price} size="m" />
             <span className="text-text-muted">
               · {from} <b className="text-text">{to}</b>
             </span>

@@ -51,7 +51,7 @@ export function ElementBalance({ counts, complete }: ElementBalanceProps) {
           {SKY_ELEMENTS.map((el, i) => (
             <li
               key={el}
-              className={`flex items-center gap-3 px-4 py-3 ${i > 0 ? 'md:border-l md:border-line-thin' : ''} ${
+              className={`flex items-center gap-3 px-6 py-4 ${i > 0 ? 'md:border-l md:border-line-thin' : ''} ${
                 off(el) ? 'bg-warning/10' : ''
               }`}
             >

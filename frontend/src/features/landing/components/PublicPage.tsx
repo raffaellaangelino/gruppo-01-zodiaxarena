@@ -9,6 +9,11 @@ export interface PublicPageProps {
   /** La pagina, segnata come attiva nel piede. */
   current: NonNullable<LegalFooterProps['current']>
   children: ReactNode
+  /**
+   * Il piede della landing (predefinito sì). La Guida non lo mostra: è una pagina ferma come le
+   * pagine del gioco, e il piede la farebbe scorrere.
+   */
+  footer?: boolean
 }
 
 /**
@@ -16,12 +21,12 @@ export interface PublicPageProps {
  * barra e lo stesso piede della landing, lo stesso cielo come sfondo. Si torna al sito dal logo,
  * dalle voci della barra o dal percorso sopra il titolo ({@link PublicTrail}).
  */
-export function PublicPage({ current, children }: PublicPageProps) {
+export function PublicPage({ current, children, footer = true }: PublicPageProps) {
   return (
     <div className="public-shell flex min-h-dvh flex-col bg-scene-base text-text">
       <PublicBar />
       <div className="flex-1">{children}</div>
-      <LegalFooter current={current} />
+      {footer && <LegalFooter current={current} />}
     </div>
   )
 }

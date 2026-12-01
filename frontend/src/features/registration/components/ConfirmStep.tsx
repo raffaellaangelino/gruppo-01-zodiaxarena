@@ -84,7 +84,7 @@ export function ConfirmStep({
           onChange={(event) => onConsentChange('terms', event.target.checked)}
           required
         >
-          Accetto i <span className="font-extrabold text-gold-bright">Termini</span> e l'
+          Accetto i <span className="font-extrabold text-text">Termini</span> e l'
           <Link
             to={PATHS.privacy}
             target="_blank"

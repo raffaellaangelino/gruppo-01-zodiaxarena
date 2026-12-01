@@ -16,13 +16,13 @@ export function HighlightsTiles({ highlights }: HighlightsTilesProps) {
     <ul aria-label="Il tuo riepilogo" className="grid grid-cols-2 gap-3">
       {highlights.map((h) => (
         <li key={h.key}>
-          <TilePanel glass as="div" className="h-41">
+          <TilePanel as="div" className="h-full min-h-41">
             <Link
               to={h.to}
               aria-label={h.ariaLabel}
-              className="flex h-full flex-col gap-2 px-4 pt-4 pb-3 text-text"
+              className="flex h-full flex-col gap-2 px-5 pt-5 pb-4 text-text"
             >
-              <span className="flex h-13 items-center">{h.visual}</span>
+              <span className="flex h-13 items-center pl-2">{h.visual}</span>
               <span className="type-label text-gold">{h.category}</span>
               <span className="type-h3-compact">{h.title}</span>
               <span className="flex flex-wrap items-center gap-1 text-text-muted type-row-meta">

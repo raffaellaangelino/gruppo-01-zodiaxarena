@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/layout/PageHeader'
 import { PorticoBackdrop } from '@/components/layout/PorticoBackdrop'
 import { Icon } from '@/components/ui/Icon'
 import type { GodCode } from '@/domain/game'
@@ -28,18 +29,19 @@ export function FactionPage() {
     <main className="mx-auto w-full max-w-[90rem] px-4 pt-(--shell-top) pb-[calc(var(--shell-bottom)+2rem)] xl:px-8">
       <title>Fazione · Zodiax Arena</title>
       <PorticoBackdrop />
-      <header className="flex flex-wrap items-end justify-between gap-x-8 gap-y-2 pt-6 xl:pt-8">
-        <div className="flex flex-col gap-2">
-          <h1 className="text-text type-h1-m xl:type-h1">Fazione</h1>
-          <p className="flex items-center gap-2 text-text type-body">
-            <Icon name="luna-piena" size={18} className="shrink-0 text-gold" />
-            Il cambio di Fazione si apre con la luna piena.
+      <PageHeader
+        title="Fazione"
+        aside={
+          <p className="text-text-soft type-meta">
+            Il Dio dà il suo potere alle creature del suo elemento nel tuo Cielo.
           </p>
-        </div>
-        <p className="text-text-soft type-meta">
-          Il Dio dà il suo potere alle creature del suo elemento nel tuo Cielo.
+        }
+      >
+        <p className="flex items-center gap-2 text-text type-body">
+          <Icon name="luna-piena" size={18} className="shrink-0 text-gold" />
+          Il cambio di Fazione si apre con la luna piena.
         </p>
-      </header>
+      </PageHeader>
 
       <ul className="mt-6 grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
         {GODS.map((god) => {
@@ -56,7 +58,7 @@ export function FactionPage() {
               <GodPanel
                 god={god}
                 headingLevel="h2"
-                className={`h-full ${mine ? '[filter:var(--za-glow-selected)]' : ''}`}
+                className={`h-full ${mine ? 'tile-panel--glow' : ''}`}
                 footer={
                   <span className="text-text-soft type-meta">
                     Nel tuo Cielo:{' '}

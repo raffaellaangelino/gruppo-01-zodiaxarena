@@ -8,6 +8,7 @@ import { SHOP_COPY } from '@/features/shop/messages'
 import { packArt } from '@/features/shop/packArt'
 import type { ShopPack } from '@/features/shop/types'
 import { daysUntil } from '@/lib/dates'
+import { CreditAmount } from '@/components/ui/CreditAmount'
 
 const COPY = SHOP_COPY
 
@@ -25,14 +26,13 @@ export interface PackPanelProps {
  */
 export function PackPanel({ pack, balance, onOpen }: PackPanelProps) {
   const ok = pack.available
-  const ascendant = pack.guarantees.includes('ASCENDANT')
   return (
     <TilePanel as="article" aria-label={pack.name} className="md:flex-1">
-      <div className="flex h-full flex-col items-center gap-3 px-7 pt-6 pb-5 text-center">
+      <div className="flex h-full flex-col items-center gap-3 px-7 pt-6 pb-5 text-center [@media(max-height:50rem)]:gap-2 [@media(max-height:50rem)]:pt-4 [@media(max-height:50rem)]:pb-4">
         <img
           src={packArt(pack.code)}
           alt={`Pacchetto ${pack.name}, ${pack.cardCount} carte`}
-          className="h-[13.5rem] w-auto drop-shadow-[0_18px_24px_rgb(0_0_0/55%)]"
+          className="h-[13.5rem] w-auto drop-shadow-[0_18px_24px_rgb(0_0_0/55%)] xl:h-[clamp(5rem,calc(100dvh-44.5rem),13.5rem)]"
         />
         <div className="flex flex-col items-center gap-1">
           <h2 className="type-h3 tracking-[0.08em] text-gold-bright uppercase">{pack.name}</h2>
@@ -40,35 +40,15 @@ export function PackPanel({ pack, balance, onOpen }: PackPanelProps) {
         </div>
         <div className="flex w-full flex-col items-center gap-2 border-y border-line-soft py-3">
           <SlotTokens slots={pack.slots} />
-          <span className="text-text-muted type-meta">
+          {/* Due righe riservate alla composizione: i pannelli restano alti uguali senza spingere
+              il prezzo in fondo. Garanzia e limite della Luna Piena li dice già il sottotitolo. */}
+          <span className="min-h-[2.8em] text-text-muted type-meta">
             {COPY.cards(pack.cardCount)} · {slotsText(pack.slots)}
           </span>
-          <span className="flex min-h-5 flex-wrap justify-center gap-4 type-meta">
-            {ascendant && (
-              <span className="inline-flex items-center gap-1.5 font-extrabold text-gold-bright">
-                <Icon name="conferma" size={16} />
-                {COPY.ascendantGuaranteed}
-              </span>
-            )}
-            {pack.limit && (
-              <span className="inline-flex items-center gap-1.5 text-text-muted">
-                <Icon name="luna-piena" size={16} />
-                {COPY.oncePerCycle}
-              </span>
-            )}
-          </span>
         </div>
-        <div className="mt-auto flex flex-col items-center gap-2 pt-3">
-          <p className="flex items-center gap-3">
-            <span className={ok ? '' : 'opacity-50 grayscale'}>
-              <Coin size={32} />
-            </span>
-            <b
-              className={`font-display text-[2rem] leading-none ${ok ? 'text-nav-ink-active' : 'text-text-muted'}`}
-            >
-              {pack.price}
-            </b>
-            <span className="text-text-muted type-meta">{COPY.credits}</span>
+        <div className="flex flex-col items-center gap-2 pt-1">
+          <p>
+            <CreditAmount amount={pack.price} size="l" tone={ok ? 'gold' : 'muted'} />
           </p>
           <GoldButton onClick={onOpen} disabled={!ok} className="w-50">
             {COPY.open}

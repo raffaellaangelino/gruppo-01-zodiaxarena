@@ -65,7 +65,7 @@ export function BirthDateFields({ value, onChange, error }: BirthDateFieldsProps
           value={value.day}
           invalid={!!error}
           autoComplete="bday-day"
-          onChange={(event) => onChange('day', event.target.value)}
+          onValueChange={(v) => onChange('day', v)}
         />
         <SelectField
           label="Mese"
@@ -75,7 +75,7 @@ export function BirthDateFields({ value, onChange, error }: BirthDateFieldsProps
           value={value.month}
           invalid={!!error}
           autoComplete="bday-month"
-          onChange={(event) => changeMonthOrYear('month', event.target.value)}
+          onValueChange={(v) => changeMonthOrYear('month', v)}
         />
         <SelectField
           label="Anno"
@@ -85,7 +85,7 @@ export function BirthDateFields({ value, onChange, error }: BirthDateFieldsProps
           value={value.year}
           invalid={!!error}
           autoComplete="bday-year"
-          onChange={(event) => changeMonthOrYear('year', event.target.value)}
+          onValueChange={(v) => changeMonthOrYear('year', v)}
         />
       </div>
       <FieldMessage id={messageId} tone={error ? 'error' : 'neutral'}>

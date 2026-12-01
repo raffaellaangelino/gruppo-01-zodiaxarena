@@ -1,8 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { useLocation, useNavigate } from 'react-router'
+import { useToast } from '@/components/overlay/toast'
 import { ScrollPanel } from '@/components/panels/ScrollPanel'
-import { Icon } from '@/components/ui/Icon'
 import { withdrawTrade } from '@/features/trades/api'
 import { TradeRow } from '@/features/trades/components/TradeRow'
 import { TRADES_COPY } from '@/features/trades/messages'
@@ -10,27 +9,15 @@ import { refreshTrades, useTrades } from '@/features/trades/queries'
 import type { Trade } from '@/features/trades/types'
 import { ApiError } from '@/lib/http'
 
-/** Stato della navigazione dopo l'invio di una proposta: a chi è partita. */
-export interface TradeSentState {
-  sentTo: string
-}
-
 /**
  * Scambi · Inviati (tavola Scambi-Inviati): le proposte in attesa di risposta, con Ritira, e
- * quelle da rifare perché una carta non c'era più. Dopo un invio, in alto la conferma.
+ * quelle da rifare perché una carta non c'era più. Invio e ritiro si confermano con un avviso.
  */
 export function TradesSentPage() {
   const sent = useTrades('SENT')
   const queryClient = useQueryClient()
-  const location = useLocation()
-  const navigate = useNavigate()
-  // La conferma dell'invio si legge una volta, poi si toglie dallo stato della navigazione.
-  const [sentTo] = useState(() => (location.state as TradeSentState | null)?.sentTo)
-  useEffect(() => {
-    if (location.state) navigate(location.pathname, { replace: true, state: null })
-  }, [location.state, location.pathname, navigate])
+  const toast = useToast()
   const [withdrawing, setWithdrawing] = useState<number | null>(null)
-  const [notice, setNotice] = useState<string | null>(null)
   const [failed, setFailed] = useState<{ id: number; text: string } | null>(null)
 
   async function withdraw(trade: Trade) {
@@ -38,7 +25,7 @@ export function TradesSentPage() {
     setFailed(null)
     try {
       await withdrawTrade(trade.id)
-      setNotice(`Proposta a ${trade.counterpart.nickname} ritirata.`)
+      toast({ title: `Proposta a ${trade.counterpart.nickname} ritirata` })
     } catch (error) {
       setFailed({
         id: trade.id,
@@ -71,16 +58,8 @@ export function TradesSentPage() {
       </ScrollPanel>
     )
 
-  const confirmation = notice ?? (sentTo ? `Ermes porta la tua proposta a ${sentTo}.` : null)
-
   return (
     <>
-      {confirmation && (
-        <output className="flex shrink-0 items-center gap-2 text-success type-meta-strong">
-          <Icon name="conferma" size={18} />
-          {confirmation}
-        </output>
-      )}
       {pending.length === 0 && redo.length === 0 ? (
         <p className="py-10 text-center text-text-muted type-body">{TRADES_COPY.emptySent}</p>
       ) : (

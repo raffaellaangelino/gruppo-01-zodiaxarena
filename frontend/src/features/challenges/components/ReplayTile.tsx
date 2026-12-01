@@ -19,7 +19,7 @@ export interface ReplayTileProps {
  */
 export function ReplayTile({ challenge }: ReplayTileProps) {
   return (
-    <TilePanel glass as="article" aria-label={CHALLENGES_COPY.replayToWatch}>
+    <TilePanel as="article" aria-label={CHALLENGES_COPY.replayToWatch}>
       <div className="flex flex-col gap-4 px-6 py-5 sm:flex-row sm:items-center">
         <div className="flex flex-1 items-center gap-4">
           <span aria-hidden="true">

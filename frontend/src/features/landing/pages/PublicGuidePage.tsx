@@ -1,14 +1,14 @@
-import { GuidePage } from '@/features/guide/pages/GuidePage'
-import { PublicPage, PublicTrail } from '@/features/landing/components/PublicPage'
+import { RulesGuide } from '@/features/guide/rules/RulesGuide'
+import { PublicPage } from '@/features/landing/components/PublicPage'
 
 /**
- * Regolamento pubblico (S14, `/regolamento`): la Guida per chi non è ancora entrato, aperta dal piede
- * della landing, nel guscio delle pagine pubbliche.
+ * Regolamento pubblico (`/regolamento`, dal piede della landing): la stessa Guida per chi non è
+ * ancora entrato, nel guscio delle pagine pubbliche.
  */
 export function PublicGuidePage() {
   return (
-    <PublicPage current="rules">
-      <GuidePage variant="public" trail={<PublicTrail label="Guida" />} />
+    <PublicPage current="rules" footer={false}>
+      <RulesGuide variant="public" />
     </PublicPage>
   )
 }

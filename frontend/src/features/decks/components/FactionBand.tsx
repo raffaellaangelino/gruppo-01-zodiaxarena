@@ -21,7 +21,7 @@ export interface FactionBandProps {
 export function FactionBand({ faction, benefiting }: FactionBandProps) {
   return (
     <TilePanel as="div" aria-label={COPY.title}>
-      <div className="flex items-center gap-4 px-5 py-3">
+      <div className="flex items-center gap-4 px-6 py-4">
         {faction && (
           <span aria-hidden="true" className="shrink-0">
             <Medallion size={40}>

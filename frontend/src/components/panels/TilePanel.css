@@ -135,4 +135,21 @@
     flex: 1;
     flex-direction: column;
   }
+
+  /* Tessera scelta (Fazione, casella del Cielo): brilla la cornice, non il pannello. Un filtro
+     sull'intero pannello farebbe passare l'alone dentro il vetro (fondo beige) e spegnerebbe la
+     sfocatura; così il vetro resta lo stesso di tutte le Tessere, con una luce calda all'interno. */
+  .tile-panel--glow > :is(.tile-panel__edge, .tile-panel__thin, .tile-panel__corner) {
+    filter: var(--za-glow-selected);
+  }
+  .tile-panel--glow > .tile-panel__fill {
+    box-shadow: inset 0 0 2rem rgba(255, 214, 107, 0.1);
+  }
+  /* Tessera che si sceglie: al passaggio la cornice si accende un poco */
+  @media (hover: hover) {
+    .tile-panel--hover:not(.tile-panel--glow):hover
+      > :is(.tile-panel__edge, .tile-panel__thin, .tile-panel__corner) {
+      filter: brightness(1.3);
+    }
+  }
 }

@@ -1,0 +1,62 @@
+/* =====================================================================
+   Guida: solo i movimenti delle illustrazioni del regolamento di Giordano (lo scontro passo
+   passo). Tutto il resto è nel design system (Tailwind e componenti).
+   ===================================================================== */
+
+/* Una carta colpita trema; una carta morta si spegne e rimpicciolisce */
+.rules-card {
+  transition:
+    transform 0.35s var(--za-ease-out),
+    filter 0.35s var(--za-ease-out);
+}
+.rules-card--dead {
+  filter: grayscale(1) brightness(0.55);
+  transform: scale(0.94);
+}
+.rules-card--hit {
+  animation: rules-hit 0.45s var(--za-ease-out);
+}
+@keyframes rules-hit {
+  0%,
+  100% {
+    translate: 0;
+  }
+  30% {
+    translate: -5% 0;
+  }
+  60% {
+    translate: 4% 0;
+  }
+}
+
+/* Il danno sale sopra il nome e sfuma */
+.rules-float {
+  position: absolute;
+  top: -0.25rem;
+  left: 50%;
+  translate: -50% 0;
+  animation: rules-float 1.3s var(--za-ease-out) forwards;
+  pointer-events: none;
+}
+@keyframes rules-float {
+  0% {
+    opacity: 0;
+    transform: translateY(0.625rem);
+  }
+  15% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-2.5rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rules-card,
+  .rules-card--hit,
+  .rules-float {
+    animation: none;
+    transition: none;
+  }
+}

@@ -7,12 +7,16 @@ import { Icon } from '@/components/ui/Icon'
 import { challengesQuery } from '@/features/challenges/queries'
 import {
   notificationsFrom,
+  KEEP_DAYS,
+  readRemoved,
   readSeen,
+  writeRemoved,
   writeSeen,
   type GameNotification,
 } from '@/features/notifications/feed'
 import { tradesQuery } from '@/features/trades/queries'
 import { daysAgoLabel, parseApiDate } from '@/lib/dates'
+import { usePresence } from '@/hooks/usePresence'
 
 /** Proprietà di {@link NotificationsBell}. */
 export interface NotificationsBellProps {
@@ -24,21 +28,39 @@ const DAY_MS = 24 * 60 * 60 * 1000
 
 /**
  * La campanella e il suo pannello (tavola Notifiche): si apre sotto la campanella, sopra la
- * pagina in cui sei, senza cambiare pagina. Il pannello è corto e la lista scorre dentro; in
- * cima "Segna tutte come lette". Ogni notifica ha l'azione che serve; toccarla la segna letta.
- * Il numero sulla campanella conta le non lette. Le notifiche vengono dalle sfide e dagli scambi
- * veri; "letta" si ricorda su questo dispositivo finché il backend non ha le sue notifiche.
+ * pagina in cui sei, senza cambiare pagina. Il pannello è corto e la lista scorre dentro.
+ * Da leggere e lette si distinguono (fondo, rombo, testo); in cima "Segna tutte come lette", in
+ * fondo "Rimuovi le lette", su ogni riga la × per toglierla. Restano solo gli ultimi 7 giorni,
+ * così la lista non cresce all'infinito. Il numero sulla campanella conta le da leggere. Le
+ * notifiche vengono dalle sfide e dagli scambi veri; lette e rimosse si ricordano su questo
+ * dispositivo finché il backend non ha le sue notifiche.
  */
 export function NotificationsBell({ playerId, density }: NotificationsBellProps) {
-  const toPlay = useQuery(challengesQuery('TO_PLAY')).data ?? []
-  const sent = useQuery(challengesQuery('SENT')).data ?? []
-  const received = useQuery(tradesQuery('RECEIVED')).data ?? []
-  const closed = useQuery(tradesQuery('CLOSED')).data ?? []
-  const items = notificationsFrom(toPlay, sent, received, closed)
+  const toPlayQ = useQuery(challengesQuery('TO_PLAY'))
+  const sentQ = useQuery(challengesQuery('SENT'))
+  const receivedQ = useQuery(tradesQuery('RECEIVED'))
+  const closedQ = useQuery(tradesQuery('CLOSED'))
+  // "Adesso" è l'ora dell'ultimo aggiornamento dei dati (niente orologio durante il disegno)
+  const now = Math.max(
+    toPlayQ.dataUpdatedAt,
+    sentQ.dataUpdatedAt,
+    receivedQ.dataUpdatedAt,
+    closedQ.dataUpdatedAt,
+  )
   const [seen, setSeen] = useState(() => readSeen(playerId))
+  const [removed, setRemoved] = useState(() => readRemoved(playerId))
+  // Nel pannello: le notifiche degli ultimi 7 giorni che il giocatore non ha rimosso
+  const items = notificationsFrom(
+    toPlayQ.data ?? [],
+    sentQ.data ?? [],
+    receivedQ.data ?? [],
+    closedQ.data ?? [],
+  ).filter((n) => !removed.has(n.id) && now - parseApiDate(n.at) < KEEP_DAYS * DAY_MS)
   const unread = items.filter((n) => !seen.has(n.id)).length
+  const readIds = items.filter((n) => seen.has(n.id)).map((n) => n.id)
 
   const [open, setOpen] = useState(false)
+  const pop = usePresence(open)
   // L'ora di apertura divide "Oggi" e "Precedenti" (fissata nel clic, non durante il disegno)
   const [openedAt, setOpenedAt] = useState(0)
   const root = useRef<HTMLDivElement>(null)
@@ -70,6 +92,12 @@ export function NotificationsBell({ playerId, density }: NotificationsBellProps)
     setSeen(next)
     writeSeen(playerId, next)
   }
+  const remove = (ids: string[]) => {
+    const next = new Set(removed)
+    ids.forEach((id) => next.add(id))
+    setRemoved(next)
+    writeRemoved(playerId, next)
+  }
 
   const today = items.filter((n) => openedAt - parseApiDate(n.at) < DAY_MS)
   const older = items.filter((n) => openedAt - parseApiDate(n.at) >= DAY_MS)
@@ -77,36 +105,53 @@ export function NotificationsBell({ playerId, density }: NotificationsBellProps)
   const label =
     unread === 0 ? 'Notifiche' : `Notifiche, ${unread} ${unread === 1 ? 'non letta' : 'non lette'}`
 
+  // Da leggere: fondo appena più chiaro, rombo d'oro e testo pieno; lette: spente. Ogni riga è
+  // separata dalla successiva da un filo, e ha la × per toglierla dal pannello.
   const row = (n: GameNotification) => {
     const isNew = !seen.has(n.id)
     return (
       <li
         key={n.id}
-        className="flex items-start gap-2.5 rounded-thumb px-3 py-3 hover:bg-surface-2/50"
+        className={`flex items-center gap-2.5 border-t border-line-soft py-3 pr-2 pl-3 first:border-t-0 ${isNew ? 'bg-surface-2/55' : ''}`}
       >
         <span aria-hidden="true" className="flex h-5 w-2 shrink-0 items-center justify-center">
           {isNew && <span className="size-1.5 rotate-45 bg-gold-bright" />}
         </span>
-        <Icon name={n.icon} size={18} className="mt-0.5 shrink-0 text-text-muted" />
-        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span className={`type-meta ${isNew ? 'text-text' : 'text-text-soft'}`}>
-            <b className="text-text">{n.who}</b> {n.text}
-            {isNew && <span className="sr-only"> (nuova)</span>}
+        <Icon
+          name={n.icon}
+          size={18}
+          className={`shrink-0 ${isNew ? 'text-gold' : 'text-text-muted'}`}
+        />
+        <span className="flex min-w-0 flex-1 flex-col gap-1">
+          <span className={`type-meta ${isNew ? 'text-text' : 'text-text-muted'}`}>
+            <b className={isNew ? 'text-text' : 'text-text-soft'}>{n.who}</b> {n.text}
+            {isNew && <span className="sr-only"> (da leggere)</span>}
           </span>
-          <span className="text-text-muted type-caption">{daysAgoLabel(n.at)}</span>
+          <span className="flex items-center justify-between gap-3">
+            <span className="text-text-muted type-caption">{daysAgoLabel(n.at)}</span>
+            {n.action && (
+              <Link
+                to={n.action.to}
+                onClick={() => {
+                  mark([n.id])
+                  setOpen(false)
+                }}
+                className="text-gold-bright no-underline type-meta-strong hover:underline"
+              >
+                {n.action.label} ›
+              </Link>
+            )}
+          </span>
         </span>
-        {n.action && (
-          <Link
-            to={n.action.to}
-            onClick={() => {
-              mark([n.id])
-              setOpen(false)
-            }}
-            className="shrink-0 self-center text-gold-bright no-underline type-meta-strong hover:underline"
-          >
-            {n.action.label} ›
-          </Link>
-        )}
+        <button
+          type="button"
+          onClick={() => remove([n.id])}
+          aria-label={`Rimuovi la notifica: ${n.who} ${n.text}`}
+          title="Rimuovi"
+          className="flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent text-text-muted hover:bg-surface-3/70 hover:text-text"
+        >
+          <Icon name="chiudi" size={14} />
+        </button>
       </li>
     )
   }
@@ -114,8 +159,10 @@ export function NotificationsBell({ playerId, density }: NotificationsBellProps)
   const group = (title: string, list: GameNotification[]) =>
     list.length > 0 && (
       <li key={title}>
-        <p className="px-3 pt-2 pb-1 type-eyebrow tracking-[0.1em] text-gold uppercase">{title}</p>
-        <ul>{list.map(row)}</ul>
+        <p className="px-3 pt-3 pb-1.5 type-eyebrow tracking-[0.1em] text-gold uppercase">
+          {title}
+        </p>
+        <ul className="border-y border-line-soft">{list.map(row)}</ul>
       </li>
     )
 
@@ -143,10 +190,11 @@ export function NotificationsBell({ playerId, density }: NotificationsBellProps)
         )}
       </button>
 
-      {open && (
+      {pop.mounted && (
         <TilePanel
+          solid
           as="div"
-          className={`tile-panel--scroll z-60 flex max-h-[min(34rem,calc(100dvh-6rem))] flex-col shadow-[0_1rem_2rem_rgba(0,0,0,0.45)] ${desktop ? 'absolute top-[calc(100%+0.875rem)] -right-3 w-[24rem]' : 'fixed top-[calc(var(--shell-top)+0.5rem)] right-3 left-3'}`}
+          className={`tile-panel--scroll z-60 flex max-h-[min(34rem,calc(100dvh-6rem))] flex-col shadow-[0_1rem_2rem_rgba(0,0,0,0.45)] ${desktop ? 'absolute top-[calc(100%+1.6875rem)] -right-3 w-[24rem]' : 'fixed top-[calc(var(--shell-top)+0.75rem)] right-3 left-3'} origin-top-right ${pop.closing ? 'pointer-events-none motion-safe:animate-pop-out' : 'motion-safe:animate-pop-in'}`}
         >
           <section
             id={panelId}
@@ -172,14 +220,25 @@ export function NotificationsBell({ playerId, density }: NotificationsBellProps)
                 <Icon name="luna" size={32} className="text-gold/70" />
                 <p className="text-text type-body-strong">Nessuna notifica</p>
                 <p className="text-text-muted type-meta">
-                  Sfide, partite e scambi che ti riguardano compariranno qui.
+                  Qui trovi sfide, partite e scambi degli ultimi {KEEP_DAYS} giorni.
                 </p>
               </div>
             ) : (
-              <ul className="min-h-0 flex-1 overflow-y-auto overscroll-contain border-t border-line-soft px-3 pt-1">
+              <ul className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-1">
                 {group('Oggi', today)}
-                {group('Precedenti', older)}
+                {group(`Ultimi ${KEEP_DAYS} giorni`, older)}
               </ul>
+            )}
+            {readIds.length > 0 && (
+              <div className="flex shrink-0 justify-end border-t border-line-soft px-5 pt-2.5">
+                <button
+                  type="button"
+                  onClick={() => remove(readIds)}
+                  className="cursor-pointer border-0 bg-transparent p-0 text-text-soft type-meta-strong hover:text-text hover:underline"
+                >
+                  Rimuovi le lette ({readIds.length})
+                </button>
+              </div>
             )}
           </section>
         </TilePanel>

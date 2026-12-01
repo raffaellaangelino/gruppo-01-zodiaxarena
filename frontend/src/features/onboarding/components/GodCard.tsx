@@ -23,9 +23,7 @@ export interface GodCardProps {
  */
 export function GodCard({ god, name, selected, proposed, disabled, onSelect }: GodCardProps) {
   return (
-    <label
-      className={`group relative flex cursor-pointer flex-col transition-[filter] duration-(--za-dur-fast) ${selected ? '[filter:var(--za-glow-selected)]' : ''}`}
-    >
+    <label className={`group relative flex cursor-pointer flex-col`}>
       <input
         type="radio"
         name={name}
@@ -48,7 +46,7 @@ export function GodCard({ god, name, selected, proposed, disabled, onSelect }: G
       <GodPanel
         god={god}
         powerId={`${name}-${god}-potere`}
-        className="rounded-sm flex-1 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-gold-bright"
+        className={`rounded-sm flex-1 ${selected ? 'tile-panel--glow' : 'tile-panel--hover'} peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-gold-bright`}
       />
     </label>
   )

@@ -22,7 +22,7 @@ export interface ChallengeSummaryProps {
 function Line({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-2 border-t border-line-soft py-3 sm:flex-row sm:items-center sm:gap-4">
-      <dt className="shrink-0 type-eyebrow tracking-[0.1em] text-gold uppercase sm:w-24">
+      <dt className="shrink-0 type-eyebrow tracking-[0.1em] text-gold uppercase sm:w-28">
         {label}
       </dt>
       <dd className="min-w-0 text-text type-body">{children}</dd>

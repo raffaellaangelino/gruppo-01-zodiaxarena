@@ -1,6 +1,7 @@
 import { Icon } from '@/components/ui/Icon'
 import { LineTitle } from '@/components/ui/LineTitle'
 import { TilePanel } from '@/components/panels/TilePanel'
+import { PageHeader } from '@/components/layout/PageHeader'
 import { PorticoBackdrop } from '@/components/layout/PorticoBackdrop'
 import { shouldUseMocks } from '@/config/env'
 import { MissionSection, type MissionTask } from '@/features/missions/components/MissionSection'
@@ -30,14 +31,11 @@ const WEEKLY_MISSIONS: readonly MissionTask[] = [
  */
 export function MissionsPage() {
   return (
-    <main className="missions-page">
+    <main className="mx-auto w-full max-w-[90rem] px-4 pt-(--shell-top) pb-[calc(var(--shell-bottom)+2rem)] xl:px-8">
       <title>Missioni · Zodiax Arena</title>
       <PorticoBackdrop />
-      <div className="missions-page__inner">
-        <header className="missions-page__header">
-          <h1>Missioni</h1>
-        </header>
-
+      <PageHeader title="Missioni" />
+      <div className="mt-6">
         {shouldUseMocks() ? (
           <div className="missions-page__layout">
             <div className="missions-page__sections">
@@ -75,21 +73,22 @@ function MissionsComing() {
     },
   ]
   return (
-    <TilePanel className="missions-coming">
-      <div className="missions-coming__content">
-        <LineTitle as="h2" textClassName="mission-section__title">
-          In arrivo
-        </LineTitle>
-        <p className="missions-coming__lead">
+    <TilePanel className="max-w-[44rem]">
+      <div className="flex flex-col gap-4 px-6 pt-5 pb-5">
+        <LineTitle stretch>In arrivo</LineTitle>
+        <p className="text-text type-body">
           Le missioni si attivano appena il server terrà il conto dei tuoi progressi. I crediti
           arriveranno da soli quando ne completi una.
         </p>
-        <ul className="missions-coming__list">
+        <ul className="flex flex-col">
           {kinds.map((kind) => (
-            <li key={kind.title}>
-              <Icon name="missione" size={18} />
-              <span>
-                <b>{kind.title}</b> · {kind.text}
+            <li
+              key={kind.title}
+              className="flex items-start gap-3 border-t border-line-soft py-3 first:border-t-0"
+            >
+              <Icon name="missione" size={18} className="mt-0.5 shrink-0 text-gold" />
+              <span className="text-text-soft type-body">
+                <b className="text-text">{kind.title}</b> · {kind.text}
               </span>
             </li>
           ))}

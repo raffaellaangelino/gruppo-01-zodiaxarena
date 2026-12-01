@@ -2,6 +2,7 @@ import { useMemo, useState, type ReactNode } from 'react'
 import { PATHS } from '@/app/paths'
 import { ElementEmblem } from '@/components/game/ElementEmblem'
 import { GameCard } from '@/components/game/GameCard'
+import { LineTitle } from '@/components/ui/LineTitle'
 import { TilePanel } from '@/components/panels/TilePanel'
 import { GoldLink } from '@/components/ui/GoldButton'
 import { SelectField } from '@/components/ui/SelectField'
@@ -82,7 +83,7 @@ export function SkyPicker({
 
   if (slot === null) {
     return (
-      <TilePanel as="div" className={inSheet ? '' : 'h-full'}>
+      <TilePanel as="div" solid={inSheet} className={inSheet ? '' : 'h-full'}>
         <p className="px-5 py-6 text-text-muted type-meta">{COPY.hint}</p>
       </TilePanel>
     )
@@ -124,12 +125,9 @@ export function SkyPicker({
   return (
     <PickerFrame inSheet={inSheet} label={COPY.title(title)}>
       <div className={`flex flex-col gap-4 ${inSheet ? 'px-5 pt-8 pb-6 md:px-8' : 'h-full p-5'}`}>
-        <h2 className="flex items-center gap-2 pr-12 type-panel-title tracking-[0.1em] text-text uppercase">
-          <span aria-hidden="true" className="text-gold-bright">
-            ✦
-          </span>
-          {COPY.title(title)}
-        </h2>
+        <div className="pr-12">
+          <LineTitle as="h2">{COPY.title(title)}</LineTitle>
+        </div>
 
         <div className="flex flex-wrap items-center gap-2">
           {!isAscendant && (
@@ -137,7 +135,7 @@ export function SkyPicker({
               label={COPY.element}
               placeholder={COPY.element}
               value={element}
-              onChange={(e) => setElement(e.target.value as Element | 'ALL')}
+              onValueChange={(v) => setElement(v as Element | 'ALL')}
               options={[
                 { value: 'ALL', label: COPY.allElements },
                 ...SKY_ELEMENTS.map((el) => ({ value: el, label: ELEMENT_LABELS[el] })),
@@ -149,7 +147,7 @@ export function SkyPicker({
             label={COPY.sort}
             placeholder={COPY.sort}
             value={sort}
-            onChange={(e) => setSort(e.target.value as SortKey)}
+            onValueChange={(v) => setSort(v as SortKey)}
             options={[
               { value: 'catalog', label: COPY.sortCatalog },
               { value: 'atk', label: COPY.sortAtk },

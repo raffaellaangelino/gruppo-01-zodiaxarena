@@ -40,7 +40,7 @@ export function Dialog({ label, onClose, children, className = 'max-w-[67.5rem]'
       }}
       className={`dialog w-full ${className}`}
     >
-      <TilePanel as="div" className="dialog__panel">
+      <TilePanel solid as="div" className="dialog__panel">
         <button
           type="button"
           onClick={onClose}

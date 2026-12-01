@@ -18,7 +18,7 @@ export interface GoneNoticeProps {
 export function GoneNotice({ challenge }: GoneNoticeProps) {
   const { opponent } = challenge
   return (
-    <TilePanel glass as="div">
+    <TilePanel as="div">
       <output className="flex flex-wrap items-center gap-4 px-6 py-4">
         <Icon name="info" size={20} className="shrink-0 text-text-muted" />
         <p className="min-w-0 flex-1 text-text-muted type-meta">

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { PATHS } from '@/app/paths'
+import { PageHeader } from '@/components/layout/PageHeader'
 import { PorticoBackdrop } from '@/components/layout/PorticoBackdrop'
 import { TilePanel } from '@/components/panels/TilePanel'
 import { LineTitle } from '@/components/ui/LineTitle'
@@ -59,7 +60,7 @@ export function SettingsPage() {
     <main className="mx-auto w-full max-w-[90rem] px-4 pt-(--shell-top) pb-[calc(var(--shell-bottom)+2rem)] xl:px-8">
       <title>Impostazioni · Zodiax Arena</title>
       <PorticoBackdrop />
-      <h1 className="pt-6 text-text type-h1-m xl:pt-8 xl:type-h1">Impostazioni</h1>
+      <PageHeader title="Impostazioni" />
 
       <div className="mt-6 grid items-start gap-8 xl:grid-cols-[minmax(0,1fr)_27rem]">
         <div className="flex flex-col gap-8">
@@ -109,7 +110,7 @@ export function SettingsPage() {
           </section>
         </div>
 
-        <TilePanel glass aria-label="Uscita">
+        <TilePanel aria-label="Uscita">
           <div className="flex flex-col gap-4 px-6 pt-5 pb-6">
             <LineTitle stretch>Uscita</LineTitle>
             <p className="text-text-soft type-meta">

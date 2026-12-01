@@ -5,10 +5,11 @@ import './TilePanel.css'
 export interface TilePanelProps {
   children: ReactNode
   /**
-   * Vetro (blu notte trasparente e sfocato): solo quando dietro c'è un'illustrazione,
-   * come nella Home (FOUNDATIONS §4b). Senza, il pannello è pieno.
+   * Pieno (blu notte opaco) invece del vetro: solo per ciò che si apre sopra la pagina (finestre,
+   * menu, pannelli a comparsa), dove sotto c'è altro contenuto da non far trasparire. Tutto ciò che
+   * sta nella pagina è in vetro sul portico (FOUNDATIONS §4b, 02/12).
    */
-  glass?: boolean
+  solid?: boolean
   /** Elemento HTML del pannello (predefinito `section`). */
   as?: 'section' | 'div' | 'article' | 'aside'
   /** Nome accessibile del pannello, se non ha un titolo visibile collegato. */
@@ -43,7 +44,7 @@ const CORNERS = [
  */
 export function TilePanel({
   children,
-  glass = false,
+  solid = false,
   as: Tag = 'section',
   variant = 'tile',
   mark = false,
@@ -59,7 +60,7 @@ export function TilePanel({
       className={`tile-panel ${variant === 'row' ? 'tile-panel--row' : ''} ${className}`}
       {...aria}
     >
-      <div aria-hidden="true" className={`tile-panel__fill ${glass ? 'glass' : ''}`} />
+      <div aria-hidden="true" className={`tile-panel__fill ${solid ? '' : 'glass'}`} />
       <div className="tile-panel__content">{children}</div>
       {(['top', 'bottom', 'left', 'right'] as const).map((side) => (
         <span

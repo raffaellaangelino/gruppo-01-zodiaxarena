@@ -32,7 +32,7 @@
   .profile-menu .profile-menu__panel {
     position: absolute;
     z-index: 60;
-    top: calc(100% + 0.875rem);
+    top: calc(100% + 1.625rem); /* 12 px sotto il filo d'oro della barra, come gli altri pannelli */
     right: -1.25rem; /* sotto il giocatore, come la tavola: mai attaccato al bordo dello schermo */
     width: min(18.5rem, calc(100vw - 1.5rem));
     box-shadow: 0 1rem 2rem rgba(0, 0, 0, 0.45);
@@ -110,6 +110,7 @@
   }
 
   .profile-menu--mobile .profile-menu__panel {
+    top: calc(100% + 1.3125rem);
     right: 0;
   }
 
