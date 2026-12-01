@@ -1,0 +1,255 @@
+/* =====================================================================
+   Landing: le animazioni della landing di Giordano (`index.html` su `main`) e i due sfondi
+   illustrati. Tutto il resto (colori, tipografia, pannelli, pulsanti) viene dal design system.
+   ===================================================================== */
+
+.zl-bg {
+  background: var(--za-scene-base) url('../../assets/landing/zl-75a83c0e.jpg') 50% 30% / cover
+    no-repeat;
+}
+.zl-arena {
+  background: var(--za-scene-base) url('../../assets/landing/zl-a2cfd7f9.jpg') 50% 50% / cover
+    no-repeat;
+}
+
+@keyframes zl-drift {
+  0% {
+    transform: scale(1.02) translate3d(0, 0, 0);
+  }
+  100% {
+    transform: scale(1.1) translate3d(0, -14px, 0);
+  }
+}
+@keyframes zl-tw {
+  0%,
+  100% {
+    opacity: 0.15;
+  }
+  50% {
+    opacity: 0.9;
+  }
+}
+@keyframes zl-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes zl-spin-rev {
+  to {
+    transform: rotate(-360deg);
+  }
+}
+@keyframes zl-glow {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.96);
+  }
+  50% {
+    opacity: 0.8;
+    transform: scale(1.06);
+  }
+}
+@keyframes zl-rise {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 22px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes zl-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -12px, 0);
+  }
+}
+@keyframes zl-bob {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+    opacity: 0.55;
+  }
+  50% {
+    transform: translate3d(0, 7px, 0);
+    opacity: 1;
+  }
+}
+/* Le carte escono dal pacchetto a ventaglio, restano, poi svaniscono e ricominciano */
+@keyframes zl-out1 {
+  0%,
+  6% {
+    transform: translate(0, 40px) scale(0.9);
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  30%,
+  90% {
+    transform: translate(-190px, -150px) rotate(-18deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-190px, -170px) rotate(-18deg);
+    opacity: 0;
+  }
+}
+@keyframes zl-out2 {
+  0%,
+  6% {
+    transform: translate(0, 40px) scale(0.9);
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  30%,
+  90% {
+    transform: translate(-98px, -215px) rotate(-9deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-98px, -235px) rotate(-9deg);
+    opacity: 0;
+  }
+}
+@keyframes zl-out3 {
+  0%,
+  6% {
+    transform: translate(0, 40px) scale(0.9);
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  30%,
+  90% {
+    transform: translate(0, -240px);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(0, -260px);
+    opacity: 0;
+  }
+}
+@keyframes zl-out4 {
+  0%,
+  6% {
+    transform: translate(0, 40px) scale(0.9);
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  30%,
+  90% {
+    transform: translate(98px, -215px) rotate(9deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(98px, -235px) rotate(9deg);
+    opacity: 0;
+  }
+}
+@keyframes zl-out5 {
+  0%,
+  6% {
+    transform: translate(0, 40px) scale(0.9);
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  30%,
+  90% {
+    transform: translate(190px, -150px) rotate(18deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(190px, -170px) rotate(18deg);
+    opacity: 0;
+  }
+}
+
+.zl-drift {
+  animation: zl-drift 26s ease-in-out infinite alternate;
+  transform-origin: 50% 40%;
+}
+.zl-tw {
+  animation: zl-tw 5s ease-in-out infinite;
+}
+.zl-spin {
+  animation: zl-spin 140s linear infinite;
+  transform-origin: 50% 50%;
+}
+.zl-spin-rev {
+  animation: zl-spin-rev 90s linear infinite;
+  transform-origin: 50% 50%;
+}
+.zl-glow {
+  animation: zl-glow 6s ease-in-out infinite;
+}
+.zl-rise {
+  animation: zl-rise 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.zl-float {
+  animation: zl-float 7s ease-in-out infinite;
+}
+.zl-bob {
+  animation: zl-bob 2.2s ease-in-out infinite;
+}
+.zl-o1 {
+  animation: zl-out1 8s cubic-bezier(0.2, 0.7, 0.2, 1) infinite;
+}
+.zl-o2 {
+  animation: zl-out2 8s cubic-bezier(0.2, 0.7, 0.2, 1) 0.18s infinite;
+}
+.zl-o3 {
+  animation: zl-out3 8s cubic-bezier(0.2, 0.7, 0.2, 1) 0.36s infinite;
+}
+.zl-o4 {
+  animation: zl-out4 8s cubic-bezier(0.2, 0.7, 0.2, 1) 0.54s infinite;
+}
+.zl-o5 {
+  animation: zl-out5 8s cubic-bezier(0.2, 0.7, 0.2, 1) 0.72s infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zl-drift,
+  .zl-tw,
+  .zl-spin,
+  .zl-spin-rev,
+  .zl-glow,
+  .zl-rise,
+  .zl-float,
+  .zl-bob,
+  .zl-o1,
+  .zl-o2,
+  .zl-o3,
+  .zl-o4,
+  .zl-o5 {
+    animation: none !important;
+  }
+  /* Senza movimento le carte del pacchetto restano aperte a ventaglio */
+  .zl-o1 {
+    transform: translate(-190px, -150px) rotate(-18deg);
+  }
+  .zl-o2 {
+    transform: translate(-98px, -215px) rotate(-9deg);
+  }
+  .zl-o3 {
+    transform: translate(0, -240px);
+  }
+  .zl-o4 {
+    transform: translate(98px, -215px) rotate(9deg);
+  }
+  .zl-o5 {
+    transform: translate(190px, -150px) rotate(18deg);
+  }
+}
