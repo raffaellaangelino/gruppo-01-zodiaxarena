@@ -18,10 +18,11 @@ import { useCollectionEntries } from '@/features/collection/queries'
 import { cardThumb } from '@/features/cards/thumb'
 import { useMyDeck } from '@/features/decks/queries'
 import { GOD_PORTRAITS } from '@/features/onboarding/godPortraits'
+import { FRIENDS_COPY, friendsSinceLabel } from '@/features/friends/messages'
+import { useFriendRequests, useFriends } from '@/features/friends/queries'
 import { ProfileHeader } from '@/features/player/components/ProfileHeader'
 import { usePlayerSummary } from '@/features/player/queries'
 import { useTrades } from '@/features/trades/queries'
-import { tradePartners } from '@/features/trades/tradable'
 
 /** Rarità dalla più preziosa, per la vetrina. */
 const TIER_RANK: Record<Tier, number> = { ASCENDANT: 0, LEGENDARY: 1, EPIC: 2, RARE: 3, COMMON: 4 }
@@ -49,10 +50,9 @@ export function ProfilePage() {
   const { entries, collection } = useCollectionEntries()
   const { deck } = useMyDeck()
   const toPlay = useChallenges('TO_PLAY')
-  const sent = useChallenges('SENT')
   const received = useTrades('RECEIVED')
-  const closedTrades = useTrades('CLOSED')
-  const partners = tradePartners([...received, ...closedTrades], [...toPlay, ...sent], 3)
+  const friends = useFriends()
+  const requests = useFriendRequests('RECEIVED').length
 
   const showcase = entries
     .filter((e) => e.owned)
@@ -223,16 +223,23 @@ export function ProfilePage() {
             </ul>
           </TilePanel>
 
-          <TilePanel aria-label="Giocatori recenti">
+          <TilePanel aria-label="Amici">
             <div className="flex flex-col px-6 pt-5 pb-4 [@media(max-height:50rem)]:pt-4">
-              <LineTitle stretch>Giocatori recenti</LineTitle>
-              {partners.length === 0 ? (
+              <div className="flex items-center gap-4">
+                <LineTitle stretch>Amici</LineTitle>
+                {friends.length > 0 && (
+                  <span className="shrink-0 text-text-muted type-meta">
+                    {FRIENDS_COPY.friendsCount(friends.length)}
+                  </span>
+                )}
+              </div>
+              {friends.length === 0 ? (
                 <p className="py-3 text-text-muted type-meta">
-                  Chi sfidi o con chi scambi compare qui.
+                  Aggiungi i tuoi amici per scambiare le carte.
                 </p>
               ) : (
                 <ul className="mt-1 [@media(max-height:50rem)]:[&>li:nth-child(n+3)]:hidden">
-                  {partners.map(({ player: p, note }) => (
+                  {friends.slice(0, 3).map(({ player: p, sign, since }) => (
                     <li
                       key={p.id}
                       className="flex items-center gap-3 border-t border-line-soft py-3 first:border-t-0"
@@ -240,13 +247,24 @@ export function ProfilePage() {
                       <PlayerAvatar player={p} size={36} />
                       <span className="flex min-w-0 flex-1 flex-col">
                         <span className="truncate text-text type-body-strong">{p.nickname}</span>
-                        <span className="text-text-muted type-meta">{note}</span>
+                        <span className="text-text-muted type-meta">
+                          {sign ? `${SIGN_LABELS[sign]} · ` : ''}
+                          {friendsSinceLabel(since)}
+                        </span>
                       </span>
                     </li>
                   ))}
                 </ul>
               )}
-              <span className="flex justify-end border-t border-line-soft pt-3">
+              <span className="flex items-center justify-between gap-4 border-t border-line-soft pt-3">
+                <span className="text-text-soft type-meta">
+                  {requests > 0 && (
+                    <>
+                      <b className="text-text">{requests}</b>{' '}
+                      {requests === 1 ? 'richiesta in attesa' : 'richieste in attesa'}
+                    </>
+                  )}
+                </span>
                 <PanelLink to={PATHS.friends}>Amici</PanelLink>
               </span>
             </div>

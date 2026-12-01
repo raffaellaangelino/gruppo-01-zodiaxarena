@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { Link, NavLink } from 'react-router'
 import { PATHS } from '@/app/paths'
 import { ElementEmblem } from '@/components/game/ElementEmblem'
@@ -7,6 +8,7 @@ import { Medallion } from '@/components/ui/Medallion'
 import { TilePanel } from '@/components/panels/TilePanel'
 import { GOD_LABELS } from '@/domain/labels'
 import { useAuth } from '@/features/auth/useAuth'
+import { friendRequestsQuery } from '@/features/friends/queries'
 import { NotificationsBell } from '@/features/notifications/components/NotificationsBell'
 import type { PlayerSummary } from '@/features/player/types'
 import { CreditAmount } from '@/components/ui/CreditAmount'
@@ -47,6 +49,7 @@ export function ProfileLink({ player, density }: PlayerLinkProps) {
   const triggerRef = useRef<HTMLButtonElement>(null)
   const menuId = useId()
   const { logout } = useAuth()
+  const friendRequests = useQuery(friendRequestsQuery('RECEIVED')).data?.length ?? 0
   const avatar = (
     <Medallion size={desktop ? 32 : 34} variant="avatar" className={desktop ? 'm-1' : ''}>
       {player.faction ? (
@@ -124,7 +127,16 @@ export function ProfileLink({ player, density }: PlayerLinkProps) {
               <ProfileMenuLink to={PATHS.profile} icon="profilo" onNavigate={closeMenu}>
                 Profilo
               </ProfileMenuLink>
-              <ProfileMenuLink to={PATHS.friends} icon="gruppo" onNavigate={closeMenu}>
+              <ProfileMenuLink
+                to={PATHS.friends}
+                icon="gruppo"
+                onNavigate={closeMenu}
+                detail={
+                  friendRequests > 0
+                    ? `${friendRequests} ${friendRequests === 1 ? 'richiesta' : 'richieste'}`
+                    : undefined
+                }
+              >
                 Amici
               </ProfileMenuLink>
               <ProfileMenuLink

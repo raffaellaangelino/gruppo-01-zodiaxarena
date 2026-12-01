@@ -4,19 +4,17 @@ import { PATHS, newTradePath } from '@/app/paths'
 import { GameCard } from '@/components/game/GameCard'
 import { PlayerAvatar } from '@/components/game/PlayerAvatar'
 import { ScrollPanel } from '@/components/panels/ScrollPanel'
-import { FormAlert } from '@/components/ui/FormAlert'
 import { Icon } from '@/components/ui/Icon'
 import { SearchField } from '@/components/ui/SearchField'
 import { TertiaryLink } from '@/components/ui/TertiaryButton'
 import type { PlayerRef } from '@/domain/game'
 import { useCatalog } from '@/features/cards/queries'
-import { useChallenges } from '@/features/challenges/queries'
 import { useCollection } from '@/features/collection/queries'
-import { usePlayerSearch } from '@/features/players/hooks/usePlayerSearch'
+import { useFriends } from '@/features/friends/queries'
 import type { TradeTableState } from '@/features/trades/components/TradeRow'
 import { TRADES_COPY } from '@/features/trades/messages'
 import { useTrades } from '@/features/trades/queries'
-import { myTableCards, tradableCopiesCount, tradePartners } from '@/features/trades/tradable'
+import { myTableCards, tradableCopiesCount } from '@/features/trades/tradable'
 
 /** Id del campo di ricerca: "Proponi uno scambio" ci porta il cursore. */
 export const TRADE_SEARCH_ID = 'scambia-con-cerca'
@@ -67,22 +65,26 @@ function PartnerRow({
 
 /**
  * "Scambia con" (tavole Scambi, colonna destra): è da qui che parte uno scambio. In cima le tue
- * copie da scambiare; poi la ricerca, che cerca qui stesso (i risultati prendono il posto dei
- * giocatori recenti) senza cambiare pagina; "Proponi" apre il tavolo con il giocatore già scelto.
- * La lista scorre dentro il pannello. Il gruppo della tavola arriva con gli amici (§10).
+ * copie da scambiare; poi i tuoi amici (gli scambi si fanno solo tra amici), con "Proponi" che apre
+ * il tavolo con l'amico già scelto, oppure "In attesa" se c'è già una tua proposta. Il campo
+ * filtra gli amici per nome, qui stesso. Senza amici il pannello porta alla pagina Amici. La
+ * lista scorre dentro il pannello.
  */
 export function TradeWithPanel() {
   const collection = useCollection()
   const catalog = useCatalog()
-  const trades = [...useTrades('RECEIVED'), ...useTrades('SENT'), ...useTrades('CLOSED')]
-  const challenges = [...useChallenges('TO_PLAY'), ...useChallenges('SENT')]
+  const friends = useFriends()
+  const sent = useTrades('SENT')
   const [query, setQuery] = useState('')
-  const search = usePlayerSearch(query)
   const copies = tradableCopiesCount(collection)
   const preview = myTableCards(collection, catalog, true)
     .filter(({ owned }) => owned.tradableCopies > 0)
     .slice(0, 5)
-  const partners = tradePartners(trades, challenges, 20)
+  const waiting = new Set(sent.filter((t) => t.status === 'PENDING').map((t) => t.counterpart.id))
+  const needle = query.trim().toLocaleLowerCase('it')
+  const shown = needle
+    ? friends.filter((f) => f.player.nickname.toLocaleLowerCase('it').includes(needle))
+    : friends
 
   const header = (
     <>
@@ -103,48 +105,43 @@ export function TradeWithPanel() {
           </span>
         </span>
       </div>
-      <SearchField
-        id={TRADE_SEARCH_ID}
-        label={TRADES_COPY.search}
-        placeholder={TRADES_COPY.search}
-        value={query}
-        onChange={(event) => setQuery(event.target.value)}
-        className="mt-4"
-      />
-      {query.trim() && !search.active && (
-        <p className="mt-2 text-text-muted type-meta">Scrivi almeno 3 lettere.</p>
-      )}
-      {search.active && search.failed && (
-        <div className="mt-2">
-          <FormAlert>La ricerca non risponde: riprova tra poco.</FormAlert>
-        </div>
-      )}
-      {(search.active || partners.length > 0) && (
-        <p className="mt-4 type-eyebrow tracking-[0.1em] text-gold uppercase">
-          {search.active ? 'Risultati' : TRADES_COPY.recentPlayers}
-        </p>
+      {friends.length > 0 && (
+        <>
+          <SearchField
+            id={TRADE_SEARCH_ID}
+            label={TRADES_COPY.search}
+            placeholder={TRADES_COPY.search}
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            className="mt-4"
+          />
+          <p className="mt-4 type-eyebrow tracking-[0.1em] text-gold uppercase">
+            {TRADES_COPY.friends}
+          </p>
+        </>
       )}
     </>
   )
 
   return (
     <ScrollPanel title={TRADES_COPY.tradeWith} header={header}>
-      {search.active ? (
-        search.results.length > 0 ? (
-          search.results.map(({ player }) => <PartnerRow key={player.id} player={player} />)
-        ) : (
-          !search.searching && (
-            <li className="py-3 text-text-muted type-meta">Nessun giocatore con questo nome.</li>
-          )
-        )
-      ) : partners.length > 0 ? (
-        partners.map(({ player, pendingTrade, note }) => (
-          <PartnerRow key={player.id} player={player} note={note} pending={!!pendingTrade} />
-        ))
-      ) : (
-        <li className="py-3 text-text-muted type-meta">
-          Cerca un giocatore per nome per proporgli uno scambio.
+      {friends.length === 0 ? (
+        <li className="flex flex-col items-start gap-1 py-4">
+          <span className="text-text type-body-strong">{TRADES_COPY.noFriends}</span>
+          <span className="text-text-soft type-body">{TRADES_COPY.noFriendsHint}</span>
+          <Link
+            to={PATHS.friends}
+            className="mt-2 text-gold-bright no-underline type-meta-strong hover:text-text"
+          >
+            {TRADES_COPY.goToFriends} ›
+          </Link>
         </li>
+      ) : shown.length === 0 ? (
+        <li className="py-3 text-text-muted type-meta">{TRADES_COPY.noFriendMatch}</li>
+      ) : (
+        shown.map(({ player }) => (
+          <PartnerRow key={player.id} player={player} pending={waiting.has(player.id)} />
+        ))
       )}
     </ScrollPanel>
   )

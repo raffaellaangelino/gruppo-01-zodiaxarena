@@ -19,16 +19,16 @@ import type { Element, PlayerRef, Tier } from '@/domain/game'
 import { ELEMENT_LABELS, TIER_LABELS } from '@/domain/labels'
 import { useCatalog, type Catalog } from '@/features/cards/queries'
 import type { CardDefinition } from '@/features/cards/types'
-import { useChallenges } from '@/features/challenges/queries'
 import { useCollection } from '@/features/collection/queries'
 import type { Collection } from '@/features/collection/types'
 import { SKY_ELEMENTS } from '@/features/decks/sky'
+import { useFriends } from '@/features/friends/queries'
 import { createTrade, declineTrade } from '@/features/trades/api'
 import { CardSlot } from '@/features/trades/components/CardSlot'
 import type { TradeTableState } from '@/features/trades/components/TradeRow'
 import { TRADES_COPY } from '@/features/trades/messages'
-import { refreshTrades, theirTradableCardsQuery, useTrades } from '@/features/trades/queries'
-import { myTableCards, sideCount, tierSummary, tradePartners } from '@/features/trades/tradable'
+import { refreshTrades, theirTradableCardsQuery } from '@/features/trades/queries'
+import { myTableCards, sideCount, tierSummary } from '@/features/trades/tradable'
 import type { TradeCard } from '@/features/trades/types'
 import { ApiError } from '@/lib/http'
 
@@ -92,15 +92,14 @@ export function NewTradePage() {
   const [params] = useSearchParams()
   const catalog = useCatalog()
   const collection = useCollection()
-  const trades = [...useTrades('RECEIVED'), ...useTrades('SENT'), ...useTrades('CLOSED')]
-  const challenges = [...useChallenges('TO_PLAY'), ...useChallenges('SENT')]
-  const partners = tradePartners(trades, challenges, 20)
+  // Gli scambi si fanno solo tra amici: dall'indirizzo (?con=) si apre il tavolo solo con un amico
+  const friends = useFriends()
 
   const initial = location.state as TradeTableState | null
   const [counterpart] = useState<PlayerRef | null>(() => {
     if (initial?.draft) return initial.draft.counterpart
     const id = Number(params.get('con'))
-    return partners.find((p) => p.player.id === id)?.player ?? null
+    return friends.find((f) => f.player.id === id)?.player ?? null
   })
   const [give, setGive] = useState<Side>(() => toSide(initial?.draft.give))
   const [receive, setReceive] = useState<Side>(() => toSide(initial?.draft.receive))
