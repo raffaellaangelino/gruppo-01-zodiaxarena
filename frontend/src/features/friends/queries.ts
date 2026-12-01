@@ -1,9 +1,7 @@
 import { queryOptions, useSuspenseQuery, type QueryClient } from '@tanstack/react-query'
 import { fetchFriendRequests, fetchFriends } from '@/features/friends/api'
 import type { Friend, FriendRequest, FriendRequestBox } from '@/features/friends/types'
-
-/** Ogni quanto si riguardano le liste, come sfide e scambi: così arrivano le richieste nuove. */
-const REFRESH_MS = 30_000
+import { pollInterval } from '@/features/live/liveStatus'
 
 /** Chiave comune: invalidarla riscarica amici e richieste. */
 export const FRIENDS_KEY = ['friends'] as const
@@ -22,7 +20,8 @@ export function refreshFriends(queryClient: QueryClient): Promise<void> {
 export const friendsQuery = queryOptions({
   queryKey: [...FRIENDS_KEY, 'list'],
   queryFn: ({ signal }) => fetchFriends(signal),
-  refetchInterval: REFRESH_MS,
+  // Con gli eventi in tempo reale basta un controllo di sicurezza (`liveStatus`)
+  refetchInterval: pollInterval,
 })
 
 /**
@@ -35,7 +34,8 @@ export const friendRequestsQuery = (box: FriendRequestBox) =>
   queryOptions({
     queryKey: [...FRIENDS_KEY, 'requests', box],
     queryFn: ({ signal }) => fetchFriendRequests(box, signal),
-    refetchInterval: REFRESH_MS,
+    // Con gli eventi in tempo reale basta un controllo di sicurezza (`liveStatus`)
+    refetchInterval: pollInterval,
   })
 
 /** I tuoi amici, già pronti (la pagina aspetta con la Suspense del guscio). */

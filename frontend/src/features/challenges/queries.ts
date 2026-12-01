@@ -2,9 +2,7 @@ import { queryOptions, useSuspenseQuery, type QueryClient } from '@tanstack/reac
 import { fetchChallenges } from '@/features/challenges/api'
 import type { Challenge, ChallengeBox } from '@/features/challenges/types'
 import { playerSummaryQuery } from '@/features/player/queries'
-
-/** Ogni quanto si riguardano le liste mentre la pagina è aperta (finché non arrivano gli eventi in tempo reale). */
-const REFRESH_MS = 30_000
+import { pollInterval } from '@/features/live/liveStatus'
 
 /** Chiave comune delle sfide: basta invalidarla per riscaricare entrambe le liste. */
 export const CHALLENGES_KEY = ['challenges'] as const
@@ -34,7 +32,8 @@ export const challengesQuery = (box: ChallengeBox) =>
   queryOptions({
     queryKey: [...CHALLENGES_KEY, box],
     queryFn: ({ signal }) => fetchChallenges(box, signal),
-    refetchInterval: REFRESH_MS,
+    // Con gli eventi in tempo reale basta un controllo di sicurezza (`liveStatus`)
+    refetchInterval: pollInterval,
   })
 
 /**
