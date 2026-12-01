@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { PATHS } from '@/app/paths'
+import { PATHS, tradeProposalPath } from '@/app/paths'
 import type { IconName } from '@/components/ui/Icon'
 import type { WaitingItem } from '@/features/home/types'
 import { daysAgoLabel, daysUntil } from '@/lib/dates'
@@ -74,11 +74,14 @@ export function toWaitingItemView(item: WaitingItem, compact = false): WaitingIt
         ),
         meta: compact
           ? 'attende risposta'
-          : `${plural(item.cardsOffered, 'carta', 'carte')} contro ${item.cardsRequested} · scade tra ${plural(daysUntil(item.expiresAt), 'giorno', 'giorni')}`,
+          : `${plural(item.cardsOffered, 'carta', 'carte')} contro ${item.cardsRequested}` +
+            (item.expiresAt
+              ? ` · scade tra ${plural(daysUntil(item.expiresAt), 'giorno', 'giorni')}`
+              : ''),
         action: {
           label: 'Rispondi',
           icon: 'scambi',
-          to: PATHS.trades,
+          to: tradeProposalPath(item.id),
           ariaLabel: `Rispondi allo scambio di ${item.from.nickname}`,
         },
       }

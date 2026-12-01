@@ -172,7 +172,7 @@ function packsHighlight(
     visual: <Meridian progress={packs.sunCounter} size={medal} />,
     category: 'Negozio',
     title: band ? 'Apri un pacchetto' : 'Pacchetti',
-    ariaLabel: `Negozio: puoi aprire ${plural(packs.affordable, 'pacchetto', 'pacchetti')}, Sole garantito entro ${plural(sunWithin, 'pacchetto', 'pacchetti')}`,
+    ariaLabel: `Negozio: puoi aprire ${plural(packs.affordable, 'pacchetto', 'pacchetti')}, Sole garantito entro ${plural(sunWithin, 'Stella', 'Stelle')}`,
     status: band ? (
       <span>
         Puoi aprirne <b className="text-text">{packs.affordable}</b> · Sole entro{' '}

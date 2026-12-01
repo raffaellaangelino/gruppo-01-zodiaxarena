@@ -47,6 +47,16 @@ export function newChallengePath(opponentId?: number): string {
 }
 
 /**
+ * Scambi ricevuti con una proposta già aperta (da "Rispondi" nella Home o in una notifica).
+ *
+ * @param tradeId Proposta da aprire.
+ * @returns Il percorso.
+ */
+export function tradeProposalPath(tradeId: number): string {
+  return `${PATHS.trades}?proposta=${tradeId}`
+}
+
+/**
  * Nuovo scambio (tavolo dello scambio), con il giocatore già scelto se si arriva da "Proponi".
  *
  * @param playerId Con chi scambiare.
