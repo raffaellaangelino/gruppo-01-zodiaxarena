@@ -1,8 +1,8 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { setUnauthorizedHandler } from '@/lib/http'
-import { getJwtExpiry, isJwtValid } from '@/lib/jwt'
-import { loginRequest } from '@/features/auth/api'
+import { setSessionRefresher, setUnauthorizedHandler } from '@/lib/http'
+import { getJwtExpiry, getJwtSubject } from '@/lib/jwt'
+import { loginRequest, logoutRequest } from '@/features/auth/api'
 import { AuthContext, type AuthContextValue } from '@/features/auth/AuthContext'
 import {
   clearToken,
@@ -10,18 +10,11 @@ import {
   readToken,
   saveToken,
 } from '@/features/auth/tokenStorage'
+import { REFRESH_MARGIN_MS, refreshSession } from '@/features/auth/session'
 import type { LoginCredentials } from '@/features/auth/types'
 
 /** Ritardo massimo di `setTimeout` (circa 24 giorni): oltre, il timer scatterebbe subito. */
 const MAX_TIMEOUT_MS = 2 ** 31 - 1
-
-/** Token salvato solo se ancora valido; uno scaduto viene cancellato. */
-function readValidToken(): string | null {
-  const saved = readToken()
-  if (saved && isJwtValid(saved)) return saved
-  if (saved) clearToken()
-  return null
-}
 
 /** Proprietà di {@link AuthProvider}. */
 export interface AuthProviderProps {
@@ -31,22 +24,32 @@ export interface AuthProviderProps {
 /**
  * Gestisce la sessione del giocatore per tutta l'applicazione.
  *
- * - All'avvio riprende il token salvato, se non è scaduto.
- * - Chiude la sessione quando il token scade, quando il backend risponde 401 a una richiesta
- *   autenticata e quando si esce da un'altra scheda.
- * - All'uscita svuota la cache dei dati del server.
+ * - All'avvio riprende il token salvato, anche se è scaduto: la sessione vive nel cookie di
+ *   rinnovo (7 giorni) e il primo rinnovo la rimette in piedi.
+ * - Rinnova il token (dura 15 minuti) un minuto prima che scada; se una richiesta riceve 401 lo
+ *   rinnova e la ripete (`lib/http`). Chiude la sessione solo se il rinnovo viene rifiutato.
+ * - Uscendo revoca la sessione sul server e svuota la cache dei dati del server.
+ * - Resta allineato alle altre schede: un rinnovo altrove passa il token nuovo senza perdere i
+ *   dati; un'uscita o un altro account altrove sì.
  *
  * Va dentro `QueryClientProvider`.
  */
 export function AuthProvider({ children }: AuthProviderProps) {
-  const [token, setToken] = useState<string | null>(readValidToken)
+  const [token, setToken] = useState<string | null>(readToken)
   const queryClient = useQueryClient()
 
-  const logout = useCallback(() => {
+  /** Chiude la sessione nel browser (il server l'ha già rifiutata, o l'ha chiusa un'altra scheda). */
+  const endSession = useCallback(() => {
     clearToken()
     setToken(null)
     queryClient.clear() // i dati del giocatore non restano in memoria per chi accede dopo
   }, [queryClient])
+
+  /** "Esci": revoca la sessione sul server, poi la chiude qui. */
+  const logout = useCallback(() => {
+    void logoutRequest()
+    endSession()
+  }, [endSession])
 
   const startSession = useCallback(
     (newToken: string) => {
@@ -64,30 +67,49 @@ export function AuthProvider({ children }: AuthProviderProps) {
     [startSession],
   )
 
-  // Il client HTTP avvisa qui quando il backend rifiuta il token.
+  // Il client HTTP rinnova qui dopo un 401, e avvisa qui se il rinnovo non riesce.
   useEffect(() => {
-    setUnauthorizedHandler(logout)
-    return () => setUnauthorizedHandler(null)
-  }, [logout])
+    setSessionRefresher(async (expired) => {
+      const renewed = await refreshSession(expired)
+      if (renewed) setToken(renewed)
+      return renewed
+    })
+    setUnauthorizedHandler(endSession)
+    return () => {
+      setSessionRefresher(null)
+      setUnauthorizedHandler(null)
+    }
+  }, [endSession])
 
-  // Uscita alla scadenza del token.
+  // Rinnovo un minuto prima della scadenza (subito, se il token salvato è già scaduto).
   useEffect(() => {
     if (!token) return
     const expiry = getJwtExpiry(token)
     if (expiry === null) return
-    const delay = expiry - Date.now()
+    const delay = expiry - REFRESH_MARGIN_MS - Date.now()
     if (delay > MAX_TIMEOUT_MS) return
-    const timer = window.setTimeout(logout, Math.max(0, delay))
+    const timer = window.setTimeout(
+      () => {
+        refreshSession(token).then(
+          (renewed) => (renewed ? setToken(renewed) : endSession()),
+          // Server spento: la sessione resta; ci riprova la prossima richiesta che riceve 401
+          () => undefined,
+        )
+      },
+      Math.max(0, delay),
+    )
     return () => window.clearTimeout(timer)
-  }, [token, logout])
+  }, [token, endSession])
 
-  // Accesso o uscita in un'altra scheda.
+  // Accesso, rinnovo o uscita in un'altra scheda.
   useEffect(
     () =>
       onTokenChangedElsewhere((newToken) => {
-        const valid = newToken && isJwtValid(newToken) ? newToken : null
-        if (!valid || newToken !== token) queryClient.clear()
-        setToken(valid)
+        // Stesso giocatore (un rinnovo): solo il token nuovo. Uscita o altro account: dati via.
+        const sameAccount =
+          newToken !== null && token !== null && getJwtSubject(newToken) === getJwtSubject(token)
+        if (!sameAccount) queryClient.clear()
+        setToken(newToken)
       }),
     [queryClient, token],
   )
