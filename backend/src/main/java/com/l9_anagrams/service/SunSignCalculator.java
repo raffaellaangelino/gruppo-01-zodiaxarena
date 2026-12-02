@@ -35,6 +35,25 @@ public class SunSignCalculator {
 				.signName();
 	}
 
+	/**
+	 * Primo giorno della stagione zodiacale che contiene la data
+	 * (es. 2027-01-05 → 2026-12-22, inizio del Capricorno).
+	 */
+	public LocalDate seasonStart(LocalDate date) {
+		if (date == null) {
+			throw new IllegalArgumentException("Date is required");
+		}
+		MonthDay monthDay = MonthDay.from(date);
+		MonthDay start = RANGES.stream()
+				.filter(range -> range.contains(monthDay))
+				.findFirst()
+				.orElseThrow(() -> new IllegalStateException("No Sun sign range for " + date))
+				.start();
+		LocalDate candidate = start.atYear(date.getYear());
+		// La stagione a cavallo d'anno (Capricorno) è iniziata l'anno prima
+		return candidate.isAfter(date) ? candidate.minusYears(1) : candidate;
+	}
+
 	private record DateRange(String signName, MonthDay start, MonthDay end) {
 		private boolean contains(MonthDay date) {
 			if (start.compareTo(end) <= 0) {

@@ -162,3 +162,31 @@ JOIN (
 ) o
 WHERE p.code IN ('COSTELLAZIONE', 'ZENIT', 'LUNA_PIENA')
   AND NOT EXISTS (SELECT 1 FROM pack_star_odds s WHERE s.pack_id = p.id AND s.rarity = o.rarity);
+
+-- ---------------------------------------------------------------------------
+-- MISSIONI (task "Crediti di fine partita e Missioni")
+--   Budget del regolamento: giornaliere 15 crediti al giorno, settimanali 75 a settimana,
+--   speciale settimanale 30 (+ Ascendente della stagione una volta per stagione),
+--   evento mensile 100.
+--   Obiettivi da tarare con partite di prova: D_DEFEAT_10, W_FAST_WIN_2 (max_rounds),
+--   W_PV_DAMAGE_30, M_WIN_20.
+--   Se il codice esiste gia' la riga NON si aggiorna: obiettivo, ricompensa e tipo non si
+--   modificano (si disattiva e se ne crea una nuova) e le modifiche del backoffice restano.
+-- ---------------------------------------------------------------------------
+INSERT INTO mission_definition
+    (code, title, period, type, max_rounds, min_pv, element, target, reward, active, valid_from, valid_to, sort_order)
+VALUES
+    ('D_PLAY_3',           'Gioca 3 sfide',                         'DAILY',          'PLAY_CHALLENGES',         NULL, NULL, NULL,  3,   5, TRUE, NULL, NULL, 1),
+    ('D_WIN_1',            'Vinci 1 sfida',                         'DAILY',          'WIN_CHALLENGES',          NULL, NULL, NULL,  1,   5, TRUE, NULL, NULL, 2),
+    ('D_DEFEAT_10',        'Sconfiggi 10 creature',                 'DAILY',          'DEFEAT_CREATURES',        NULL, NULL, NULL, 10,   3, TRUE, NULL, NULL, 3),
+    ('D_WATCH_1',          'Guarda 1 Rotolo',                       'DAILY',          'WATCH_REPLAYS',           NULL, NULL, NULL,  1,   2, TRUE, NULL, NULL, 4),
+    ('W_WIN_10',           'Vinci 10 sfide',                        'WEEKLY',         'WIN_CHALLENGES',          NULL, NULL, NULL, 10,  20, TRUE, NULL, NULL, 1),
+    ('W_OPPONENTS_5',      'Sfida 5 avversari diversi',             'WEEKLY',         'DISTINCT_OPPONENTS',      NULL, NULL, NULL,  5,  15, TRUE, NULL, NULL, 2),
+    ('W_KO_3',             'Vinci 3 sfide per KO',                  'WEEKLY',         'WIN_BY_KO',               NULL, NULL, NULL,  3,  15, TRUE, NULL, NULL, 3),
+    ('W_WIN_RECEIVED_3',   'Vinci 3 sfide ricevute',                'WEEKLY',         'WIN_AS_CHALLENGED',       NULL, NULL, NULL,  3,  10, TRUE, NULL, NULL, 4),
+    ('W_FAST_WIN_2',       'Vinci 2 sfide in al massimo 10 round',  'WEEKLY',         'WIN_WITHIN_ROUNDS',         10, NULL, NULL,  2,  10, TRUE, NULL, NULL, 5),
+    ('W_PV_DAMAGE_30',     'Infliggi 30 danni ai PV',               'WEEKLY',         'DEAL_PV_DAMAGE',          NULL, NULL, NULL, 30,   5, TRUE, NULL, NULL, 6),
+    ('S_SEASON_ELEMENT_3', 'Vinci 3 sfide con una carta dell''elemento della stagione',
+                                                                    'SPECIAL_WEEKLY', 'WIN_WITH_SEASON_ELEMENT', NULL, NULL, NULL,  3,  30, TRUE, NULL, NULL, 1),
+    ('M_WIN_20',           'Vinci 20 sfide nel mese',               'MONTHLY',        'WIN_CHALLENGES',          NULL, NULL, NULL, 20, 100, TRUE, NULL, NULL, 1)
+ON DUPLICATE KEY UPDATE code = mission_definition.code;

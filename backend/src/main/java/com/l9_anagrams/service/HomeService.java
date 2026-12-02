@@ -54,13 +54,14 @@ public class HomeService {
 	private final ShopService shopService;
 	private final DeckRepo deckRepo;
 	private final CardDefinitionRepo cardDefinitionRepo;
+	private final MissionService missionService;
 
 	public HomeResponseDto getHome(String email, Long playerId) {
 		return new HomeResponseDto(
-				null, // TODO sfide premiate: il backend non conta ancora le sfide premiate del giorno
+				missionService.rewardedChallengesToday(playerId),
 				waiting(email),
 				deck(email, playerId),
-				null, // TODO missioni: non esistono ancora nel backend
+				missionService.dailyMissionsToday(playerId),
 				packs(playerId),
 				null); // TODO luna piena: il ciclo lunare non è ancora definito (PackPurchaseLimit)
 	}

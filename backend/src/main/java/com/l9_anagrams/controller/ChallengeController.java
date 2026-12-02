@@ -77,7 +77,10 @@ public class ChallengeController {
 	}
 
 	@PostMapping("/challenges/{id}/accept")
-	@Operation(summary = "Accept a challenge", description = "Snapshot the challenged player's selected deck, synchronously run the engine, and return the resulting match.")
+	@Operation(summary = "Accept a challenge", description = "Snapshot the challenged player's selected deck, synchronously run the engine, and return the resulting match. "
+			+ "In the same transaction each player separately gets end-of-challenge credits (win 5, loss or draw 2) if the challenge is rewarded for them "
+			+ "(at most 5 rewarded challenges per day and 1 per opponent per day), and missions advance only for rewarded challenges. "
+			+ "If the engine fails nobody gets credits.")
 	@ApiResponses({
 			@ApiResponse(responseCode = "200", description = "Match ready", content = @Content(schema = @Schema(implementation = MatchCreatedDto.class))),
 			@ApiResponse(responseCode = "400", description = "Request validation failed", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
@@ -92,7 +95,7 @@ public class ChallengeController {
 			@PathVariable("id") Long id,
 			@Valid @RequestBody ChallengeAcceptRequestDto request,
 			@AuthenticationPrincipal AppUserPrincipal user) {
-		return ResponseEntity.ok(challengeService.accept(user.email(), id, request.deckId()));
+		return ResponseEntity.ok(challengeService.accept(user.userId(), id, request.deckId()));
 	}
 
 	@PostMapping("/challenges/{id}/decline")
@@ -126,7 +129,8 @@ public class ChallengeController {
 	}
 
 	@GetMapping(value = "/challenges/events", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
-	@Operation(summary = "Subscribe to challenge events", description = "Open an in-memory Server-Sent Events stream for challenge and match notifications. REST endpoints remain authoritative.")
+	@Operation(summary = "Subscribe to challenge events", description = "Open an in-memory Server-Sent Events stream for the player's live notifications "
+			+ "(challenges, matches, trades, friends, and MISSION_COMPLETED when a mission is completed and credited). REST endpoints remain authoritative.")
 	@ApiResponses({
 			@ApiResponse(responseCode = "200", description = "SSE stream opened"),
 			@ApiResponse(responseCode = "401", description = "Authentication required", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))

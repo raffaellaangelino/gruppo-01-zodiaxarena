@@ -42,6 +42,36 @@
 			"name": "engine.read-timeout",
 			"type": "java.lang.String",
 			"description": "A description for 'engine.read-timeout'"
+		},
+		{
+			"name": "zodiax.rewards.zone",
+			"type": "java.lang.String",
+			"description": "Fuso orario per giorno (da mezzanotte), settimana (da lunedi') e mese (dal giorno 1) di crediti e missioni.",
+			"defaultValue": "UTC"
+		},
+		{
+			"name": "zodiax.rewards.challenge.win",
+			"type": "java.lang.Integer",
+			"description": "Crediti di fine sfida per una vittoria.",
+			"defaultValue": 5
+		},
+		{
+			"name": "zodiax.rewards.challenge.played",
+			"type": "java.lang.Integer",
+			"description": "Crediti di fine sfida per una sconfitta o un pareggio.",
+			"defaultValue": 2
+		},
+		{
+			"name": "zodiax.rewards.challenge.daily-limit",
+			"type": "java.lang.Integer",
+			"description": "Sfide premiate al giorno per giocatore.",
+			"defaultValue": 5
+		},
+		{
+			"name": "zodiax.rewards.challenge.per-opponent-daily-limit",
+			"type": "java.lang.Integer",
+			"description": "Sfide premiate al giorno contro lo stesso avversario.",
+			"defaultValue": 1
 		}
 	]
 }

@@ -32,7 +32,7 @@ public class HomeController {
 
 	@GetMapping
 	@Operation(summary = "Get the Home data", description = "Rewarded challenges, waiting items, deck in use, missions, packs and full moon. "
-			+ "Sections without a backend source yet are null.")
+			+ "Sections without a backend source yet (full moon) are null.")
 	@ApiResponses({
 			@ApiResponse(responseCode = "200", description = "Home data", content = @Content(schema = @Schema(implementation = HomeResponseDto.class))),
 			@ApiResponse(responseCode = "401", description = "Authentication required", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),

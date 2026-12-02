@@ -9,6 +9,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.l9_anagrams.dto.MatchResponseDto;
 import com.l9_anagrams.dto.MatchResponseDto.MatchPlayerDto;
+import com.l9_anagrams.dto.mission.MatchRewardsDto;
 import com.l9_anagrams.entity.Challenge;
 import com.l9_anagrams.entity.Match;
 import com.l9_anagrams.entity.Player;
@@ -27,16 +28,19 @@ public class MatchService {
 	private final MatchRepo matchRepo;
 	private final ChallengeRepo challengeRepo;
 	private final PlayerRepo playerRepo;
+	private final MissionService missionService;
 
-	public MatchService(MatchRepo matchRepo, ChallengeRepo challengeRepo, PlayerRepo playerRepo) {
+	public MatchService(MatchRepo matchRepo, ChallengeRepo challengeRepo, PlayerRepo playerRepo,
+			MissionService missionService) {
 		this.matchRepo = matchRepo;
 		this.challengeRepo = challengeRepo;
 		this.playerRepo = playerRepo;
+		this.missionService = missionService;
 	}
 
 	@Transactional(readOnly = true)
-	public MatchResponseDto get(String email, Long matchId) {
-		Player viewer = currentPlayer(email);
+	public MatchResponseDto get(Long userId, Long matchId) {
+		Player viewer = currentPlayer(userId);
 		Match match = readyMatch(matchId, viewer);
 
 		Map<String, MatchPlayerDto> players = new LinkedHashMap<>();
@@ -45,29 +49,42 @@ public class MatchService {
 		players.put("B", new MatchPlayerDto(match.getChallenged().getId(), match.getChallenged().getNickName(),
 				match.getChallengedDeckSnapshot().getGod()));
 
+		MatchRewardsDto rewards = missionService.rewardsFor(viewer.getId(), match.getId());
 		return new MatchResponseDto(
 				match.getId(),
 				isChallenger(match, viewer) ? "A" : "B",
 				match.getCompletedAt(),
 				players,
-				PAYLOAD_MAPPER.readTree(match.getEnginePayload()));
+				PAYLOAD_MAPPER.readTree(match.getEnginePayload()),
+				rewards);
 	}
 
-	/** Il giocatore ha aperto il Rotolo: la partita esce da "Da giocare" / "Ti aspettano". */
+	/**
+	 * Il giocatore ha aperto il Rotolo: la partita esce da "Da giocare" / "Ti aspettano".
+	 * La prima volta fa avanzare le missioni WATCH_REPLAYS; le volte successive non cambia nulla.
+	 */
 	@Transactional
-	public void markSeen(String email, Long matchId) {
-		Player viewer = currentPlayer(email);
+	public void markSeen(Long userId, Long matchId) {
+		Player viewer = currentPlayer(userId);
 		Match match = readyMatch(matchId, viewer);
 		Challenge challenge = match.getChallenge();
 		LocalDateTime now = LocalDateTime.now();
+		boolean firstTime;
 		if (isChallenger(match, viewer)) {
-			if (challenge.getChallengerReadAt() == null) {
+			firstTime = challenge.getChallengerReadAt() == null;
+			if (firstTime) {
 				challenge.setChallengerReadAt(now);
 			}
-		} else if (challenge.getChallengedReadAt() == null) {
-			challenge.setChallengedReadAt(now);
+		} else {
+			firstTime = challenge.getChallengedReadAt() == null;
+			if (firstTime) {
+				challenge.setChallengedReadAt(now);
+			}
 		}
 		challengeRepo.save(challenge);
+		if (firstTime) {
+			missionService.onReplaySeen(viewer.getId());
+		}
 	}
 
 	private Match readyMatch(Long matchId, Player viewer) {
@@ -80,8 +97,8 @@ public class MatchService {
 		return match.getChallenger().getId().equals(viewer.getId());
 	}
 
-	private Player currentPlayer(String email) {
-		return playerRepo.findByAppUserEmail(email)
+	private Player currentPlayer(Long userId) {
+		return playerRepo.findById(userId)
 				.orElseThrow(() -> new ResourceNotFoundException("Giocatore non trovato per l'utente corrente"));
 	}
 }

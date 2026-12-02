@@ -24,6 +24,7 @@ import com.l9_anagrams.dto.PlayerReferenceDto;
 import com.l9_anagrams.dto.deck.DeckResponse;
 import com.l9_anagrams.dto.home.CardThumbDto;
 import com.l9_anagrams.dto.home.HomeResponseDto;
+import com.l9_anagrams.dto.home.ProgressDto;
 import com.l9_anagrams.dto.home.WaitingItemDto;
 import com.l9_anagrams.dto.shop.ShopPacksResponseDto;
 import com.l9_anagrams.dto.shop.ShopPacksResponseDto.PackDto;
@@ -52,9 +53,10 @@ class HomeServiceTest {
 	private final ShopService shopService = mock(ShopService.class);
 	private final DeckRepo deckRepo = mock(DeckRepo.class);
 	private final CardDefinitionRepo cardDefinitionRepo = mock(CardDefinitionRepo.class);
+	private final MissionService missionService = mock(MissionService.class);
 
 	private final HomeService home = new HomeService(challengeService, tradeService, deckService, shopService,
-			deckRepo, cardDefinitionRepo);
+			deckRepo, cardDefinitionRepo, missionService);
 
 	private final PlayerReferenceDto alice = new PlayerReferenceDto(2L, "alice");
 	private final PlayerReferenceDto bob = new PlayerReferenceDto(3L, "bob");
@@ -65,6 +67,8 @@ class HomeServiceTest {
 		when(tradeService.list(EMAIL, "RECEIVED")).thenReturn(new TradeListResponseDto(List.of()));
 		when(deckRepo.findByPlayerId(PLAYER_ID)).thenReturn(List.of());
 		when(shopService.listPacks(PLAYER_ID)).thenReturn(shop(0, List.of()));
+		when(missionService.rewardedChallengesToday(PLAYER_ID)).thenReturn(new ProgressDto(0, 5));
+		when(missionService.dailyMissionsToday(PLAYER_ID)).thenReturn(new ProgressDto(0, 4));
 	}
 
 	@Test
@@ -74,8 +78,8 @@ class HomeServiceTest {
 		assertTrue(dto.waiting().isEmpty());
 		assertNull(dto.deck());
 		assertNull(dto.packs());
-		assertNull(dto.rewardedChallenges());
-		assertNull(dto.missions());
+		assertEquals(new ProgressDto(0, 5), dto.rewardedChallenges());
+		assertEquals(new ProgressDto(0, 4), dto.missions());
 		assertNull(dto.fullMoon());
 	}
 

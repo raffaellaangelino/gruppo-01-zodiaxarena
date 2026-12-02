@@ -33,7 +33,8 @@ public class MatchController {
 	}
 
 	@GetMapping("/{id}")
-	@Operation(summary = "Get a played match", description = "Return the engine result as stored, the two players and the viewer's side (A = challenger, B = challenged).")
+	@Operation(summary = "Get a played match", description = "Return the engine result as stored, the two players, the viewer's side (A = challenger, B = challenged) "
+			+ "and what the match gave to the viewer (rewards: end-of-challenge credits, missions completed, Ascendant of the season).")
 	@ApiResponses({
 			@ApiResponse(responseCode = "200", description = "Match", content = @Content(schema = @Schema(implementation = MatchResponseDto.class))),
 			@ApiResponse(responseCode = "401", description = "Authentication required", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
@@ -42,11 +43,12 @@ public class MatchController {
 	public ResponseEntity<MatchResponseDto> get(
 			@PathVariable("id") Long id,
 			@AuthenticationPrincipal AppUserPrincipal user) {
-		return ResponseEntity.ok(matchService.get(user.email(), id));
+		return ResponseEntity.ok(matchService.get(user.userId(), id));
 	}
 
 	@PostMapping("/{id}/seen")
-	@Operation(summary = "Mark a match as seen", description = "Called when the player opens the replay: removes it from TO_PLAY. Idempotent.")
+	@Operation(summary = "Mark a match as seen", description = "Called when the player opens the replay: removes it from TO_PLAY. "
+			+ "The first time it also advances WATCH_REPLAYS missions (a completed mission is credited automatically and sends MISSION_COMPLETED). Idempotent.")
 	@ApiResponses({
 			@ApiResponse(responseCode = "204", description = "Marked as seen"),
 			@ApiResponse(responseCode = "401", description = "Authentication required", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
@@ -55,7 +57,7 @@ public class MatchController {
 	public ResponseEntity<Void> seen(
 			@PathVariable("id") Long id,
 			@AuthenticationPrincipal AppUserPrincipal user) {
-		matchService.markSeen(user.email(), id);
+		matchService.markSeen(user.userId(), id);
 		return ResponseEntity.noContent().build();
 	}
 }

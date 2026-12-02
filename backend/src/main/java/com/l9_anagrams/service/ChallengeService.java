@@ -2,6 +2,8 @@ package com.l9_anagrams.service;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Objects;
+import java.util.Set;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,6 +28,7 @@ import com.l9_anagrams.integration.engine.exception.EngineClientException;
 import com.l9_anagrams.integration.engine.exception.EngineErrors;
 import com.l9_anagrams.integration.engine.mapper.ChallengeEngineMapper;
 import com.l9_anagrams.repo.ChallengeRepo;
+import com.l9_anagrams.repo.CreditTransactionRepo;
 import com.l9_anagrams.repo.MatchRepo;
 import com.l9_anagrams.repo.PlayerRepo;
 
@@ -40,6 +43,8 @@ public class ChallengeService {
 	private final EngineClient engineClient;
 	private final ChallengeEngineMapper engineMapper;
 	private final NotificationSseRegistry sseRegistry;
+	private final ChallengeRewardService rewardService;
+	private final CreditTransactionRepo creditRepo;
 
 	public ChallengeService(
 			ChallengeRepo challengeRepo,
@@ -48,7 +53,9 @@ public class ChallengeService {
 			ChallengeDeckService deckService,
 			EngineClient engineClient,
 			ChallengeEngineMapper engineMapper,
-			NotificationSseRegistry sseRegistry) {
+			NotificationSseRegistry sseRegistry,
+			ChallengeRewardService rewardService,
+			CreditTransactionRepo creditRepo) {
 		this.challengeRepo = challengeRepo;
 		this.matchRepo = matchRepo;
 		this.playerRepo = playerRepo;
@@ -56,6 +63,8 @@ public class ChallengeService {
 		this.engineClient = engineClient;
 		this.engineMapper = engineMapper;
 		this.sseRegistry = sseRegistry;
+		this.rewardService = rewardService;
+		this.creditRepo = creditRepo;
 	}
 
 	@Transactional
@@ -105,26 +114,44 @@ public class ChallengeService {
 	@Transactional(readOnly = true)
 	public ChallengeListResponseDto list(String email, String box) {
 		Player player = currentPlayer(email);
-		List<ChallengeItemDto> items;
+		List<Challenge> challenges;
+		boolean received;
 		if ("TO_PLAY".equalsIgnoreCase(box)) {
-			items = challengeRepo.findByChallengedIdOrderByCreatedAtDesc(player.getId()).stream()
+			received = true;
+			challenges = challengeRepo.findByChallengedIdOrderByCreatedAtDesc(player.getId()).stream()
 					.filter(challenge -> challenge.getStatus() == ChallengeStatus.PENDING
 							|| (challenge.getStatus() == ChallengeStatus.PLAYED && challenge.getChallengedReadAt() == null))
-					.map(challenge -> ChallengeItemDto.from(challenge, challenge.getChallenger(), "RECEIVED"))
 					.toList();
 		} else if ("SENT".equalsIgnoreCase(box)) {
-			items = challengeRepo.findByChallengerIdOrderByCreatedAtDesc(player.getId()).stream()
-					.map(challenge -> ChallengeItemDto.from(challenge, challenge.getChallenged(), "SENT"))
-					.toList();
+			received = false;
+			challenges = challengeRepo.findByChallengerIdOrderByCreatedAtDesc(player.getId());
 		} else {
 			throw new IllegalArgumentException("box must be TO_PLAY or SENT");
 		}
+		Set<Long> rewarded = rewardedMatchIds(player.getId(), challenges);
+		List<ChallengeItemDto> items = challenges.stream()
+				.map(challenge -> ChallengeItemDto.from(challenge,
+						received ? challenge.getChallenger() : challenge.getChallenged(),
+						received ? "RECEIVED" : "SENT",
+						challenge.getMatch() != null && rewarded.contains(challenge.getMatch().getId())))
+				.toList();
 		return new ChallengeListResponseDto(items);
 	}
 
+	/** Le partite della lista premiate per chi guarda (una sola query). */
+	private Set<Long> rewardedMatchIds(Long playerId, List<Challenge> challenges) {
+		List<Long> matchIds = challenges.stream()
+				.map(Challenge::getMatch)
+				.filter(Objects::nonNull)
+				.map(Match::getId)
+				.toList();
+		return matchIds.isEmpty() ? Set.of() : Set.copyOf(creditRepo.findRewardedMatchIds(playerId, matchIds));
+	}
+
 	@Transactional
-	public MatchCreatedDto accept(String email, Long challengeId, Long deckId) {
-		Player challenged = currentPlayer(email);
+	public MatchCreatedDto accept(Long userId, Long challengeId, Long deckId) {
+		Player challenged = playerRepo.findById(userId)
+				.orElseThrow(() -> new ResourceNotFoundException("Giocatore non trovato per l'utente corrente"));
 		Challenge challenge = challengeRepo.findByIdAndChallengedId(challengeId, challenged.getId())
 				.orElseThrow(() -> new ResourceNotFoundException("Sfida non trovata"));
 		if (challenge.getStatus() != ChallengeStatus.PENDING) {
@@ -185,9 +212,13 @@ public class ChallengeService {
 		challenge.setChallengerReadAt(null);
 		challengeRepo.save(challenge);
 
-		sseRegistry.send(challenge.getChallenger().getId(), "MATCH_READY",
+		// Crediti e missioni, nella stessa transazione: se fallisce, la sfida resta PENDING
+		Long challengerId = challenge.getChallenger().getId();
+		rewardService.rewardMatch(match, result);
+
+		sseRegistry.send(challengerId, "MATCH_READY",
 				new ChallengeEventDto(challenge.getId(), match.getId(), MatchStatus.READY.name()));
-		sseRegistry.send(challenged.getId(), "MATCH_READY",
+		sseRegistry.send(userId, "MATCH_READY",
 				new ChallengeEventDto(challenge.getId(), match.getId(), MatchStatus.READY.name()));
 		return new MatchCreatedDto(match.getId());
 	}

@@ -10,13 +10,13 @@ import io.swagger.v3.oas.annotations.media.Schema;
  */
 @Schema(description = "Everything the Home needs in one call")
 public record HomeResponseDto(
-		@Schema(description = "Rewarded challenges today. Null until the backend tracks them", nullable = true)
+		@Schema(description = "Rewarded challenges today, out of the daily limit (5)")
 		ProgressDto rewardedChallenges,
 		@Schema(description = "\"Ti aspettano\": challenges received, replays to watch, trades received")
 		List<WaitingItemDto> waiting,
 		@Schema(description = "Deck in use. Null if the player has none", nullable = true)
 		HomeDeckDto deck,
-		@Schema(description = "Daily missions. Null until the backend has them", nullable = true)
+		@Schema(description = "Daily missions completed today, out of the active daily missions")
 		ProgressDto missions,
 		@Schema(description = "Packs. Null if the shop has no packs on sale", nullable = true)
 		HomePacksDto packs,
