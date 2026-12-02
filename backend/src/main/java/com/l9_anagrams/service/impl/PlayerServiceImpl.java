@@ -13,6 +13,7 @@ import com.l9_anagrams.enums.God;
 import com.l9_anagrams.enums.OnboardingStep;
 import com.l9_anagrams.repo.ChallengeRepo;
 import com.l9_anagrams.repo.PlayerRepo;
+import com.l9_anagrams.service.NotificationService;
 import com.l9_anagrams.service.PlayerService;
 import java.time.LocalDateTime;
 
@@ -21,10 +22,13 @@ public class PlayerServiceImpl implements PlayerService {
 
 	private final PlayerRepo playerRepo;
 	private final ChallengeRepo challengeRepo;
+	private final NotificationService notificationService;
 
-	public PlayerServiceImpl(PlayerRepo playerRepo, ChallengeRepo challengeRepo) {
+	public PlayerServiceImpl(PlayerRepo playerRepo, ChallengeRepo challengeRepo,
+			NotificationService notificationService) {
 		this.playerRepo = playerRepo;
 		this.challengeRepo = challengeRepo;
+		this.notificationService = notificationService;
 	}
 
 	@Override
@@ -38,7 +42,8 @@ public class PlayerServiceImpl implements PlayerService {
 	@Transactional(readOnly = true)
 	public PlayerResponseDto getMe(String email) {
 		Player player = currentPlayer(email);
-		return PlayerResponseDto.from(player, challengeRepo.countToPlay(player.getId()));
+		return PlayerResponseDto.from(player, challengeRepo.countToPlay(player.getId()),
+				notificationService.countUnread(player.getId()));
 	}
 
 	@Override

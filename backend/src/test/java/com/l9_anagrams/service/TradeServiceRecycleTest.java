@@ -22,7 +22,9 @@ import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import com.l9_anagrams.dto.notification.NotificationRefDto;
 import com.l9_anagrams.dto.trade.TradeEventDto;
+import com.l9_anagrams.enums.NotificationType;
 import com.l9_anagrams.entity.CardDefinition;
 import com.l9_anagrams.entity.Planet;
 import com.l9_anagrams.entity.Player;
@@ -58,10 +60,11 @@ class TradeServiceRecycleTest {
 	private final PlayerCardRepo playerCardRepo = mock(PlayerCardRepo.class);
 	private final DeckRepo deckRepo = mock(DeckRepo.class);
 	private final NotificationSseRegistry sseRegistry = mock(NotificationSseRegistry.class);
+	private final NotificationService notificationService = mock(NotificationService.class);
 
 	private final TradeService tradeService = new TradeService(tradeRepo, mock(PlayerRepo.class),
 			mock(CardDefinitionRepo.class), new TradableCopiesCalculator(playerCardRepo, deckRepo),
-			sseRegistry, mock(EntityManager.class));
+			sseRegistry, notificationService, mock(EntityManager.class));
 
 	private final Player me = player(ME);
 	private final Player friend = player(FRIEND);
@@ -113,6 +116,8 @@ class TradeServiceRecycleTest {
 		verify(sseRegistry).send(FRIEND, STATUS_CHANGED, new TradeEventDto(10L, "INVALID"));
 		verify(sseRegistry).send(OTHER, STATUS_CHANGED, new TradeEventDto(12L, "INVALID"));
 		verify(sseRegistry, never()).send(org.mockito.ArgumentMatchers.eq(ME), anyString(), any());
+		verify(notificationService).notify(friend, NotificationType.TRADE_INVALID, me, NotificationRefDto.trade(10L));
+		verify(notificationService).notify(other, NotificationType.TRADE_INVALID, me, NotificationRefDto.trade(12L));
 	}
 
 	@Test

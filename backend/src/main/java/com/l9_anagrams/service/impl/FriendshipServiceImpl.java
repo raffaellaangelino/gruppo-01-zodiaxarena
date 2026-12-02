@@ -12,15 +12,18 @@ import com.l9_anagrams.dto.FriendRequestEventDto;
 import com.l9_anagrams.dto.FriendRequestItemDto;
 import com.l9_anagrams.dto.FriendRequestListDto;
 import com.l9_anagrams.dto.FriendResponseDto;
+import com.l9_anagrams.dto.notification.NotificationRefDto;
 import com.l9_anagrams.entity.Friendship;
 import com.l9_anagrams.entity.Player;
 import com.l9_anagrams.enums.FriendshipStatus;
+import com.l9_anagrams.enums.NotificationType;
 import com.l9_anagrams.exception.ApiErrorCode;
 import com.l9_anagrams.exception.ConflictException;
 import com.l9_anagrams.exception.ResourceNotFoundException;
 import com.l9_anagrams.repo.FriendshipRepo;
 import com.l9_anagrams.repo.PlayerRepo;
 import com.l9_anagrams.service.FriendshipService;
+import com.l9_anagrams.service.NotificationService;
 import com.l9_anagrams.service.NotificationSseRegistry;
 
 @Service
@@ -29,14 +32,17 @@ public class FriendshipServiceImpl implements FriendshipService {
     private final FriendshipRepo friendshipRepo;
     private final PlayerRepo playerRepo;
     private final NotificationSseRegistry sseRegistry;
+    private final NotificationService notificationService;
 
     public FriendshipServiceImpl(
             FriendshipRepo friendshipRepo,
             PlayerRepo playerRepo,
-            NotificationSseRegistry sseRegistry) {
+            NotificationSseRegistry sseRegistry,
+            NotificationService notificationService) {
         this.friendshipRepo = friendshipRepo;
         this.playerRepo = playerRepo;
         this.sseRegistry = sseRegistry;
+        this.notificationService = notificationService;
     }
 
     @Override
@@ -78,6 +84,8 @@ public class FriendshipServiceImpl implements FriendshipService {
 
         sseRegistry.send(addressee.getId(), "friend-request-received",
                 new FriendRequestEventDto(saved.getId(), FriendshipStatus.PENDING.name()));
+        notificationService.notify(addressee, NotificationType.FRIEND_REQUEST_RECEIVED, requester,
+                NotificationRefDto.friendship(saved.getId()));
 
         return new FriendRequestCreatedDto(saved.getId());
     }
@@ -139,6 +147,8 @@ public class FriendshipServiceImpl implements FriendshipService {
 
         sseRegistry.send(friendship.getRequester().getId(), "friend-request-accepted",
                 new FriendRequestEventDto(friendship.getId(), FriendshipStatus.ACCEPTED.name()));
+        notificationService.notify(friendship.getRequester(), NotificationType.FRIEND_REQUEST_ACCEPTED, addressee,
+                NotificationRefDto.friendship(friendship.getId()));
     }
 
     @Override
