@@ -14,6 +14,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.l9_anagrams.dto.PlayerReferenceDto;
+import com.l9_anagrams.dto.notification.NotificationRefDto;
 import com.l9_anagrams.dto.trade.TradableCardDto;
 import com.l9_anagrams.dto.trade.TradeAcceptResponseDto;
 import com.l9_anagrams.dto.trade.TradeCardDto;
@@ -27,6 +28,7 @@ import com.l9_anagrams.entity.Player;
 import com.l9_anagrams.entity.PlayerCard;
 import com.l9_anagrams.entity.Trade;
 import com.l9_anagrams.entity.TradeItem;
+import com.l9_anagrams.enums.NotificationType;
 import com.l9_anagrams.enums.TradeInvalidReason;
 import com.l9_anagrams.enums.TradeSide;
 import com.l9_anagrams.enums.TradeStatus;
@@ -62,6 +64,7 @@ public class TradeService {
 	private final CardDefinitionRepo cardDefinitionRepo;
 	private final TradableCopiesCalculator tradableCopies;
 	private final NotificationSseRegistry sseRegistry;
+	private final NotificationService notificationService;
 	private final EntityManager entityManager;
 
 	public TradeService(
@@ -70,12 +73,14 @@ public class TradeService {
 			CardDefinitionRepo cardDefinitionRepo,
 			TradableCopiesCalculator tradableCopies,
 			NotificationSseRegistry sseRegistry,
+			NotificationService notificationService,
 			EntityManager entityManager) {
 		this.tradeRepo = tradeRepo;
 		this.playerRepo = playerRepo;
 		this.cardDefinitionRepo = cardDefinitionRepo;
 		this.tradableCopies = tradableCopies;
 		this.sseRegistry = sseRegistry;
+		this.notificationService = notificationService;
 		this.entityManager = entityManager;
 	}
 
@@ -181,6 +186,7 @@ public class TradeService {
 
 		sseRegistry.send(recipient.getId(), EVENT_TRADE_RECEIVED,
 				new TradeEventDto(trade.getId(), TradeStatus.PENDING.name()));
+		notificationService.notify(recipient, NotificationType.TRADE_RECEIVED, me, NotificationRefDto.trade(trade.getId()));
 		return toDetail(trade, me, mine);
 	}
 
@@ -220,6 +226,10 @@ public class TradeService {
 			trade.setInvalidReason(TradeInvalidReason.CARD_NO_LONGER_AVAILABLE);
 			trade.setRespondedAt(LocalDateTime.now());
 			tradeRepo.save(trade);
+			// La riga resta salvata (noRollbackFor): il proposer viene avvisato come dopo un riciclo
+			sseRegistry.send(proposer.getId(), EVENT_TRADE_STATUS_CHANGED,
+					new TradeEventDto(trade.getId(), TradeStatus.INVALID.name()));
+			notificationService.notify(proposer, NotificationType.TRADE_INVALID, me, NotificationRefDto.trade(trade.getId()));
 			throw noLongerValid(TradeInvalidReason.CARD_NO_LONGER_AVAILABLE.name());
 		}
 
@@ -234,6 +244,7 @@ public class TradeService {
 
 		sseRegistry.send(proposer.getId(), EVENT_TRADE_STATUS_CHANGED,
 				new TradeEventDto(trade.getId(), TradeStatus.COMPLETED.name()));
+		notificationService.notify(proposer, NotificationType.TRADE_ACCEPTED, me, NotificationRefDto.trade(trade.getId()));
 		// Per chi accetta: riceve le carte offerte dal proposer e dà quelle richieste
 		return new TradeAcceptResponseDto(toCards(offered), toCards(requested));
 	}
@@ -247,6 +258,8 @@ public class TradeService {
 		close(trade, TradeStatus.DECLINED);
 		sseRegistry.send(trade.getProposer().getId(), EVENT_TRADE_STATUS_CHANGED,
 				new TradeEventDto(trade.getId(), TradeStatus.DECLINED.name()));
+		notificationService.notify(trade.getProposer(), NotificationType.TRADE_DECLINED, me,
+				NotificationRefDto.trade(trade.getId()));
 	}
 
 	/** Solo il proposer, solo PENDING. */
@@ -258,6 +271,8 @@ public class TradeService {
 		close(trade, TradeStatus.WITHDRAWN);
 		sseRegistry.send(trade.getRecipient().getId(), EVENT_TRADE_STATUS_CHANGED,
 				new TradeEventDto(trade.getId(), TradeStatus.WITHDRAWN.name()));
+		notificationService.notify(trade.getRecipient(), NotificationType.TRADE_WITHDRAWN, me,
+				NotificationRefDto.trade(trade.getId()));
 	}
 
 	/**
@@ -303,6 +318,7 @@ public class TradeService {
 			Player other = proposer ? trade.getRecipient() : trade.getProposer();
 			sseRegistry.send(other.getId(), EVENT_TRADE_STATUS_CHANGED,
 					new TradeEventDto(trade.getId(), TradeStatus.INVALID.name()));
+			notificationService.notify(other, NotificationType.TRADE_INVALID, player, NotificationRefDto.trade(trade.getId()));
 		}
 		return invalidated;
 	}

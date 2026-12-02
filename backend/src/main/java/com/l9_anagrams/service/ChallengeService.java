@@ -13,6 +13,7 @@ import com.l9_anagrams.dto.ChallengeItemDto;
 import com.l9_anagrams.dto.ChallengeListResponseDto;
 import com.l9_anagrams.dto.ChallengeEventDto;
 import com.l9_anagrams.dto.MatchCreatedDto;
+import com.l9_anagrams.dto.notification.NotificationRefDto;
 import com.l9_anagrams.entity.Challenge;
 import com.l9_anagrams.entity.Match;
 import com.l9_anagrams.entity.Player;
@@ -20,6 +21,7 @@ import com.l9_anagrams.enums.ChallengeCancelReason;
 import com.l9_anagrams.enums.ChallengeStatus;
 import com.l9_anagrams.enums.MatchOutcome;
 import com.l9_anagrams.enums.MatchStatus;
+import com.l9_anagrams.enums.NotificationType;
 import com.l9_anagrams.exception.ApiErrorCode;
 import com.l9_anagrams.exception.ConflictException;
 import com.l9_anagrams.exception.ResourceNotFoundException;
@@ -43,6 +45,7 @@ public class ChallengeService {
 	private final EngineClient engineClient;
 	private final ChallengeEngineMapper engineMapper;
 	private final NotificationSseRegistry sseRegistry;
+	private final NotificationService notificationService;
 	private final ChallengeRewardService rewardService;
 	private final CreditTransactionRepo creditRepo;
 
@@ -54,6 +57,7 @@ public class ChallengeService {
 			EngineClient engineClient,
 			ChallengeEngineMapper engineMapper,
 			NotificationSseRegistry sseRegistry,
+			NotificationService notificationService,
 			ChallengeRewardService rewardService,
 			CreditTransactionRepo creditRepo) {
 		this.challengeRepo = challengeRepo;
@@ -63,6 +67,7 @@ public class ChallengeService {
 		this.engineClient = engineClient;
 		this.engineMapper = engineMapper;
 		this.sseRegistry = sseRegistry;
+		this.notificationService = notificationService;
 		this.rewardService = rewardService;
 		this.creditRepo = creditRepo;
 	}
@@ -94,6 +99,8 @@ public class ChallengeService {
 
 		sseRegistry.send(challenged.getId(), "CHALLENGE_RECEIVED",
 				new ChallengeEventDto(challenge.getId(), null, ChallengeStatus.PENDING.name()));
+		notificationService.notify(challenged, NotificationType.CHALLENGE_RECEIVED, challenger,
+				NotificationRefDto.challenge(challenge.getId()));
 		return new ChallengeCreatedDto(challenge.getId());
 	}
 
@@ -220,6 +227,9 @@ public class ChallengeService {
 				new ChallengeEventDto(challenge.getId(), match.getId(), MatchStatus.READY.name()));
 		sseRegistry.send(userId, "MATCH_READY",
 				new ChallengeEventDto(challenge.getId(), match.getId(), MatchStatus.READY.name()));
+		NotificationRefDto matchRef = NotificationRefDto.match(challenge.getId(), match.getId());
+		notificationService.notify(challenge.getChallenger(), NotificationType.MATCH_READY, challenged, matchRef);
+		notificationService.notify(challenged, NotificationType.MATCH_READY, challenge.getChallenger(), matchRef);
 		return new MatchCreatedDto(match.getId());
 	}
 
@@ -248,6 +258,8 @@ public class ChallengeService {
 		cancel(challenge, ChallengeCancelReason.DECLINED);
 		sseRegistry.send(challenge.getChallenger().getId(), "CHALLENGE_STATUS_CHANGED",
 				new ChallengeEventDto(challenge.getId(), null, ChallengeStatus.DECLINED.name()));
+		notificationService.notify(challenge.getChallenger(), NotificationType.CHALLENGE_DECLINED, challenged,
+				NotificationRefDto.challenge(challenge.getId()));
 	}
 
 	@Transactional
@@ -259,6 +271,8 @@ public class ChallengeService {
 		cancel(challenge, ChallengeCancelReason.WITHDRAWN);
 		sseRegistry.send(challenge.getChallenged().getId(), "CHALLENGE_STATUS_CHANGED",
 				new ChallengeEventDto(challenge.getId(), null, ChallengeStatus.WITHDRAWN.name()));
+		notificationService.notify(challenge.getChallenged(), NotificationType.CHALLENGE_CANCELLED, challenger,
+				NotificationRefDto.challenge(challenge.getId()));
 	}
 
 	private void requirePending(Challenge challenge) {

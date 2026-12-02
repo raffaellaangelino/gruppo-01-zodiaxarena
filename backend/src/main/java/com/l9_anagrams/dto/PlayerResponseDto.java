@@ -18,6 +18,7 @@ public record PlayerResponseDto(
 		int cardCount,
 		List<Long> deckIds,
 		PlayerOnboardingDto onboarding,
+		long unreadNotifications,
 		Pending pending) {
 
 	/** Contatori sulle voci della barra (contratto §3.1). challenges = sfide "Da giocare". */
@@ -25,10 +26,14 @@ public record PlayerResponseDto(
 	}
 
 	public static PlayerResponseDto from(Player player) {
-		return from(player, 0);
+		return from(player, 0, 0);
 	}
 
-	public static PlayerResponseDto from(Player player, long challengesToPlay) {
+	/**
+	 * @param challengesToPlay    sfide "Da giocare" (pending.challenges)
+	 * @param unreadNotifications notifiche non lette, per la campanella
+	 */
+	public static PlayerResponseDto from(Player player, long challengesToPlay, long unreadNotifications) {
 		return new PlayerResponseDto(
 				player.getId(),
 				player.getAppUser() != null ? player.getAppUser().getId() : null,
@@ -41,6 +46,7 @@ public record PlayerResponseDto(
 				player.getPlayerCards().size(),
 				player.getDecks().stream().map(d -> d.getId()).toList(),
 				new PlayerOnboardingDto(player.getOnboardingStep() == null, player.getOnboardingStep()),
+				unreadNotifications,
 				new Pending(challengesToPlay));
 	}
 }

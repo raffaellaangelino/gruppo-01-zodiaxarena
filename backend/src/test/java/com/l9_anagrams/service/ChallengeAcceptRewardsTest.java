@@ -31,6 +31,7 @@ import com.l9_anagrams.entity.Match;
 import com.l9_anagrams.entity.Player;
 import com.l9_anagrams.enums.ChallengeStatus;
 import com.l9_anagrams.enums.MatchOutcome;
+import com.l9_anagrams.enums.NotificationType;
 import com.l9_anagrams.exception.ApiException;
 import com.l9_anagrams.integration.engine.client.EngineClient;
 import com.l9_anagrams.integration.engine.exception.EngineClientException;
@@ -56,9 +57,10 @@ class ChallengeAcceptRewardsTest {
 	private final NotificationSseRegistry sseRegistry = mock(NotificationSseRegistry.class);
 	private final ChallengeRewardService rewardService = mock(ChallengeRewardService.class);
 	private final CreditTransactionRepo creditRepo = mock(CreditTransactionRepo.class);
+	private final NotificationService notificationService = mock(NotificationService.class);
 
 	private final ChallengeService service = new ChallengeService(challengeRepo, matchRepo, playerRepo, deckService,
-			engineClient, engineMapper, sseRegistry, rewardService, creditRepo);
+			engineClient, engineMapper, sseRegistry, notificationService, rewardService, creditRepo);
 
 	private final Player challenger = player(1L);
 	private final Player challenged = player(2L);
@@ -89,9 +91,10 @@ class ChallengeAcceptRewardsTest {
 
 		service.accept(2L, CHALLENGE_ID, 5L);
 
-		InOrder order = inOrder(rewardService, sseRegistry);
+		InOrder order = inOrder(rewardService, sseRegistry, notificationService);
 		order.verify(rewardService).rewardMatch(any(Match.class), eq(result));
 		order.verify(sseRegistry).send(eq(1L), eq("MATCH_READY"), any());
+		order.verify(notificationService).notify(eq(challenger), eq(NotificationType.MATCH_READY), eq(challenged), any());
 		assertEquals(ChallengeStatus.PLAYED, challenge.getStatus());
 	}
 
