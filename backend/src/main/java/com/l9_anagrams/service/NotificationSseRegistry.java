@@ -11,6 +11,8 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 @Service
 public class NotificationSseRegistry {
+	public static final String EVENT_SESSION_REVOKED = "SESSION_REVOKED";
+
 	private final Map<Long, List<SseEmitter>> emitters = new ConcurrentHashMap<>();
 
 	public SseEmitter subscribe(Long playerId) {
@@ -32,6 +34,26 @@ public class NotificationSseRegistry {
 				emitter.send(SseEmitter.event().name(eventName).data(payload));
 			} catch (IOException | IllegalStateException exception) {
 				remove(playerId, emitter);
+			}
+		}
+	}
+
+	/**
+	 * Chiude tutti gli stream del giocatore (sessioni chiuse da un cambio di password o email).
+	 * Prima manda SESSION_REVOKED, così il client sa che non deve solo riconnettersi:
+	 * se la sua sessione è ancora valida (cookie nuovi) riapre lo stream, altrimenti torna al login.
+	 */
+	public void closeAll(Long playerId, String reason) {
+		List<SseEmitter> subscribers = emitters.remove(playerId);
+		if (subscribers == null) {
+			return;
+		}
+		for (SseEmitter emitter : subscribers) {
+			try {
+				emitter.send(SseEmitter.event().name(EVENT_SESSION_REVOKED).data(Map.of("reason", reason)));
+				emitter.complete();
+			} catch (IOException | IllegalStateException exception) {
+				// stream già chiuso dal client
 			}
 		}
 	}

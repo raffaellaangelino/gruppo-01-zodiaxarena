@@ -27,7 +27,8 @@ public class AppUserDetailsService implements UserDetailsService {
 				u.getId(),
 				u.getEmail(),
 				u.getPasswordHash(),
-				List.of(new SimpleGrantedAuthority("ROLE_" + u.getRole().name())));
+				List.of(new SimpleGrantedAuthority("ROLE_" + u.getRole().name())),
+				u.getCredentialsChangedAt());
 	}
 
 }

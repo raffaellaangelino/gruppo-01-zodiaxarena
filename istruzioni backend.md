@@ -3,6 +3,9 @@ porta 8081
 ## documentazione API  
 http://localhost:8081/swagger-ui/index.html
 
+## email di sviluppo (Mailpit)
+http://localhost:8025 · qui arrivano le email di recupero password (nessuna email esce davvero). Variabili in `istruzioni docker.md`
+
 
 
 ## Account di prova per il SAL

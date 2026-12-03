@@ -78,6 +78,9 @@ class AuthControllerTest {
 	@MockitoBean
 	private RegistrationService registrationService;
 
+	@MockitoBean
+	private PasswordResetService passwordResetService;
+
 	private final AppUserPrincipal principal = new AppUserPrincipal(
 			7L, EMAIL, "hash", List.of(new SimpleGrantedAuthority("ROLE_USER")));
 
@@ -141,6 +144,61 @@ class AuthControllerTest {
 		mvc.perform(get("/api/test/me")).andExpect(status().isUnauthorized());
 		mvc.perform(get("/api/test/me").cookie(new Cookie(AuthCookies.ACCESS_COOKIE, "not-a-jwt")))
 				.andExpect(status().isUnauthorized());
+	}
+
+	@Test
+	void accessTokenIssuedBeforeCredentialsChangeIs401() throws Exception {
+		String token = jwtService.generateToken(principal);
+		AppUserPrincipal changedLater = new AppUserPrincipal(7L, EMAIL, "hash", principal.authorities(),
+				java.time.Instant.now().plusSeconds(60));
+		when(userDetailsService.loadUserByUsername(EMAIL)).thenReturn(changedLater);
+
+		mvc.perform(get("/api/test/me").cookie(new Cookie(AuthCookies.ACCESS_COOKIE, token)))
+				.andExpect(status().isUnauthorized());
+	}
+
+	@Test
+	void accessTokenIssuedAfterCredentialsChangeIsAccepted() throws Exception {
+		AppUserPrincipal changedBefore = new AppUserPrincipal(7L, EMAIL, "hash", principal.authorities(),
+				java.time.Instant.now().minusSeconds(60));
+		when(userDetailsService.loadUserByUsername(EMAIL)).thenReturn(changedBefore);
+
+		mvc.perform(get("/api/test/me").cookie(new Cookie(AuthCookies.ACCESS_COOKIE, jwtService.generateToken(changedBefore))))
+				.andExpect(status().isOk())
+				.andExpect(content().string(EMAIL));
+	}
+
+	@Test
+	void passwordResetRequestIsPublicAndAlways204() throws Exception {
+		mvc.perform(post("/api/auth/password-reset")
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{\"email\":\"nobody@example.com\"}"))
+				.andExpect(status().isNoContent());
+
+		verify(passwordResetService).request("nobody@example.com");
+	}
+
+	@Test
+	void passwordResetConfirmWithInvalidTokenIs400ResetTokenInvalid() throws Exception {
+		org.mockito.Mockito.doThrow(new com.l9_anagrams.exception.ApiException(
+				org.springframework.http.HttpStatus.BAD_REQUEST,
+				com.l9_anagrams.exception.ApiErrorCode.RESET_TOKEN_INVALID, "invalid"))
+				.when(passwordResetService).confirm("bad", "NewPassword1");
+
+		mvc.perform(post("/api/auth/password-reset/confirm")
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{\"token\":\"bad\",\"newPassword\":\"NewPassword1\"}"))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.code").value("RESET_TOKEN_INVALID"));
+	}
+
+	@Test
+	void passwordResetConfirmWithShortPasswordIs400Validation() throws Exception {
+		mvc.perform(post("/api/auth/password-reset/confirm")
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{\"token\":\"abc\",\"newPassword\":\"short\"}"))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
 	}
 
 	@Test

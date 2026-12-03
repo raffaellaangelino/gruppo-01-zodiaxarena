@@ -1,15 +1,34 @@
 package com.l9_anagrams.auth.userdetails;
 
+import java.time.Instant;
 import java.util.Collection;
 
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
+/**
+ * @param credentialsChangedAt ultimo cambio di password o email: gli access token emessi prima
+ *                             sono rifiutati. null = mai cambiate.
+ */
 public record AppUserPrincipal(
 		Long userId,
 		String email,
 		String passwordHash,
-		Collection<? extends GrantedAuthority> authorities) implements UserDetails {
+		Collection<? extends GrantedAuthority> authorities,
+		Instant credentialsChangedAt) implements UserDetails {
+
+	public AppUserPrincipal(
+			Long userId,
+			String email,
+			String passwordHash,
+			Collection<? extends GrantedAuthority> authorities) {
+		this(userId, email, passwordHash, authorities, null);
+	}
+
+	/** Vero se un access token emesso in {@code issuedAt} è precedente all'ultimo cambio delle credenziali. */
+	public boolean issuedBeforeCredentialsChange(Instant issuedAt) {
+		return credentialsChangedAt != null && (issuedAt == null || issuedAt.isBefore(credentialsChangedAt));
+	}
 
 	@Override
 	public String getUsername() {

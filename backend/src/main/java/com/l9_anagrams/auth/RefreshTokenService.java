@@ -108,6 +108,16 @@ public class RefreshTokenService {
 				.ifPresent(token -> token.setRevokedAt(clock.instant()));
 	}
 
+	/**
+	 * Chiude tutte le sessioni dell'utente (cambio di password o email, reset).
+	 * I token si cancellano e non si revocano: un token revocato riusato da un altro dispositivo
+	 * farebbe scattare la revoca per furto anche sulla sessione aperta subito dopo il cambio.
+	 */
+	@Transactional
+	public void revokeAllSessions(Long userId) {
+		repo.deleteAllByUser(userId);
+	}
+
 	/** Pulizia al login: cancella i token scaduti o revocati dell'utente (non c'è uno scheduler). */
 	@Transactional
 	public void purge(Long userId) {

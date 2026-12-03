@@ -11,6 +11,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 import org.springframework.web.util.WebUtils;
 
+import com.l9_anagrams.auth.userdetails.AppUserPrincipal;
+
 import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -37,22 +39,29 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 			FilterChain chain) throws ServletException, IOException {
 
 		String token = resolveToken(req);
-		if (token != null) {
-			try {
-				String username = jwtService.extractUsername(token);
-				if (SecurityContextHolder.getContext().getAuthentication() == null) {
-					// TODO legge l'utente da db ad ogni richiesta, possibile utilizzare cache o
-					// aggiungere i ruoli nel JWT
-					UserDetails user = userDetailsService.loadUserByUsername(username);
-					var auth = new UsernamePasswordAuthenticationToken(
-							user, null, user.getAuthorities());
-					SecurityContextHolder.getContext().setAuthentication(auth);
-				}
-			} catch (JwtException | IllegalArgumentException | UsernameNotFoundException e) {
-				// invalid token: leave the request unauthenticated; Spring will return 401
-			}
+		if (token != null && SecurityContextHolder.getContext().getAuthentication() == null) {
+			authenticate(token);
 		}
 		chain.doFilter(req, res);
+	}
+
+	/** Autentica la richiesta se il token è valido; altrimenti la lascia anonima (Spring risponde 401). */
+	private void authenticate(String token) {
+		try {
+			JwtService.AccessClaims claims = jwtService.parse(token);
+			// TODO legge l'utente da db ad ogni richiesta, possibile utilizzare cache o
+			// aggiungere i ruoli nel JWT
+			UserDetails user = userDetailsService.loadUserByUsername(claims.username());
+			// Token emesso prima di un cambio di password o email: sessione chiusa
+			if (user instanceof AppUserPrincipal principal
+					&& principal.issuedBeforeCredentialsChange(claims.issuedAt())) {
+				return;
+			}
+			var auth = new UsernamePasswordAuthenticationToken(user, null, user.getAuthorities());
+			SecurityContextHolder.getContext().setAuthentication(auth);
+		} catch (JwtException | IllegalArgumentException | UsernameNotFoundException e) {
+			// invalid token: leave the request unauthenticated
+		}
 	}
 
 	/**

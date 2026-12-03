@@ -2,11 +2,13 @@ package com.l9_anagrams.service.impl;
 
 import java.util.List;
 
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.l9_anagrams.dto.PlayerResponseDto;
 import com.l9_anagrams.entity.Player;
+import com.l9_anagrams.exception.ApiErrorCode;
 import com.l9_anagrams.exception.ConflictException;
 import com.l9_anagrams.exception.ResourceNotFoundException;
 import com.l9_anagrams.enums.God;
@@ -73,6 +75,31 @@ public class PlayerServiceImpl implements PlayerService {
 		player.setLastGodChange(LocalDateTime.now());
 		player.setOnboardingStep(null);
 		return PlayerResponseDto.from(player);
+	}
+
+	@Override
+	@Transactional
+	public PlayerResponseDto changeNickname(Long playerId, String nickName) {
+		// si salva come scritto ("Lyra"); l'unicità ignora le maiuscole, come alla registrazione
+		String nick = nickName.trim();
+		Player player = playerRepo.findByAppUserId(playerId)
+				.orElseThrow(
+						() -> new ResourceNotFoundException("Giocatore non trovato per l'utente corrente"));
+		if (playerRepo.existsByNickNameIgnoreCaseAndIdNot(nick, player.getId())) {
+			throw nicknameTaken();
+		}
+		player.setNickName(nick);
+		try {
+			playerRepo.saveAndFlush(player);
+		} catch (DataIntegrityViolationException e) {
+			throw nicknameTaken();
+		}
+		return PlayerResponseDto.from(player, challengeRepo.countToPlay(player.getId()),
+				notificationService.countUnread(player.getId()));
+	}
+
+	private static ConflictException nicknameTaken() {
+		return new ConflictException(ApiErrorCode.NICKNAME_TAKEN, "Nickname already in use");
 	}
 
 	private Player currentPlayer(String email) {

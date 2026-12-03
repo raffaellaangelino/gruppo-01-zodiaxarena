@@ -1,5 +1,7 @@
 package com.l9_anagrams.entity;
 
+import java.time.Instant;
+
 import com.l9_anagrams.enums.Role;
 
 import jakarta.persistence.Column;
@@ -36,5 +38,11 @@ public class AppUser {
 	@Enumerated(EnumType.STRING)
 	@Column(nullable = false)
 	private Role role = Role.USER;
+
+	/**
+	 * Ultimo cambio di password o email (o reset), troncato al secondo come l'iat del JWT.
+	 * Gli access token emessi prima non sono più validi. null = mai cambiate.
+	 */
+	private Instant credentialsChangedAt;
 
 }

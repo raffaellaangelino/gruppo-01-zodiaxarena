@@ -16,4 +16,7 @@ public interface PlayerService {
     public PlayerResponseDto getById(Long id, String email);
 
     public PlayerResponseDto chooseInitialFaction(String email, God god);
+
+    /** Nessun limite al numero di cambi; 409 NICKNAME_TAKEN se è di un altro giocatore. */
+    public PlayerResponseDto changeNickname(Long playerId, String nickName);
 }

@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.l9_anagrams.auth.userdetails.AppUserPrincipal;
 import com.l9_anagrams.dto.FactionChoiceRequestDto;
+import com.l9_anagrams.dto.NicknameChangeRequestDto;
 import com.l9_anagrams.dto.PlayerResponseDto;
 import com.l9_anagrams.dto.PlayerSearchResponseDto;
 import com.l9_anagrams.service.PlayerSearchService;
@@ -72,6 +73,20 @@ public class PlayerController {
             @AuthenticationPrincipal AppUserPrincipal user,
             @Valid @RequestBody FactionChoiceRequestDto request) {
         return ResponseEntity.ok(playerService.chooseInitialFaction(user.email(), request.god()));
+    }
+
+    @PutMapping("/me/nickname")
+    @Operation(summary = "Change nickname", description = "Same rules as registration: 3-16 letters, numbers or underscores, unique ignoring case. No limit on the number of changes; changing only the case of one's own nickname is allowed.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Nickname changed", content = @Content(schema = @Schema(implementation = PlayerResponseDto.class))),
+            @ApiResponse(responseCode = "400", description = "Invalid nickname format", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
+            @ApiResponse(responseCode = "401", description = "Authentication required", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
+            @ApiResponse(responseCode = "409", description = "NICKNAME_TAKEN: nickname already used by another player", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
+    })
+    public ResponseEntity<PlayerResponseDto> changeNickname(
+            @AuthenticationPrincipal AppUserPrincipal user,
+            @Valid @RequestBody NicknameChangeRequestDto request) {
+        return ResponseEntity.ok(playerService.changeNickname(user.userId(), request.nickName()));
     }
 
     // Percorso letterale: ha la precedenza su /{id}

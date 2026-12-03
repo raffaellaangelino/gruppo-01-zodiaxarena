@@ -1,6 +1,7 @@
 package com.l9_anagrams.auth.jwt;
 
 import java.time.Duration;
+import java.time.Instant;
 import java.util.Date;
 
 import javax.crypto.SecretKey;
@@ -10,6 +11,7 @@ import org.springframework.stereotype.Service;
 
 import com.l9_anagrams.auth.config.JwtProperties;
 
+import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
@@ -39,8 +41,19 @@ public class JwtService {
 		return accessTtl.toSeconds();
 	}
 
+	/** Dati dell'access token che servono al filtro: subject (email) e istante di emissione. */
+	public record AccessClaims(String username, Instant issuedAt) {
+	}
+
 	public String extractUsername(String token) {
-		return Jwts.parser().verifyWith(key).build()
-				.parseSignedClaims(token).getPayload().getSubject();
+		return parse(token).username();
+	}
+
+	/** Verifica firma e scadenza; lancia JwtException se il token non è valido. */
+	public AccessClaims parse(String token) {
+		Claims claims = Jwts.parser().verifyWith(key).build()
+				.parseSignedClaims(token).getPayload();
+		return new AccessClaims(claims.getSubject(),
+				claims.getIssuedAt() != null ? claims.getIssuedAt().toInstant() : null);
 	}
 }

@@ -32,6 +32,8 @@ public interface PlayerRepo extends JpaRepository<Player, Long> {
 
     boolean existsByNickNameIgnoreCase(String nickName);
 
+    boolean existsByNickNameIgnoreCaseAndIdNot(String nickName, Long excludedId);
+
     boolean existsByAppUserId(Long userId);
 
     // Quando una transazione legge quel player, blocca la riga a livello di

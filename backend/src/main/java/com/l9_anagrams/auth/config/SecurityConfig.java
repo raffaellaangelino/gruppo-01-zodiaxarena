@@ -36,6 +36,8 @@ public class SecurityConfig {
 			"/api/auth/register",
 			"/api/auth/register/preview",
 			"/api/auth/nickname-available",
+			"/api/auth/password-reset",
+			"/api/auth/password-reset/confirm",
 			// refresh e logout usano il cookie za_refresh, non l'access token:
 			// il logout deve funzionare anche ad access token scaduto
 			"/api/auth/refresh",

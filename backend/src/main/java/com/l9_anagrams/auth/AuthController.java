@@ -21,6 +21,8 @@ import com.l9_anagrams.auth.AuthSessionService.AuthSession;
 import com.l9_anagrams.auth.dto.AuthResponseDto;
 import com.l9_anagrams.auth.dto.LoginRequestDto;
 import com.l9_anagrams.auth.dto.NicknameAvailabilityResponseDto;
+import com.l9_anagrams.auth.dto.PasswordResetConfirmRequestDto;
+import com.l9_anagrams.auth.dto.PasswordResetRequestDto;
 import com.l9_anagrams.auth.dto.RegistrationPreviewRequestDto;
 import com.l9_anagrams.auth.dto.RegistrationPreviewResponseDto;
 import com.l9_anagrams.auth.jwt.AuthCookies;
@@ -45,14 +47,17 @@ public class AuthController {
 	private final AuthenticationManager authManager;
 	private final AuthSessionService authSessionService;
 	private final RegistrationService registrationService;
+	private final PasswordResetService passwordResetService;
 
 	public AuthController(
 			AuthenticationManager authManager,
 			AuthSessionService authSessionService,
-			RegistrationService registrationService) {
+			RegistrationService registrationService,
+			PasswordResetService passwordResetService) {
 		this.authManager = authManager;
 		this.authSessionService = authSessionService;
 		this.registrationService = registrationService;
+		this.passwordResetService = passwordResetService;
 	}
 
 	@PostMapping("/login")
@@ -133,4 +138,27 @@ public class AuthController {
 		return registrationService.checkNicknameAvailability(nickname);
 	}
 
+	@PostMapping("/password-reset")
+	@Operation(summary = "Request password reset", description = """
+			Public. If the email belongs to an account, sends it a link with a one-time token 			({frontend}/reset-password?token=..., valid 30 minutes by default); a new request replaces the 			previous token. Always 204, whether the email exists or not.""")
+	@ApiResponses({
+			@ApiResponse(responseCode = "204", description = "Request accepted (the email may or may not exist)"),
+			@ApiResponse(responseCode = "400", description = "Request validation failed", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
+	})
+	public ResponseEntity<Void> requestPasswordReset(@Valid @RequestBody PasswordResetRequestDto request) {
+		passwordResetService.request(request.email());
+		return ResponseEntity.noContent().build();
+	}
+
+	@PostMapping("/password-reset/confirm")
+	@Operation(summary = "Confirm password reset", description = """
+			Public. Sets the new password with the token received by email. The token can be used once; 			every session of the user is closed (SSE streams receive SESSION_REVOKED): the user logs in 			again with the new password.""")
+	@ApiResponses({
+			@ApiResponse(responseCode = "204", description = "Password changed"),
+			@ApiResponse(responseCode = "400", description = "RESET_TOKEN_INVALID (token unknown, expired or already used) or VALIDATION_ERROR (newPassword 8-72 characters)", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
+	})
+	public ResponseEntity<Void> confirmPasswordReset(@Valid @RequestBody PasswordResetConfirmRequestDto request) {
+		passwordResetService.confirm(request.token(), request.newPassword());
+		return ResponseEntity.noContent().build();
+	}
 }
