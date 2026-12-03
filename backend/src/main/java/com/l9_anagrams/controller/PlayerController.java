@@ -17,6 +17,9 @@ import com.l9_anagrams.dto.FactionChoiceRequestDto;
 import com.l9_anagrams.dto.NicknameChangeRequestDto;
 import com.l9_anagrams.dto.PlayerResponseDto;
 import com.l9_anagrams.dto.PlayerSearchResponseDto;
+import com.l9_anagrams.dto.PlayerSettingsDto;
+import com.l9_anagrams.dto.faction.PlayerFactionResponseDto;
+import com.l9_anagrams.service.FactionService;
 import com.l9_anagrams.service.PlayerSearchService;
 import com.l9_anagrams.service.PlayerService;
 import com.l9_anagrams.exception.ApiErrorResponse;
@@ -32,15 +35,18 @@ import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("api/players")
-@Tag(name = "Players", description = "Player profile and first faction selection")
+@Tag(name = "Players", description = "Player profile, faction and settings")
 @SecurityRequirement(name = "bearerAuth")
 public class PlayerController {
     private final PlayerService playerService;
     private final PlayerSearchService playerSearchService;
+    private final FactionService factionService;
 
-    public PlayerController(PlayerService playerService, PlayerSearchService playerSearchService) {
+    public PlayerController(PlayerService playerService, PlayerSearchService playerSearchService,
+            FactionService factionService) {
         this.playerService = playerService;
         this.playerSearchService = playerSearchService;
+        this.factionService = factionService;
     }
 
     @GetMapping("")
@@ -61,18 +67,53 @@ public class PlayerController {
         return ResponseEntity.ok(playerService.getMe(user.email()));
     }
 
-    @PutMapping("/me/faction")
-    @Operation(summary = "Choose initial faction", description = "Set the player's first faction and complete faction onboarding.")
+    @GetMapping("/me/faction")
+    @Operation(summary = "Get my faction", description = """
+            Current faction, the full-moon change window (72 hours from the full moon; the current one if open,             otherwise the next one; closesAt excluded), whether the faction was already changed in this lunar cycle             and, for each deck, how many creatures each god would boost.""")
     @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Faction selected", content = @Content(schema = @Schema(implementation = PlayerResponseDto.class))),
+            @ApiResponse(responseCode = "200", description = "Faction, window and deck impact", content = @Content(schema = @Schema(implementation = PlayerFactionResponseDto.class))),
+            @ApiResponse(responseCode = "401", description = "Authentication required", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
+    })
+    public ResponseEntity<PlayerFactionResponseDto> getFaction(@AuthenticationPrincipal AppUserPrincipal user) {
+        return ResponseEntity.ok(factionService.getFaction(user.userId()));
+    }
+
+    @PutMapping("/me/faction")
+    @Operation(summary = "Choose or change faction", description = """
+            The first choice (onboarding) is always allowed and does not count as a change. After that, one change             per lunar cycle (full moon to full moon), only within 72 hours from the full moon. Choosing the current             god changes nothing. Challenges already created keep the faction they were created with.""")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Faction set", content = @Content(schema = @Schema(implementation = PlayerResponseDto.class))),
             @ApiResponse(responseCode = "400", description = "Invalid faction value", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
             @ApiResponse(responseCode = "401", description = "Authentication required", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
-            @ApiResponse(responseCode = "409", description = "Initial faction already selected", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
+            @ApiResponse(responseCode = "409", description = "FACTION_WINDOW_CLOSED: outside the full-moon window; FACTION_ALREADY_CHANGED: already changed in this lunar cycle", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
     })
-    public ResponseEntity<PlayerResponseDto> chooseInitialFaction(
+    public ResponseEntity<PlayerResponseDto> chooseFaction(
             @AuthenticationPrincipal AppUserPrincipal user,
             @Valid @RequestBody FactionChoiceRequestDto request) {
-        return ResponseEntity.ok(playerService.chooseInitialFaction(user.email(), request.god()));
+        return ResponseEntity.ok(factionService.chooseFaction(user.userId(), request.god()));
+    }
+
+    @GetMapping("/me/settings")
+    @Operation(summary = "Get my settings", description = "Player preferences. replayNotes: show the notes of the Rotolo (default true).")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Settings", content = @Content(schema = @Schema(implementation = PlayerSettingsDto.class))),
+            @ApiResponse(responseCode = "401", description = "Authentication required", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
+    })
+    public ResponseEntity<PlayerSettingsDto> getSettings(@AuthenticationPrincipal AppUserPrincipal user) {
+        return ResponseEntity.ok(playerService.getSettings(user.userId()));
+    }
+
+    @PutMapping("/me/settings")
+    @Operation(summary = "Update my settings", description = "Replaces all settings: every field is required.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Settings saved", content = @Content(schema = @Schema(implementation = PlayerSettingsDto.class))),
+            @ApiResponse(responseCode = "400", description = "Missing or invalid field", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
+            @ApiResponse(responseCode = "401", description = "Authentication required", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
+    })
+    public ResponseEntity<PlayerSettingsDto> updateSettings(
+            @AuthenticationPrincipal AppUserPrincipal user,
+            @Valid @RequestBody PlayerSettingsDto request) {
+        return ResponseEntity.ok(playerService.updateSettings(user.userId(), request));
     }
 
     @PutMapping("/me/nickname")

@@ -7,17 +7,15 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.l9_anagrams.dto.PlayerResponseDto;
+import com.l9_anagrams.dto.PlayerSettingsDto;
 import com.l9_anagrams.entity.Player;
 import com.l9_anagrams.exception.ApiErrorCode;
 import com.l9_anagrams.exception.ConflictException;
 import com.l9_anagrams.exception.ResourceNotFoundException;
-import com.l9_anagrams.enums.God;
-import com.l9_anagrams.enums.OnboardingStep;
 import com.l9_anagrams.repo.ChallengeRepo;
 import com.l9_anagrams.repo.PlayerRepo;
 import com.l9_anagrams.service.NotificationService;
 import com.l9_anagrams.service.PlayerService;
-import java.time.LocalDateTime;
 
 @Service
 public class PlayerServiceImpl implements PlayerService {
@@ -60,21 +58,22 @@ public class PlayerServiceImpl implements PlayerService {
 	}
 
 	@Override
+	@Transactional(readOnly = true)
+	public PlayerSettingsDto getSettings(Long playerId) {
+		Player player = playerRepo.findById(playerId)
+				.orElseThrow(
+						() -> new ResourceNotFoundException("Giocatore non trovato per l'utente corrente"));
+		return new PlayerSettingsDto(player.isReplayNotes());
+	}
+
+	@Override
 	@Transactional
-	public PlayerResponseDto chooseInitialFaction(String email, God god) {
-		Player existing = playerRepo.findByAppUserEmail(email)
+	public PlayerSettingsDto updateSettings(Long playerId, PlayerSettingsDto settings) {
+		Player player = playerRepo.findById(playerId)
 				.orElseThrow(
 						() -> new ResourceNotFoundException("Giocatore non trovato per l'utente corrente"));
-		Player player = playerRepo.findByForUpdate(existing.getId())
-				.orElseThrow(
-						() -> new ResourceNotFoundException("Giocatore non trovato per l'utente corrente"));
-		if (player.getOnboardingStep() != OnboardingStep.FACTION) {
-			throw new ConflictException("La fazione iniziale è già stata scelta");
-		}
-		player.setGod(god);
-		player.setLastGodChange(LocalDateTime.now());
-		player.setOnboardingStep(null);
-		return PlayerResponseDto.from(player);
+		player.setReplayNotes(settings.replayNotes());
+		return new PlayerSettingsDto(player.isReplayNotes());
 	}
 
 	@Override
