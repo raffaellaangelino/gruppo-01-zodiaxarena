@@ -2,8 +2,8 @@ package com.l9_anagrams.enums;
 
 /**
  * Tipi di notifica (contratto §13.1). I testi li scrive il frontend.
- * CHALLENGE_EXPIRED, MISSION_COMPLETED, FACTION_WINDOW_OPEN e SUN_GUARANTEED_NEXT non vengono ancora
- * creati: arriveranno con scadenze (B3), missioni (B18) e ciclo lunare (B7).
+ * CHALLENGE_EXPIRED va a entrambi i giocatori quando una sfida scade (B3); gli scambi scaduti
+ * hanno solo l'evento SSE, il contratto non prevede una notifica.
  */
 public enum NotificationType {
 	CHALLENGE_RECEIVED,

@@ -20,6 +20,7 @@ import com.l9_anagrams.dto.ChallengeCreatedDto;
 import com.l9_anagrams.dto.ChallengeListResponseDto;
 import com.l9_anagrams.dto.MatchCreatedDto;
 import com.l9_anagrams.service.ChallengeService;
+import com.l9_anagrams.service.ExpirationService;
 import com.l9_anagrams.service.NotificationSseRegistry;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -40,10 +41,13 @@ import jakarta.validation.Valid;
 public class ChallengeController {
 	private final ChallengeService challengeService;
 	private final NotificationSseRegistry sseRegistry;
+	private final ExpirationService expirationService;
 
-	public ChallengeController(ChallengeService challengeService, NotificationSseRegistry sseRegistry) {
+	public ChallengeController(ChallengeService challengeService, NotificationSseRegistry sseRegistry,
+			ExpirationService expirationService) {
 		this.challengeService = challengeService;
 		this.sseRegistry = sseRegistry;
+		this.expirationService = expirationService;
 	}
 
 	@GetMapping("/challenges/me")
@@ -56,6 +60,9 @@ public class ChallengeController {
 	public ResponseEntity<ChallengeListResponseDto> list(
 			@Parameter(description = "Challenge box", schema = @Schema(allowableValues = { "TO_PLAY", "SENT" })) @RequestParam("box") String box,
 			@AuthenticationPrincipal AppUserPrincipal user) {
+		// Scadenze prima della transazione della richiesta: con REPEATABLE READ (MySQL) una transazione
+		// già aperta non vedrebbe gli EXPIRED appena salvati (B3)
+		expirationService.expireDueFor(user.userId());
 		return ResponseEntity.ok(challengeService.list(user.email(), box));
 	}
 
@@ -72,6 +79,8 @@ public class ChallengeController {
 	public ResponseEntity<ChallengeCreatedDto> create(
 			@Valid @RequestBody ChallengeCreateRequestDto request,
 			@AuthenticationPrincipal AppUserPrincipal user) {
+		// Una sfida scaduta ma non ancora EXPIRED non deve dare 409 CHALLENGE_ALREADY_PENDING
+		expirationService.expireDueFor(user.userId());
 		ChallengeCreatedDto response = challengeService.create(user.email(), request.opponentId(), request.deckId());
 		return ResponseEntity.status(HttpStatus.CREATED).body(response);
 	}
@@ -86,7 +95,7 @@ public class ChallengeController {
 			@ApiResponse(responseCode = "400", description = "Request validation failed", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
 			@ApiResponse(responseCode = "401", description = "Authentication required", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
 			@ApiResponse(responseCode = "404", description = "Challenge not found", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "409", description = "Challenge is no longer pending", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
+			@ApiResponse(responseCode = "409", description = "CHALLENGE_NOT_PENDING: no longer pending; reason EXPIRED in fieldErrors.reason when it has expired (7 days)", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
 			@ApiResponse(responseCode = "422", description = "The selected deck is invalid", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
 			@ApiResponse(responseCode = "502", description = "Engine returned an invalid response", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
 			@ApiResponse(responseCode = "503", description = "Game engine unavailable", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
@@ -104,7 +113,7 @@ public class ChallengeController {
 			@ApiResponse(responseCode = "204", description = "Challenge declined"),
 			@ApiResponse(responseCode = "401", description = "Authentication required", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
 			@ApiResponse(responseCode = "404", description = "Challenge not found", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "409", description = "Challenge is no longer pending", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
+			@ApiResponse(responseCode = "409", description = "CHALLENGE_NOT_PENDING: no longer pending; reason EXPIRED in fieldErrors.reason when it has expired (7 days)", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
 	})
 	public ResponseEntity<Void> decline(
 			@PathVariable("id") Long id,
@@ -119,7 +128,7 @@ public class ChallengeController {
 			@ApiResponse(responseCode = "204", description = "Challenge withdrawn"),
 			@ApiResponse(responseCode = "401", description = "Authentication required", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
 			@ApiResponse(responseCode = "404", description = "Challenge not found", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "409", description = "Challenge is no longer pending", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
+			@ApiResponse(responseCode = "409", description = "CHALLENGE_NOT_PENDING: no longer pending; reason EXPIRED in fieldErrors.reason when it has expired (7 days)", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
 	})
 	public ResponseEntity<Void> withdraw(
 			@PathVariable("id") Long id,

@@ -2,9 +2,11 @@ package com.l9_anagrams.service;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,6 +25,7 @@ import com.l9_anagrams.enums.MatchOutcome;
 import com.l9_anagrams.enums.MatchStatus;
 import com.l9_anagrams.enums.NotificationType;
 import com.l9_anagrams.exception.ApiErrorCode;
+import com.l9_anagrams.exception.ApiException;
 import com.l9_anagrams.exception.ConflictException;
 import com.l9_anagrams.exception.ResourceNotFoundException;
 import com.l9_anagrams.integration.engine.client.EngineClient;
@@ -48,6 +51,7 @@ public class ChallengeService {
 	private final NotificationService notificationService;
 	private final ChallengeRewardService rewardService;
 	private final CreditTransactionRepo creditRepo;
+	private final ExpirationService expirationService;
 
 	public ChallengeService(
 			ChallengeRepo challengeRepo,
@@ -59,7 +63,8 @@ public class ChallengeService {
 			NotificationSseRegistry sseRegistry,
 			NotificationService notificationService,
 			ChallengeRewardService rewardService,
-			CreditTransactionRepo creditRepo) {
+			CreditTransactionRepo creditRepo,
+			ExpirationService expirationService) {
 		this.challengeRepo = challengeRepo;
 		this.matchRepo = matchRepo;
 		this.playerRepo = playerRepo;
@@ -70,6 +75,7 @@ public class ChallengeService {
 		this.notificationService = notificationService;
 		this.rewardService = rewardService;
 		this.creditRepo = creditRepo;
+		this.expirationService = expirationService;
 	}
 
 	@Transactional
@@ -95,6 +101,7 @@ public class ChallengeService {
 		LocalDateTime now = LocalDateTime.now();
 		challenge.setCreatedAt(now);
 		challenge.setUpdatedAt(now);
+		challenge.setExpiresAt(ExpirationService.expiresAt(now));
 		challengeRepo.save(challenge);
 
 		sseRegistry.send(challenged.getId(), "CHALLENGE_RECEIVED",
@@ -159,11 +166,13 @@ public class ChallengeService {
 	public MatchCreatedDto accept(Long userId, Long challengeId, Long deckId) {
 		Player challenged = playerRepo.findById(userId)
 				.orElseThrow(() -> new ResourceNotFoundException("Giocatore non trovato per l'utente corrente"));
-		Challenge challenge = challengeRepo.findByIdAndChallengedId(challengeId, challenged.getId())
+		// Prima la scadenza (transazione propria, resta salvata anche se qui si risponde 409), poi la
+		// sfida letta con il blocco: vede l'ultimo stato salvato anche con REPEATABLE READ (MySQL),
+		// e accept, rifiuto, ritiro e job non la cambiano insieme
+		expirationService.expireChallenge(challengeId);
+		Challenge challenge = challengeRepo.findByIdAndChallengedIdForUpdate(challengeId, challenged.getId())
 				.orElseThrow(() -> new ResourceNotFoundException("Sfida non trovata"));
-		if (challenge.getStatus() != ChallengeStatus.PENDING) {
-			throw new ConflictException(ApiErrorCode.CHALLENGE_NOT_PENDING, "The challenge is not pending");
-		}
+		requirePending(challenge);
 
 		Match match = challenge.getMatch();
 		if (match == null) {
@@ -252,7 +261,8 @@ public class ChallengeService {
 	@Transactional
 	public void decline(String email, Long challengeId) {
 		Player challenged = currentPlayer(email);
-		Challenge challenge = challengeRepo.findByIdAndChallengedId(challengeId, challenged.getId())
+		expirationService.expireChallenge(challengeId);
+		Challenge challenge = challengeRepo.findByIdAndChallengedIdForUpdate(challengeId, challenged.getId())
 				.orElseThrow(() -> new ResourceNotFoundException("Sfida non trovata"));
 		requirePending(challenge);
 		cancel(challenge, ChallengeCancelReason.DECLINED);
@@ -265,7 +275,8 @@ public class ChallengeService {
 	@Transactional
 	public void withdraw(String email, Long challengeId) {
 		Player challenger = currentPlayer(email);
-		Challenge challenge = challengeRepo.findByIdAndChallengerId(challengeId, challenger.getId())
+		expirationService.expireChallenge(challengeId);
+		Challenge challenge = challengeRepo.findByIdAndChallengerIdForUpdate(challengeId, challenger.getId())
 				.orElseThrow(() -> new ResourceNotFoundException("Sfida non trovata"));
 		requirePending(challenge);
 		cancel(challenge, ChallengeCancelReason.WITHDRAWN);
@@ -275,7 +286,12 @@ public class ChallengeService {
 				NotificationRefDto.challenge(challenge.getId()));
 	}
 
+	/** 409 CHALLENGE_NOT_PENDING; se è scaduta, con il motivo in fieldErrors.reason = ["EXPIRED"] (B3). */
 	private void requirePending(Challenge challenge) {
+		if (challenge.getStatus() == ChallengeStatus.EXPIRED) {
+			throw new ApiException(HttpStatus.CONFLICT, ApiErrorCode.CHALLENGE_NOT_PENDING, "The challenge has expired",
+					Map.of("reason", List.of(ChallengeStatus.EXPIRED.name())));
+		}
 		if (challenge.getStatus() != ChallengeStatus.PENDING) {
 			throw new ConflictException(ApiErrorCode.CHALLENGE_NOT_PENDING, "The challenge is not pending");
 		}

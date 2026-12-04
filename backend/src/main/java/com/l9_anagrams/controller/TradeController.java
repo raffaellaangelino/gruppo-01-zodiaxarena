@@ -20,6 +20,7 @@ import com.l9_anagrams.dto.trade.TradeCreateRequestDto;
 import com.l9_anagrams.dto.trade.TradeDetailDto;
 import com.l9_anagrams.dto.trade.TradeListResponseDto;
 import com.l9_anagrams.exception.ApiErrorResponse;
+import com.l9_anagrams.service.ExpirationService;
 import com.l9_anagrams.service.TradeService;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -43,9 +44,11 @@ import jakarta.validation.Valid;
 @SecurityRequirement(name = "bearerAuth")
 public class TradeController {
 	private final TradeService tradeService;
+	private final ExpirationService expirationService;
 
-	public TradeController(TradeService tradeService) {
+	public TradeController(TradeService tradeService, ExpirationService expirationService) {
 		this.tradeService = tradeService;
+		this.expirationService = expirationService;
 	}
 
 	@GetMapping("/trades")
@@ -58,6 +61,9 @@ public class TradeController {
 	public ResponseEntity<TradeListResponseDto> list(
 			@Parameter(description = "Trade box", schema = @Schema(allowableValues = { "RECEIVED", "SENT", "CLOSED" })) @RequestParam("box") String box,
 			@AuthenticationPrincipal AppUserPrincipal user) {
+		// Scadenze prima della transazione della richiesta: con REPEATABLE READ (MySQL) una transazione
+		// già aperta non vedrebbe gli EXPIRED appena salvati (B3)
+		expirationService.expireDueFor(user.userId());
 		return ResponseEntity.ok(tradeService.list(user.email(), box));
 	}
 
@@ -102,6 +108,7 @@ public class TradeController {
 	public ResponseEntity<TradeDetailDto> get(
 			@PathVariable("id") Long id,
 			@AuthenticationPrincipal AppUserPrincipal user) {
+		expirationService.expireTrade(id);
 		return ResponseEntity.ok(tradeService.get(user.email(), id));
 	}
 
@@ -111,7 +118,7 @@ public class TradeController {
 			@ApiResponse(responseCode = "200", description = "Trade completed", content = @Content(schema = @Schema(implementation = TradeAcceptResponseDto.class))),
 			@ApiResponse(responseCode = "401", description = "Authentication required", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
 			@ApiResponse(responseCode = "404", description = "Trade not found or I am not the recipient", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "409", description = "TRADE_NO_LONGER_VALID, reason in fieldErrors.reason (WITHDRAWN, DECLINED, CARD_NO_LONGER_AVAILABLE, NO_LONGER_FRIENDS...)", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
+			@ApiResponse(responseCode = "409", description = "TRADE_NO_LONGER_VALID, reason in fieldErrors.reason (WITHDRAWN, DECLINED, EXPIRED, CARD_NO_LONGER_AVAILABLE, NO_LONGER_FRIENDS...)", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
 	})
 	public ResponseEntity<TradeAcceptResponseDto> accept(
 			@PathVariable("id") Long id,
@@ -125,7 +132,7 @@ public class TradeController {
 			@ApiResponse(responseCode = "204", description = "Trade declined"),
 			@ApiResponse(responseCode = "401", description = "Authentication required", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
 			@ApiResponse(responseCode = "404", description = "Trade not found or I am not the recipient", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "409", description = "TRADE_NO_LONGER_VALID: the trade is not pending", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
+			@ApiResponse(responseCode = "409", description = "TRADE_NO_LONGER_VALID: the trade is not pending (reason EXPIRED after 7 days)", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
 	})
 	public ResponseEntity<Void> decline(
 			@PathVariable("id") Long id,
@@ -140,7 +147,7 @@ public class TradeController {
 			@ApiResponse(responseCode = "204", description = "Trade withdrawn"),
 			@ApiResponse(responseCode = "401", description = "Authentication required", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
 			@ApiResponse(responseCode = "404", description = "Trade not found or I am not the proposer", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "409", description = "TRADE_NO_LONGER_VALID: the trade is not pending", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
+			@ApiResponse(responseCode = "409", description = "TRADE_NO_LONGER_VALID: the trade is not pending (reason EXPIRED after 7 days)", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
 	})
 	public ResponseEntity<Void> withdraw(
 			@PathVariable("id") Long id,

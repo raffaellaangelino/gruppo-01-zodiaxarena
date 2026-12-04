@@ -60,7 +60,8 @@ class ChallengeAcceptRewardsTest {
 	private final NotificationService notificationService = mock(NotificationService.class);
 
 	private final ChallengeService service = new ChallengeService(challengeRepo, matchRepo, playerRepo, deckService,
-			engineClient, engineMapper, sseRegistry, notificationService, rewardService, creditRepo);
+			engineClient, engineMapper, sseRegistry, notificationService, rewardService, creditRepo,
+			mock(ExpirationService.class));
 
 	private final Player challenger = player(1L);
 	private final Player challenged = player(2L);
@@ -75,7 +76,7 @@ class ChallengeAcceptRewardsTest {
 		challenge.setChallengerDeckSnapshot(new ChallengeDeckSnapshot());
 		challenge.setCreatedAt(LocalDateTime.now());
 		when(playerRepo.findById(2L)).thenReturn(Optional.of(challenged));
-		when(challengeRepo.findByIdAndChallengedId(CHALLENGE_ID, 2L)).thenReturn(Optional.of(challenge));
+		when(challengeRepo.findByIdAndChallengedIdForUpdate(CHALLENGE_ID, 2L)).thenReturn(Optional.of(challenge));
 		when(deckService.snapshotOwnedDeck(eq(challenged), anyLong())).thenReturn(new ChallengeDeckSnapshot());
 		when(matchRepo.save(any())).thenAnswer(invocation -> {
 			Match match = invocation.getArgument(0);

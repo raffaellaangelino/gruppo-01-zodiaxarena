@@ -21,6 +21,7 @@ import com.l9_anagrams.dto.profile.MyProfileDto;
 import com.l9_anagrams.dto.profile.PublicProfileDto;
 import com.l9_anagrams.dto.profile.RecentOpponentsDto;
 import com.l9_anagrams.dto.profile.ShowcaseDto;
+import com.l9_anagrams.service.ExpirationService;
 import com.l9_anagrams.service.FactionService;
 import com.l9_anagrams.service.PlayerProfileService;
 import com.l9_anagrams.service.PlayerSearchService;
@@ -45,13 +46,16 @@ public class PlayerController {
     private final PlayerSearchService playerSearchService;
     private final FactionService factionService;
     private final PlayerProfileService playerProfileService;
+    private final ExpirationService expirationService;
 
     public PlayerController(PlayerService playerService, PlayerSearchService playerSearchService,
-            FactionService factionService, PlayerProfileService playerProfileService) {
+            FactionService factionService, PlayerProfileService playerProfileService,
+            ExpirationService expirationService) {
         this.playerService = playerService;
         this.playerSearchService = playerSearchService;
         this.factionService = factionService;
         this.playerProfileService = playerProfileService;
+        this.expirationService = expirationService;
     }
 
     @GetMapping("/me")
@@ -62,6 +66,8 @@ public class PlayerController {
             @ApiResponse(responseCode = "404", description = "Player profile not found", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
     })
     public ResponseEntity<PlayerResponseDto> getMe(@AuthenticationPrincipal AppUserPrincipal user) {
+        // pending.challenges e pending.trades senza sfide e scambi già scaduti (B3)
+        expirationService.expireDueFor(user.userId());
         return ResponseEntity.ok(playerService.getMe(user.userId()));
     }
 

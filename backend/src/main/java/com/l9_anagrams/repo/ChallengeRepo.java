@@ -1,18 +1,60 @@
 package com.l9_anagrams.repo;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import com.l9_anagrams.entity.Challenge;
 import com.l9_anagrams.enums.ChallengeStatus;
 
+import jakarta.persistence.LockModeType;
+
 public interface ChallengeRepo extends JpaRepository<Challenge, Long> {
 	Optional<Challenge> findByIdAndChallengerId(Long id, Long challengerId);
 	Optional<Challenge> findByIdAndChallengedId(Long id, Long challengedId);
+
+	/** La sfida bloccata in scrittura (scadenza, B3). */
+	@Lock(LockModeType.PESSIMISTIC_WRITE)
+	@Query("select c from Challenge c where c.id = :id")
+	Optional<Challenge> findByIdForUpdate(@Param("id") Long id);
+
+	/** La sfida ricevuta, bloccata in scrittura: accept non corre in parallelo con la scadenza. */
+	@Lock(LockModeType.PESSIMISTIC_WRITE)
+	@Query("select c from Challenge c where c.id = :id and c.challenged.id = :challengedId")
+	Optional<Challenge> findByIdAndChallengedIdForUpdate(@Param("id") Long id, @Param("challengedId") Long challengedId);
+
+	/** La sfida inviata, bloccata in scrittura (withdraw). */
+	@Lock(LockModeType.PESSIMISTIC_WRITE)
+	@Query("select c from Challenge c where c.id = :id and c.challenger.id = :challengerId")
+	Optional<Challenge> findByIdAndChallengerIdForUpdate(@Param("id") Long id, @Param("challengerId") Long challengerId);
+
+	/** Sfide PENDING scadute (expiresAt <= now), per il job della scadenza. */
+	@Query("""
+			select c.id from Challenge c
+			where c.status = com.l9_anagrams.enums.ChallengeStatus.PENDING
+			and c.expiresAt <= :now
+			order by c.id
+			""")
+	List<Long> findDueIds(@Param("now") LocalDateTime now);
+
+	/** Sfide PENDING scadute in cui il giocatore è sfidante o sfidato. */
+	@Query("""
+			select c.id from Challenge c
+			where c.status = com.l9_anagrams.enums.ChallengeStatus.PENDING
+			and c.expiresAt <= :now
+			and (c.challenger.id = :playerId or c.challenged.id = :playerId)
+			order by c.id
+			""")
+	List<Long> findDueIdsInvolving(@Param("playerId") Long playerId, @Param("now") LocalDateTime now);
+
+	/** Sfide create prima delle scadenze (expiresAt mancante): si completano una volta, dal job. */
+	List<Challenge> findByStatusAndExpiresAtIsNull(ChallengeStatus status);
+
 	boolean existsByChallengerIdAndChallengedIdAndStatus(Long challengerId, Long challengedId, ChallengeStatus status);
 	boolean existsByChallengedIdAndChallengerIdAndStatus(Long challengedId, Long challengerId, ChallengeStatus status);
 	List<Challenge> findByChallengedIdAndStatus(Long challengedId, ChallengeStatus status);

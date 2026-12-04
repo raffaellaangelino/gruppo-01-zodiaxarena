@@ -69,6 +69,7 @@ public class TradeService {
 	private final NotificationSseRegistry sseRegistry;
 	private final NotificationService notificationService;
 	private final EntityManager entityManager;
+	private final ExpirationService expirationService;
 
 	public TradeService(
 			TradeRepo tradeRepo,
@@ -78,7 +79,8 @@ public class TradeService {
 			TradableCopiesCalculator tradableCopies,
 			NotificationSseRegistry sseRegistry,
 			NotificationService notificationService,
-			EntityManager entityManager) {
+			EntityManager entityManager,
+			ExpirationService expirationService) {
 		this.tradeRepo = tradeRepo;
 		this.playerRepo = playerRepo;
 		this.cardDefinitionRepo = cardDefinitionRepo;
@@ -87,6 +89,7 @@ public class TradeService {
 		this.sseRegistry = sseRegistry;
 		this.notificationService = notificationService;
 		this.entityManager = entityManager;
+		this.expirationService = expirationService;
 	}
 
 	// ------------------------------------------------------------------ elenchi
@@ -183,7 +186,7 @@ public class TradeService {
 		trade.setRecipient(recipient);
 		trade.setStatus(TradeStatus.PENDING);
 		trade.setCreatedAt(LocalDateTime.now());
-		// TODO Q-12: impostare expiresAt quando la scadenza degli scambi sarà decisa
+		trade.setExpiresAt(ExpirationService.expiresAt(trade.getCreatedAt()));
 		Map<Long, CardDefinition> cards = cardsById(request.give(), request.receive());
 		request.give().forEach(card -> trade.addItem(TradeSide.OFFERED, cards.get(card.cardId()), card.quantity()));
 		request.receive().forEach(card -> trade.addItem(TradeSide.REQUESTED, cards.get(card.cardId()), card.quantity()));
@@ -205,6 +208,8 @@ public class TradeService {
 	@Transactional(noRollbackFor = ApiException.class)
 	public TradeAcceptResponseDto accept(String email, Long tradeId) {
 		Player me = currentPlayer(email);
+		// Scadenza in una transazione propria: se è scaduto resta EXPIRED e sotto si risponde 409 EXPIRED
+		expirationService.expireTrade(tradeId);
 		Trade trade = tradeRepo.findByIdAndRecipientId(tradeId, me.getId())
 				.orElseThrow(() -> new ResourceNotFoundException("Scambio non trovato"));
 		Player proposer = trade.getProposer();
@@ -216,7 +221,6 @@ public class TradeService {
 		if (trade.getStatus() != TradeStatus.PENDING) {
 			throw noLongerValid(trade.getStatus().name());
 		}
-		// TODO Q-12: se expiresAt < now → status EXPIRED, respondedAt = now, 409 con reason EXPIRED
 		if (!areFriends(proposer, me)) {
 			throw noLongerValid("NO_LONGER_FRIENDS");
 		}
@@ -258,8 +262,10 @@ public class TradeService {
 	@Transactional
 	public void decline(String email, Long tradeId) {
 		Player me = currentPlayer(email);
+		expirationService.expireTrade(tradeId);
 		Trade trade = tradeRepo.findByIdAndRecipientId(tradeId, me.getId())
 				.orElseThrow(() -> new ResourceNotFoundException("Scambio non trovato"));
+		lock(trade);
 		close(trade, TradeStatus.DECLINED);
 		sseRegistry.send(trade.getProposer().getId(), EVENT_TRADE_STATUS_CHANGED,
 				new TradeEventDto(trade.getId(), TradeStatus.DECLINED.name()));
@@ -271,8 +277,10 @@ public class TradeService {
 	@Transactional
 	public void withdraw(String email, Long tradeId) {
 		Player me = currentPlayer(email);
+		expirationService.expireTrade(tradeId);
 		Trade trade = tradeRepo.findByIdAndProposerId(tradeId, me.getId())
 				.orElseThrow(() -> new ResourceNotFoundException("Scambio non trovato"));
+		lock(trade);
 		close(trade, TradeStatus.WITHDRAWN);
 		sseRegistry.send(trade.getRecipient().getId(), EVENT_TRADE_STATUS_CHANGED,
 				new TradeEventDto(trade.getId(), TradeStatus.WITHDRAWN.name()));
@@ -326,6 +334,14 @@ public class TradeService {
 			notificationService.notify(other, NotificationType.TRADE_INVALID, player, NotificationRefDto.trade(trade.getId()));
 		}
 		return invalidated;
+	}
+
+	/**
+	 * Rilegge lo scambio con il blocco: vede l'ultimo stato salvato (anche EXPIRED appena scritto dal
+	 * job o da expireTrade) pure con REPEATABLE READ, e nessun altro lo cambia fino al commit.
+	 */
+	private void lock(Trade trade) {
+		entityManager.refresh(trade, LockModeType.PESSIMISTIC_WRITE);
 	}
 
 	private void close(Trade trade, TradeStatus status) {

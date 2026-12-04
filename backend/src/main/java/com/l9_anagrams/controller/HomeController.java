@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.l9_anagrams.auth.userdetails.AppUserPrincipal;
 import com.l9_anagrams.dto.home.HomeResponseDto;
 import com.l9_anagrams.exception.ApiErrorResponse;
+import com.l9_anagrams.service.ExpirationService;
 import com.l9_anagrams.service.HomeService;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -25,9 +26,11 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 @SecurityRequirement(name = "bearerAuth")
 public class HomeController {
 	private final HomeService homeService;
+	private final ExpirationService expirationService;
 
-	public HomeController(HomeService homeService) {
+	public HomeController(HomeService homeService, ExpirationService expirationService) {
 		this.homeService = homeService;
+		this.expirationService = expirationService;
 	}
 
 	@GetMapping
@@ -39,6 +42,8 @@ public class HomeController {
 			@ApiResponse(responseCode = "404", description = "Player profile not found", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
 	})
 	public ResponseEntity<HomeResponseDto> getHome(@AuthenticationPrincipal AppUserPrincipal user) {
+		// «Ti aspettano» senza sfide e scambi già scaduti (B3)
+		expirationService.expireDueFor(user.userId());
 		return ResponseEntity.ok(homeService.getHome(user.email(), user.userId()));
 	}
 }
