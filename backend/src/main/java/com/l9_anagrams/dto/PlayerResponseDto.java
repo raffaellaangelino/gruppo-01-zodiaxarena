@@ -21,19 +21,27 @@ public record PlayerResponseDto(
 		long unreadNotifications,
 		Pending pending) {
 
-	/** Contatori sulle voci della barra (contratto §3.1). challenges = sfide "Da giocare". */
-	public record Pending(long challenges) {
+	/**
+	 * Contatori sulle voci della barra (contratto §3.1), del solo giocatore autenticato.
+	 *
+	 * @param challenges sfide "Da giocare": ricevute in attesa + giocate ricevute non ancora viste
+	 * @param trades     scambi ricevuti ancora PENDING (come la lista RECEIVED)
+	 * @param replays    partite READY non ancora viste da questo giocatore, da sfidante o da sfidato
+	 *                   (le sfide ricevute giocate e non viste contano anche in challenges)
+	 */
+	public record Pending(long challenges, long trades, long replays) {
+		public static final Pending NONE = new Pending(0, 0, 0);
 	}
 
 	public static PlayerResponseDto from(Player player) {
-		return from(player, 0, 0);
+		return from(player, Pending.NONE, 0);
 	}
 
 	/**
-	 * @param challengesToPlay    sfide "Da giocare" (pending.challenges)
+	 * @param pending             contatori sulle voci Sfide, Scambi e Rotoli
 	 * @param unreadNotifications notifiche non lette, per la campanella
 	 */
-	public static PlayerResponseDto from(Player player, long challengesToPlay, long unreadNotifications) {
+	public static PlayerResponseDto from(Player player, Pending pending, long unreadNotifications) {
 		return new PlayerResponseDto(
 				player.getId(),
 				player.getAppUser() != null ? player.getAppUser().getId() : null,
@@ -47,6 +55,6 @@ public record PlayerResponseDto(
 				player.getDecks().stream().map(d -> d.getId()).toList(),
 				new PlayerOnboardingDto(player.getOnboardingStep() == null, player.getOnboardingStep()),
 				unreadNotifications,
-				new Pending(challengesToPlay));
+				pending);
 	}
 }

@@ -16,14 +16,16 @@ import com.l9_anagrams.dto.PlayerSettingsDto;
 import com.l9_anagrams.entity.Player;
 import com.l9_anagrams.exception.ResourceNotFoundException;
 import com.l9_anagrams.repo.ChallengeRepo;
+import com.l9_anagrams.repo.MatchRepo;
 import com.l9_anagrams.repo.PlayerRepo;
+import com.l9_anagrams.repo.TradeRepo;
 import com.l9_anagrams.service.NotificationService;
 
 class PlayerServiceSettingsTest {
 
 	private final PlayerRepo playerRepo = mock(PlayerRepo.class);
 	private final PlayerServiceImpl service = new PlayerServiceImpl(playerRepo, mock(ChallengeRepo.class),
-			mock(NotificationService.class));
+			mock(TradeRepo.class), mock(MatchRepo.class), mock(NotificationService.class));
 	private final Player lyra = new Player();
 	private final Player orion = new Player();
 

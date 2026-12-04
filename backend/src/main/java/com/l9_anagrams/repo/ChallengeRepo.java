@@ -28,4 +28,13 @@ public interface ChallengeRepo extends JpaRepository<Challenge, Long> {
 				or (c.status = com.l9_anagrams.enums.ChallengeStatus.PLAYED and c.challengedReadAt is null))
 			""")
 	long countToPlay(@Param("playerId") Long playerId);
+
+	/** Sfide PENDING tra due giocatori, in un verso o nell'altro (pendingChallengeId del profilo pubblico). */
+	@Query("""
+			select c.id from Challenge c
+			where c.status = com.l9_anagrams.enums.ChallengeStatus.PENDING
+			and ((c.challenger.id = :a and c.challenged.id = :b) or (c.challenger.id = :b and c.challenged.id = :a))
+			order by c.id desc
+			""")
+	List<Long> findPendingIdsBetween(@Param("a") Long a, @Param("b") Long b);
 }

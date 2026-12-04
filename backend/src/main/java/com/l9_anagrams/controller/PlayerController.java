@@ -1,7 +1,5 @@
 package com.l9_anagrams.controller;
 
-import java.util.List;
-
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -19,7 +17,12 @@ import com.l9_anagrams.dto.PlayerResponseDto;
 import com.l9_anagrams.dto.PlayerSearchResponseDto;
 import com.l9_anagrams.dto.PlayerSettingsDto;
 import com.l9_anagrams.dto.faction.PlayerFactionResponseDto;
+import com.l9_anagrams.dto.profile.MyProfileDto;
+import com.l9_anagrams.dto.profile.PublicProfileDto;
+import com.l9_anagrams.dto.profile.RecentOpponentsDto;
+import com.l9_anagrams.dto.profile.ShowcaseDto;
 import com.l9_anagrams.service.FactionService;
+import com.l9_anagrams.service.PlayerProfileService;
 import com.l9_anagrams.service.PlayerSearchService;
 import com.l9_anagrams.service.PlayerService;
 import com.l9_anagrams.exception.ApiErrorResponse;
@@ -41,19 +44,14 @@ public class PlayerController {
     private final PlayerService playerService;
     private final PlayerSearchService playerSearchService;
     private final FactionService factionService;
+    private final PlayerProfileService playerProfileService;
 
     public PlayerController(PlayerService playerService, PlayerSearchService playerSearchService,
-            FactionService factionService) {
+            FactionService factionService, PlayerProfileService playerProfileService) {
         this.playerService = playerService;
         this.playerSearchService = playerSearchService;
         this.factionService = factionService;
-    }
-
-    @GetMapping("")
-    @Operation(hidden = true)
-    public ResponseEntity<List<PlayerResponseDto>> getAllPlayers() {
-        // TODO utenti devono poter chiamare solo i propri dati
-        throw new UnsupportedOperationException("Not implemented yet");
+        this.playerProfileService = playerProfileService;
     }
 
     @GetMapping("/me")
@@ -64,7 +62,7 @@ public class PlayerController {
             @ApiResponse(responseCode = "404", description = "Player profile not found", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
     })
     public ResponseEntity<PlayerResponseDto> getMe(@AuthenticationPrincipal AppUserPrincipal user) {
-        return ResponseEntity.ok(playerService.getMe(user.email()));
+        return ResponseEntity.ok(playerService.getMe(user.userId()));
     }
 
     @GetMapping("/me/faction")
@@ -143,10 +141,55 @@ public class PlayerController {
         return ResponseEntity.ok(playerSearchService.search(user.email(), q));
     }
 
-    @GetMapping("/{id}")
-    @Operation(hidden = true)
-    public ResponseEntity<PlayerResponseDto> getPlayerById(@PathVariable Long id) {
-        // TODO solo admin
-        throw new UnsupportedOperationException("Not implemented yet");
+    @GetMapping("/recent-opponents")
+    @Operation(summary = "Recent opponents", description = """
+            Opponents of my played (READY) matches, by most recent match first, each once, without me (max 10).             Same shape as search in the contract (§10.1): player is a PlayerRef (faced is always true, faction is             the opponent's current faction), pendingChallengeId is set when a challenge between the two is pending,             isMe is always false.""")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Recent opponents", content = @Content(schema = @Schema(implementation = RecentOpponentsDto.class))),
+            @ApiResponse(responseCode = "401", description = "Authentication required", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
+    })
+    public ResponseEntity<RecentOpponentsDto> recentOpponents(@AuthenticationPrincipal AppUserPrincipal user) {
+        return ResponseEntity.ok(playerProfileService.recentOpponents(user.userId()));
+    }
+
+    @GetMapping("/me/profile")
+    @Operation(summary = "Get my profile", description = """
+            Nickname, sun sign code, faction, registration date, statistics of my played (READY) matches,             showcase (catalog card ids, only cards still owned) and collection progress.""")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "My profile", content = @Content(schema = @Schema(implementation = MyProfileDto.class))),
+            @ApiResponse(responseCode = "401", description = "Authentication required", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
+    })
+    public ResponseEntity<MyProfileDto> getMyProfile(@AuthenticationPrincipal AppUserPrincipal user) {
+        return ResponseEntity.ok(playerProfileService.myProfile(user.userId()));
+    }
+
+    @PutMapping("/me/showcase")
+    @Operation(summary = "Set my showcase", description = """
+            Replaces the showcase: at most 6 catalog card ids (creatures or Ascendants) that I own, without repeats,             in display order. An empty list clears it.""")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Showcase saved", content = @Content(schema = @Schema(implementation = ShowcaseDto.class))),
+            @ApiResponse(responseCode = "400", description = "VALIDATION_ERROR: missing cardIds, more than 6, null or repeated ids", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
+            @ApiResponse(responseCode = "401", description = "Authentication required", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
+            @ApiResponse(responseCode = "422", description = "CARD_NOT_OWNED: cards not owned (ids in fieldErrors.rules)", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
+    })
+    public ResponseEntity<ShowcaseDto> updateShowcase(
+            @AuthenticationPrincipal AppUserPrincipal user,
+            @Valid @RequestBody ShowcaseDto request) {
+        return ResponseEntity.ok(playerProfileService.updateShowcase(user.userId(), request));
+    }
+
+    // Variabile: i percorsi letterali (me, search, recent-opponents) hanno la precedenza; search e me sono nickname riservati
+    @GetMapping("/{nickname}")
+    @Operation(summary = "Get a public profile", description = """
+            Public data only (no balance, email, appUserId or collection). Nickname lookup ignores case.             faction is set only if I have already faced the player (or on my own profile). headToHead is from my             side; headToHead and pendingChallengeId are null on my own profile.""")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Public profile", content = @Content(schema = @Schema(implementation = PublicProfileDto.class))),
+            @ApiResponse(responseCode = "401", description = "Authentication required", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
+            @ApiResponse(responseCode = "404", description = "No player with this nickname", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
+    })
+    public ResponseEntity<PublicProfileDto> getPublicProfile(
+            @AuthenticationPrincipal AppUserPrincipal user,
+            @PathVariable("nickname") String nickname) {
+        return ResponseEntity.ok(playerProfileService.publicProfile(user.userId(), nickname));
     }
 }

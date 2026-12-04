@@ -25,6 +25,10 @@ public interface PlayerRepo extends JpaRepository<Player, Long> {
 
     Optional<Player> findByNickName(String nickName);
 
+    /** Profilo pubblico: il nickname è unico ignorando le maiuscole. */
+    @EntityGraph(attributePaths = { "sunSign" })
+    Optional<Player> findByNickNameIgnoreCase(String nickName);
+
     boolean existsByNickName(String nickName);
 
     // Ricerca avversari: nickname che contiene il testo, escluso chi cerca

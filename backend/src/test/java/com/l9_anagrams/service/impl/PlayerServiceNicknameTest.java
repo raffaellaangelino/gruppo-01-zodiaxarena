@@ -19,7 +19,9 @@ import com.l9_anagrams.entity.Player;
 import com.l9_anagrams.exception.ApiErrorCode;
 import com.l9_anagrams.exception.ConflictException;
 import com.l9_anagrams.repo.ChallengeRepo;
+import com.l9_anagrams.repo.MatchRepo;
 import com.l9_anagrams.repo.PlayerRepo;
+import com.l9_anagrams.repo.TradeRepo;
 import com.l9_anagrams.service.NotificationService;
 
 class PlayerServiceNicknameTest {
@@ -27,7 +29,8 @@ class PlayerServiceNicknameTest {
 	private final PlayerRepo playerRepo = mock(PlayerRepo.class);
 	private final ChallengeRepo challengeRepo = mock(ChallengeRepo.class);
 	private final NotificationService notificationService = mock(NotificationService.class);
-	private final PlayerServiceImpl service = new PlayerServiceImpl(playerRepo, challengeRepo, notificationService);
+	private final PlayerServiceImpl service = new PlayerServiceImpl(playerRepo, challengeRepo,
+			mock(TradeRepo.class), mock(MatchRepo.class), notificationService);
 	private Player player;
 
 	@BeforeEach

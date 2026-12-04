@@ -41,6 +41,7 @@ import com.l9_anagrams.repo.PlayerCardRepo;
 import com.l9_anagrams.repo.PlayerRepo;
 import com.l9_anagrams.repo.SignRepo;
 import com.l9_anagrams.service.RegistrationService;
+import com.l9_anagrams.service.ReservedNicknames;
 import com.l9_anagrams.service.SunSignCalculator;
 
 @Service
@@ -123,7 +124,7 @@ public class RegistrationServiceImpl implements RegistrationService {
 		if (appUserRepo.existsByEmailIgnoreCase(email)) {
 			throw new ConflictException(ApiErrorCode.EMAIL_TAKEN, "Email already registered");
 		}
-		if (playerRepo.existsByNickNameIgnoreCase(nickName)) {
+		if (ReservedNicknames.isReserved(nickName) || playerRepo.existsByNickNameIgnoreCase(nickName)) {
 			throw new ConflictException(ApiErrorCode.NICKNAME_TAKEN, "Nickname already in use");
 		}
 
@@ -212,7 +213,7 @@ public class RegistrationServiceImpl implements RegistrationService {
 		if (!NICKNAME_PATTERN.matcher(normalizedNickname).matches()) {
 			return new NicknameAvailabilityResponseDto(false, "INVALID_FORMAT");
 		}
-		if (playerRepo.existsByNickNameIgnoreCase(normalizedNickname)) {
+		if (ReservedNicknames.isReserved(normalizedNickname) || playerRepo.existsByNickNameIgnoreCase(normalizedNickname)) {
 			return new NicknameAvailabilityResponseDto(false, "TAKEN");
 		}
 		return new NicknameAvailabilityResponseDto(true, null);

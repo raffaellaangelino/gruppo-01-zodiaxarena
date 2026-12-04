@@ -18,7 +18,6 @@ import com.l9_anagrams.dto.CollectionDuplicatesDto;
 import com.l9_anagrams.dto.CollectionProgressDto;
 import com.l9_anagrams.dto.CollectionProgressGroupDto;
 import com.l9_anagrams.dto.CollectionResponseDto;
-import com.l9_anagrams.dto.PlayerCardResponseDto;
 import com.l9_anagrams.dto.RecycleItemDto;
 import com.l9_anagrams.dto.RecycleRequestDto;
 import com.l9_anagrams.dto.RecycleResponseDto;
@@ -69,21 +68,6 @@ public class PlayerCardServiceImpl implements PlayerCardService {
 
 	@Override
 	@Transactional(readOnly = true)
-	public List<PlayerCardResponseDto> getAll() {
-		return playerCardRepo.findAll().stream().map(PlayerCardResponseDto::from).toList();
-	}
-
-	@Override
-	@Transactional(readOnly = true)
-	public PlayerCardResponseDto getById(Long id, String email) {
-		Player player = currentPlayer(email);
-		return playerCardRepo.findByIdAndPlayerId(id, player.getId())
-				.map(PlayerCardResponseDto::from)
-				.orElseThrow(() -> new ResourceNotFoundException("Carta non trovata"));
-	}
-
-	@Override
-	@Transactional(readOnly = true)
 	public CollectionResponseDto getCollection(Long appUserId) {
 		Player player = playerRepo.findByAppUserId(appUserId)
 				.orElseThrow(PlayerCardServiceImpl::playerNotFound);
@@ -118,22 +102,23 @@ public class PlayerCardServiceImpl implements PlayerCardService {
 			duplicatesValue += recycleValue(owned.recyclable());
 		}
 
-		int creaturesDone = playerCardRepo
-				.findOwnedCardDefinitionIdsByType(player.getId(), CardType.CREATURE)
-				.size();
-		int creaturesTotal = cardDefinitionRepo.findByType(CardType.CREATURE).size();
-
-		int ascendantsDone = playerCardRepo
-				.findOwnedCardDefinitionIdsByType(player.getId(), CardType.ASCENDANT)
-				.size();
-		int ascendantsTotal = cardDefinitionRepo.findByType(CardType.ASCENDANT).size();
-
 		return new CollectionResponseDto(
-				new CollectionProgressDto(
-						new CollectionProgressGroupDto(creaturesDone, creaturesTotal),
-						new CollectionProgressGroupDto(ascendantsDone, ascendantsTotal)),
+				progress(player.getId()),
 				new CollectionDuplicatesDto(duplicateCopies, duplicatesValue),
 				cards);
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public CollectionProgressDto progress(Long playerId) {
+		return new CollectionProgressDto(progress(playerId, CardType.CREATURE), progress(playerId, CardType.ASCENDANT));
+	}
+
+	/** Carte diverse possedute di un tipo, sul totale del catalogo per quel tipo. */
+	private CollectionProgressGroupDto progress(Long playerId, CardType type) {
+		int done = playerCardRepo.findOwnedCardDefinitionIdsByType(playerId, type).size();
+		int total = cardDefinitionRepo.findByType(type).size();
+		return new CollectionProgressGroupDto(done, total);
 	}
 
 	/**
@@ -252,11 +237,6 @@ public class PlayerCardServiceImpl implements PlayerCardService {
 		return new ApiException(HttpStatus.UNPROCESSABLE_CONTENT, ApiErrorCode.CANNOT_RECYCLE_LAST_COPY,
 				"Carta " + cardId + ": richieste " + requested + " copie, riciclabili " + recyclable
 						+ " (mai l'ultima copia, mai una copia nel Cielo)");
-	}
-
-	private Player currentPlayer(String email) {
-		return playerRepo.findByAppUserEmail(email)
-				.orElseThrow(PlayerCardServiceImpl::playerNotFound);
 	}
 
 	private static ResourceNotFoundException playerNotFound() {

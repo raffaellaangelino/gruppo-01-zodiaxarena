@@ -15,6 +15,9 @@ public interface TradeRepo extends JpaRepository<Trade, Long> {
 	/** Box RECEIVED (recipient) e SENT (proposer): scambi in uno stato, dal più recente. */
 	List<Trade> findByRecipientIdAndStatusOrderByCreatedAtDesc(Long recipientId, TradeStatus status);
 
+	/** pending.trades (§3.1): scambi ricevuti in uno stato (PENDING, come la lista RECEIVED). */
+	long countByRecipientIdAndStatus(Long recipientId, TradeStatus status);
+
 	List<Trade> findByProposerIdAndStatusOrderByCreatedAtDesc(Long proposerId, TradeStatus status);
 
 	/** Box CLOSED: tutti gli stati diversi da PENDING, in entrambe le direzioni. */

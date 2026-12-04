@@ -1,19 +1,12 @@
 package com.l9_anagrams.service;
 
-import java.util.List;
-
 import com.l9_anagrams.dto.PlayerResponseDto;
 import com.l9_anagrams.dto.PlayerSettingsDto;
 
 public interface PlayerService {
 
-    /** Solo admin: da proteggere nel controller */
-    public List<PlayerResponseDto> getAll();
-
-    public PlayerResponseDto getMe(String email);
-
-    // ** Un utente può leggere solo il proprio giocatore */
-    public PlayerResponseDto getById(Long id, String email);
+    /** Riepilogo del giocatore autenticato (§3.1), con notifiche non lette e contatori pending. */
+    public PlayerResponseDto getMe(Long playerId);
 
     /** Impostazioni del giocatore (contratto §14). */
     public PlayerSettingsDto getSettings(Long playerId);

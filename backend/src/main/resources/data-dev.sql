@@ -35,8 +35,8 @@ WHERE NOT EXISTS (SELECT 1 FROM app_user u WHERE u.email = x.email);
 -- -----------------------------------------------------------------------------
 -- 2) Giocatori: primi passi completati (onboarding_step NULL) e Fazione scelta
 -- -----------------------------------------------------------------------------
-INSERT INTO player (id, nick_name, credits, pity_counter, sun_sign_id, god, last_god_change, onboarding_step)
-SELECT u.id, x.nick_name, x.credits, x.pity_counter, s.id, x.god, NOW(6), NULL
+INSERT INTO player (id, nick_name, credits, pity_counter, sun_sign_id, god, last_god_change, onboarding_step, created_at)
+SELECT u.id, x.nick_name, x.credits, x.pity_counter, s.id, x.god, NOW(6), NULL, UTC_TIMESTAMP(6)
 FROM (
     SELECT 'vega@zodiax.test' AS email, 'Vega' AS nick_name, 450 AS credits, 3 AS pity_counter,
            'Leone' AS sign_name, 'EFESTO' AS god

@@ -7,7 +7,9 @@ import org.hibernate.annotations.ColumnDefault;
 import java.util.ArrayList;
 import java.util.List;
 
+import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
+import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.Id;
@@ -16,6 +18,8 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.MapsId;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OneToOne;
+import jakarta.persistence.OrderColumn;
+import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.Setter;
@@ -73,11 +77,32 @@ public class Player {
     @Column(name = "onboarding_step")
     private OnboardingStep onboardingStep;
 
+    /** Data d'iscrizione (joinedAt del profilo, contratto §10.3). */
+    @Column(name = "created_at", updatable = false)
+    private Instant createdAt;
+
+    /**
+     * Vetrina del profilo (§10.3): fino a 6 carte del catalogo (id di CardDefinition), nell'ordine scelto.
+     * In lettura si mostrano solo quelle ancora possedute.
+     */
+    @ElementCollection
+    @CollectionTable(name = "player_showcase", joinColumns = @JoinColumn(name = "player_id"))
+    @OrderColumn(name = "position")
+    @Column(name = "card_definition_id", nullable = false)
+    private List<Long> showcaseCardIds = new ArrayList<>();
+
     @OneToMany(mappedBy = "player")
     private List<PlayerCard> playerCards = new ArrayList<>();
 
     @OneToMany(mappedBy = "player")
     private List<Deck> decks = new ArrayList<>();
+
+    @PrePersist
+    void onCreate() {
+        if (createdAt == null) {
+            createdAt = Instant.now();
+        }
+    }
 
     public Player() {
 
