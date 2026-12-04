@@ -19,6 +19,13 @@ export interface AuthContextValue {
    * @param token Token JWT valido.
    */
   startSession: (token: string) => void
+  /**
+   * Sostituisce il token della sessione dello stesso account, senza toccare i dati già caricati
+   * (dopo un cambio di password o di email, che danno un token nuovo).
+   *
+   * @param token Token JWT nuovo.
+   */
+  replaceToken: (token: string) => void
   /** Uscita: chiude la sessione su questo dispositivo. */
   logout: () => void
 }

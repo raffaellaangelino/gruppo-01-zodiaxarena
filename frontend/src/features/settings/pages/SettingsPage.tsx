@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { PATHS } from '@/app/paths'
 import { PageHeader } from '@/components/layout/PageHeader'
@@ -10,6 +10,12 @@ import { TertiaryButton } from '@/components/ui/TertiaryButton'
 import { useAuth } from '@/features/auth/useAuth'
 import { usePlayerSummary } from '@/features/player/queries'
 import { getJwtSubject } from '@/lib/jwt'
+import {
+  EmailDialog,
+  NicknameDialog,
+  PasswordDialog,
+} from '@/features/settings/components/AccountDialogs'
+import { SETTINGS_COPY as COPY } from '@/features/settings/messages'
 
 /** Azione che il backend non ha ancora: si legge, non si preme. */
 function Soon() {
@@ -45,16 +51,27 @@ function Row({
 
 /**
  * Impostazioni (tavola Impostazioni): Account e Privacy in righe a filo, a destra il pannello
- * Uscita con Esci ed Elimina l'account. Solo quello che funziona davvero: quello che il backend
- * non permette ancora (cambiare nickname, email o password, scaricare i dati, eliminare
+ * Uscita con Esci ed Elimina l'account. Email, password e nickname si cambiano in una finestra
+ * (`AccountDialogs`); quello che il backend non permette ancora (scaricare i dati, eliminare
  * l'account) si legge "In arrivo", senza pulsanti che non fanno nulla. La tavola ha anche "Note
- * del Rotolo", che il gioco non ha: qui non c'è.
+ * del Rotolo", che il gioco non ha ancora: qui non c'è.
  */
 export function SettingsPage() {
   const player = usePlayerSummary()
   const { token, logout } = useAuth()
   const navigate = useNavigate()
   const email = token ? getJwtSubject(token) : null
+  const [editing, setEditing] = useState<'email' | 'password' | 'nickname' | null>(null)
+  const close = () => setEditing(null)
+  const change = (what: 'email' | 'password' | 'nickname', label: string) => (
+    <TertiaryButton
+      icon="modifica"
+      onClick={() => setEditing(what)}
+      aria-label={`${COPY.change} ${label}`}
+    >
+      {COPY.change}
+    </TertiaryButton>
+  )
 
   return (
     <main className="mx-auto w-full max-w-[90rem] px-4 pt-(--shell-top) pb-[calc(var(--shell-bottom)+2rem)] xl:px-8">
@@ -71,13 +88,17 @@ export function SettingsPage() {
               </LineTitle>
             </div>
             <ul className="mt-3">
-              <Row label="Email" value={email ?? '—'} action={<Soon />} />
-              <Row label="Password" value="••••••••••" action={<Soon />} />
+              <Row
+                label="Email"
+                value={email ?? '—'}
+                action={email ? change('email', "l'email") : <Soon />}
+              />
+              <Row label="Password" value="••••••••••" action={change('password', 'la password')} />
               <Row
                 label="Nickname"
                 value={player.nickname}
                 note="Il nickname è pubblico: lo vedono gli altri giocatori."
-                action={<Soon />}
+                action={change('nickname', 'il nickname')}
               />
             </ul>
           </section>
@@ -138,6 +159,9 @@ export function SettingsPage() {
           </div>
         </TilePanel>
       </div>
+      {editing === 'email' && email && <EmailDialog current={email} onClose={close} />}
+      {editing === 'password' && <PasswordDialog onClose={close} />}
+      {editing === 'nickname' && <NicknameDialog current={player.nickname} onClose={close} />}
     </main>
   )
 }

@@ -62,6 +62,11 @@ export function AuthProvider({ children }: AuthProviderProps) {
     [queryClient],
   )
 
+  const replaceToken = useCallback((newToken: string) => {
+    saveToken(newToken)
+    setToken(newToken)
+  }, [])
+
   const login = useCallback(
     async (credentials: LoginCredentials) => startSession(await loginRequest(credentials)),
     [startSession],
@@ -115,8 +120,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
   )
 
   const value = useMemo<AuthContextValue>(
-    () => ({ token, isAuthenticated: token !== null, login, startSession, logout }),
-    [token, login, startSession, logout],
+    () => ({ token, isAuthenticated: token !== null, login, startSession, replaceToken, logout }),
+    [token, login, startSession, replaceToken, logout],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

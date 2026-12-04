@@ -16,3 +16,16 @@ export async function fetchPlayerSummary(signal?: AbortSignal): Promise<PlayerSu
   if (shouldUseMocks()) return mockResponse(playerSummaryMock(), signal)
   return toPlayerSummary(await request<PlayerDto>('/players/me', { signal }))
 }
+
+/**
+ * Cambia il nickname: `PUT /api/players/me/nickname` (stesse regole della registrazione).
+ *
+ * @param nickName Il nickname nuovo.
+ * @returns Il riepilogo aggiornato.
+ * @throws {import('@/lib/http').ApiError} 409 `NICKNAME_TAKEN`, 400 se il formato non va.
+ */
+export async function changeNickname(nickName: string): Promise<PlayerSummary> {
+  return toPlayerSummary(
+    await request<PlayerDto>('/players/me/nickname', { method: 'PUT', body: { nickName } }),
+  )
+}
