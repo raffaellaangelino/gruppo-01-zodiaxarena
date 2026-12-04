@@ -4,17 +4,26 @@ import { useId } from 'react'
 export interface CoinProps {
   /** Lato in px (20 nella barra desktop, 18 su mobile). */
   size: number
+  /** Spenta (grigia): nessuna ricompensa (FOUNDATIONS, Moneta). */
+  off?: boolean
 }
 
 /**
  * Moneta dei crediti: cerchio d'oro con l'anello e la stella incisa. Decorativa:
  * il numero dei crediti è sempre scritto accanto.
  */
-export function Coin({ size }: CoinProps) {
+export function Coin({ size, off = false }: CoinProps) {
   const ring = useId()
   const face = useId()
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      focusable="false"
+      className={off ? 'opacity-55 grayscale' : undefined}
+    >
       <defs>
         <linearGradient id={ring} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" style={{ stopColor: 'var(--za-card-gold-light)' }} />

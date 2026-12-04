@@ -9,6 +9,7 @@ import { GoldLink } from '@/components/ui/GoldButton'
 import { SecondaryLink } from '@/components/ui/SecondaryButton'
 import { endSummary, keyMoments } from '@/features/matches/chronicle'
 import { MatchCardImage } from '@/features/matches/components/MatchCardImage'
+import { VerdictReward } from '@/features/matches/components/arena/VerdictReward'
 import { MATCH_COPY } from '@/features/matches/messages'
 import { MatchNotFound } from '@/features/matches/components/MatchNotFound'
 import { useAnimatedValue } from '@/features/matches/hooks/useAnimatedValue'
@@ -27,7 +28,7 @@ const STARTING_HP = 10
  * @returns Lo stile con la variabile `--d`.
  */
 const at = (
-  phase: 'summary' | 'word' | 'phrase' | 'players' | 'moments' | 'actions',
+  phase: 'summary' | 'word' | 'phrase' | 'players' | 'outcome' | 'moments' | 'actions',
   after = 0,
 ): CSSProperties =>
   ({
@@ -44,11 +45,12 @@ const OUTCOME_COLORS = {
 /**
  * Verdetto (S10, tavole Sfide-Verdetto, Sfide-Sconfitta, Sfide-Pareggio): la stessa arena del
  * Rotolo. In alto perché è finita, l'esito e la frase di Atropo; sulle pozze di luce i due
- * giocatori con i PV finali (chi perde è spento); sotto i momenti che hanno deciso la partita
- * e le azioni: Rivincita e Modifica il Cielo (l'eroica cambia con l'esito).
+ * giocatori con i PV finali (chi perde è spento); davanti al trono la ricompensa; sotto i
+ * momenti che hanno deciso la partita e le azioni: Rivincita e Modifica il Cielo (l'eroica
+ * cambia con l'esito).
  *
- * Rispetto alla tavola mancano, finché il backend non li ha: la ricompensa in crediti davanti al
- * trono, la cascata dello spareggio e il riepilogo per creatura.
+ * Rispetto alla tavola mancano, finché il backend non li ha: la cascata dello spareggio e il
+ * riepilogo per creatura.
  */
 export function MatchVerdictPage() {
   const { matchId } = useParams()
@@ -131,6 +133,17 @@ function MatchVerdict({ match }: { match: Match }) {
           className={`verdict-rise ${role(opponent)} max-md:w-40 md:absolute md:top-[calc(54.2%-0.75rem)] md:left-[70.1%] md:-translate-x-1/2 md:-translate-y-[calc(100%-3.5rem)]`}
         />
       </div>
+
+      {match.rewards && (
+        <VerdictReward
+          rewards={match.rewards}
+          outcome={match.outcome}
+          playedAt={match.playedAt}
+          opponent={match.players[opponent].nickname}
+          style={at('outcome')}
+          className="verdict-rise md:absolute md:top-[43.3%] md:left-1/2 md:w-[22rem] md:-translate-x-1/2 md:[@media(max-height:820px)]:top-[39%]"
+        />
+      )}
 
       <section className="flex w-full flex-col items-center gap-10 md:absolute md:inset-x-0 md:top-[66%] md:bottom-8 md:justify-center">
         {moments.length > 0 && (
