@@ -4,6 +4,8 @@ import { BootGate } from '@/app/boot/BootGate'
 import { PATHS } from '@/app/paths'
 import { AppShell } from '@/app/shell/AppShell'
 import { GuestOnly } from '@/features/auth/components/GuestOnly'
+import { ForgotPasswordPage } from '@/features/auth/pages/ForgotPasswordPage'
+import { ResetPasswordPage } from '@/features/auth/pages/ResetPasswordPage'
 import { RequireAuth } from '@/features/auth/components/RequireAuth'
 import { LoginPage } from '@/features/auth/pages/LoginPage'
 import { ChallengesLayout } from '@/features/challenges/components/ChallengesLayout'
@@ -58,12 +60,15 @@ export function AppRoutes() {
   return (
     <Routes>
       <Route path={PATHS.privacy} element={<PrivacyPage />} />
+      {/* Il link dell'email si apre dove capita, anche con una sessione aperta */}
+      <Route path={PATHS.resetPassword} element={<ResetPasswordPage />} />
       <Route path={PATHS.rules} element={<PublicGuidePage />} />
       <Route element={<GuestOnly />}>
         <Route
           path={PATHS.login}
           element={AUTH_ENABLED ? <LoginPage /> : <Navigate to={PATHS.home} replace />}
         />
+        <Route path={PATHS.forgotPassword} element={<ForgotPasswordPage />} />
         <Route
           path={PATHS.register}
           element={AUTH_ENABLED ? <RegisterPage /> : <Navigate to={PATHS.home} replace />}

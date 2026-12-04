@@ -3,6 +3,13 @@ export const PATHS = {
   home: '/',
   login: '/accedi',
   register: '/registrati',
+  /** Chiedere il link per una password nuova. */
+  forgotPassword: '/recupera-password',
+  /**
+   * Scegliere la password nuova: è il link dell'email del backend
+   * (`{FRONTEND_BASE_URL}/reset-password?token=…`), quindi il percorso lo decide lui.
+   */
+  resetPassword: '/reset-password',
   welcomeFaction: '/benvenuto/fazione',
   guide: '/guida',
   /** Regolamento pubblico (S14): la Guida per chi non è ancora entrato, aperta dalla landing. */

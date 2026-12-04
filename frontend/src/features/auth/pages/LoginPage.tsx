@@ -3,12 +3,7 @@ import { AuthLayout } from '@/components/layout/AuthLayout'
 import { AuthSwitchLink } from '@/features/auth/components/AuthSwitchLink'
 import { LoginForm } from '@/features/auth/components/LoginForm'
 
-/**
- * Pagina d'accesso (S02, tavole Accedi e Accedi-Errore).
- *
- * Rispetto alla tavola manca, per ora, "Password dimenticata?": il backend non ha il recupero
- * della password. Torna quando la sua pagina esiste, per non avere collegamenti a vuoto.
- */
+/** Pagina d'accesso (S02, tavole Accedi e Accedi-Errore), con "Password dimenticata?". */
 export function LoginPage() {
   return (
     <AuthLayout>
