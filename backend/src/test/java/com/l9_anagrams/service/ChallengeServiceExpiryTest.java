@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -107,6 +108,16 @@ class ChallengeServiceExpiryTest {
 	@Test
 	void withdrawingAfterExpiryIs409Expired() {
 		assertExpired(assertThrows(ApiException.class, () -> service.withdraw(EMAIL, CHALLENGE_ID)));
+	}
+
+	@Test
+	void decliningJustBeforeExpiryIsAccepted() {
+		// non ancora scaduta: ExpirationService non la cambia
+		doReturn(false).when(expirationService).expireChallenge(CHALLENGE_ID);
+
+		service.decline(EMAIL, CHALLENGE_ID);
+
+		assertEquals(ChallengeStatus.DECLINED, challenge.getStatus());
 	}
 
 	@Test
