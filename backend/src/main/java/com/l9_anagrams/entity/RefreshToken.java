@@ -45,11 +45,20 @@ public class RefreshToken {
 
 	private Instant revokedAt;
 
-	public RefreshToken(AppUser appUser, String tokenHash, Instant createdAt, Instant expiresAt) {
+	/**
+	 * Sessione (un login su un dispositivo): resta uguale a ogni rotazione del token ed è il claim
+	 * sid dell'access token. Serve a chiudere al logout solo gli stream SSE di quella sessione.
+	 * Null per i token emessi prima che esistesse.
+	 */
+	@Column(length = 36)
+	private String sessionId;
+
+	public RefreshToken(AppUser appUser, String tokenHash, Instant createdAt, Instant expiresAt, String sessionId) {
 		this.appUser = appUser;
 		this.tokenHash = tokenHash;
 		this.createdAt = createdAt;
 		this.expiresAt = expiresAt;
+		this.sessionId = sessionId;
 	}
 
 	public boolean isRevoked() {

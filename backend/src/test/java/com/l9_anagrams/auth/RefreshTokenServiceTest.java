@@ -1,6 +1,7 @@
 package com.l9_anagrams.auth;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -26,6 +27,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
 import com.l9_anagrams.auth.RefreshTokenService.Rejected;
+import com.l9_anagrams.auth.RefreshTokenService.RevokedSession;
 import com.l9_anagrams.auth.RefreshTokenService.Rotated;
 import com.l9_anagrams.auth.RefreshTokenService.RotationResult;
 import com.l9_anagrams.auth.config.JwtProperties;
@@ -56,7 +58,7 @@ class RefreshTokenServiceTest {
 
 	@Test
 	void issueStoresOnlyTheHashOfA32ByteBase64UrlToken() {
-		String raw = service.issue(7L);
+		String raw = service.issue(7L, "session-1");
 
 		RefreshToken saved = captureSaved();
 		assertEquals(32, Base64.getUrlDecoder().decode(raw).length);
@@ -67,6 +69,7 @@ class RefreshTokenServiceTest {
 		assertEquals(NOW, saved.getCreatedAt());
 		assertEquals(NOW.plus(REFRESH_TTL), saved.getExpiresAt());
 		assertNull(saved.getRevokedAt());
+		assertEquals("session-1", saved.getSessionId());
 	}
 
 	@Test
@@ -84,6 +87,21 @@ class RefreshTokenServiceTest {
 		RefreshToken saved = captureSaved();
 		assertEquals(RefreshTokenService.hash(rotated.refreshToken()), saved.getTokenHash());
 		assertEquals(NOW.plus(REFRESH_TTL), saved.getExpiresAt());
+		// La rotazione resta nella stessa sessione
+		assertEquals("session-1", rotated.sessionId());
+		assertEquals("session-1", saved.getSessionId());
+	}
+
+	@Test
+	void rotatingATokenFromBeforeSessionsStartsOne() {
+		RefreshToken old = token(NOW.plus(Duration.ofDays(1)), null);
+		old.setSessionId(null);
+		when(repo.findByTokenHash(RefreshTokenService.hash(RAW))).thenReturn(Optional.of(old));
+
+		Rotated rotated = assertInstanceOf(Rotated.class, service.rotate(RAW));
+
+		assertNotNull(rotated.sessionId());
+		assertEquals(rotated.sessionId(), captureSaved().getSessionId());
 	}
 
 	@Test
@@ -124,8 +142,9 @@ class RefreshTokenServiceTest {
 		RefreshToken current = token(NOW.plus(Duration.ofDays(1)), null);
 		when(repo.findByTokenHash(RefreshTokenService.hash(RAW))).thenReturn(Optional.of(current));
 
-		service.revoke(RAW);
+		Optional<RevokedSession> closed = service.revoke(RAW);
 
+		assertEquals(Optional.of(new RevokedSession(7L, "session-1")), closed);
 		assertEquals(NOW, current.getRevokedAt());
 		assertInstanceOf(Rejected.class, service.rotate(RAW));
 	}
@@ -136,8 +155,8 @@ class RefreshTokenServiceTest {
 		RefreshToken revoked = token(NOW.plus(Duration.ofDays(1)), earlier);
 		when(repo.findByTokenHash(anyString())).thenReturn(Optional.of(revoked));
 
-		service.revoke(RAW);
-		service.revoke(null);
+		assertTrue(service.revoke(RAW).isEmpty());
+		assertTrue(service.revoke(null).isEmpty());
 
 		assertEquals(earlier, revoked.getRevokedAt());
 	}
@@ -150,7 +169,8 @@ class RefreshTokenServiceTest {
 	}
 
 	private RefreshToken token(Instant expiresAt, Instant revokedAt) {
-		RefreshToken token = new RefreshToken(user, RefreshTokenService.hash(RAW), NOW.minus(Duration.ofDays(1)), expiresAt);
+		RefreshToken token = new RefreshToken(user, RefreshTokenService.hash(RAW), NOW.minus(Duration.ofDays(1)), expiresAt,
+				"session-1");
 		token.setRevokedAt(revokedAt);
 		return token;
 	}

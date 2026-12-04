@@ -8,11 +8,13 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
+import com.l9_anagrams.auth.jwt.JwtAuthFilter;
 import com.l9_anagrams.auth.userdetails.AppUserPrincipal;
 import com.l9_anagrams.dto.ChallengeAcceptRequestDto;
 import com.l9_anagrams.dto.ChallengeCreateRequestDto;
@@ -137,14 +139,18 @@ public class ChallengeController {
 		return ResponseEntity.noContent().build();
 	}
 
-	@GetMapping(value = "/challenges/events", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
-	@Operation(summary = "Subscribe to challenge events", description = "Open an in-memory Server-Sent Events stream for the player's live notifications "
-			+ "(challenges, matches, trades, friends, and MISSION_COMPLETED when a mission is completed and credited). REST endpoints remain authoritative.")
+	/** /api/events è il percorso nuovo (B20); /api/challenges/events resta per compatibilità. */
+	@GetMapping(value = { "/events", "/challenges/events" }, produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+	@Operation(summary = "Subscribe to live events", description = "Open an in-memory Server-Sent Events stream for the player's live notifications "
+			+ "(challenges, matches, trades, friends, and MISSION_COMPLETED when a mission is completed and credited). REST endpoints remain authoritative. "
+			+ "READY {} is sent on subscription, a ':ping' comment every 25 seconds. /api/challenges/events is the legacy path of the same stream.")
 	@ApiResponses({
 			@ApiResponse(responseCode = "200", description = "SSE stream opened"),
 			@ApiResponse(responseCode = "401", description = "Authentication required", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
 	})
-	public SseEmitter events(@AuthenticationPrincipal AppUserPrincipal user) {
-		return sseRegistry.subscribe(user.userId());
+	public SseEmitter events(@AuthenticationPrincipal AppUserPrincipal user,
+			@Parameter(hidden = true) @RequestAttribute(name = JwtAuthFilter.SESSION_ID_ATTRIBUTE, required = false) String sessionId) {
+		// sessionId: il logout di questa sessione chiude questo stream e non quelli degli altri dispositivi
+		return sseRegistry.subscribe(user.userId(), sessionId);
 	}
 }

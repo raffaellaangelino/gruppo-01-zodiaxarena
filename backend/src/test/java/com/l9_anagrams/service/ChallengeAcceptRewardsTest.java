@@ -94,7 +94,7 @@ class ChallengeAcceptRewardsTest {
 
 		InOrder order = inOrder(rewardService, sseRegistry, notificationService);
 		order.verify(rewardService).rewardMatch(any(Match.class), eq(result));
-		order.verify(sseRegistry).send(eq(1L), eq("MATCH_READY"), any());
+		order.verify(sseRegistry).sendAfterCommit(eq(1L), eq("MATCH_READY"), any());
 		order.verify(notificationService).notify(eq(challenger), eq(NotificationType.MATCH_READY), eq(challenged), any());
 		assertEquals(ChallengeStatus.PLAYED, challenge.getStatus());
 	}

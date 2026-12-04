@@ -98,8 +98,8 @@ class ExpirationServiceTest {
 		assertEquals(ChallengeCancelReason.EXPIRED, challenge.getCancelReason());
 		assertEquals(NOW, challenge.getUpdatedAt());
 		ChallengeEventDto event = new ChallengeEventDto(challenge.getId(), null, "EXPIRED");
-		verify(sseRegistry).send(CHALLENGER, "CHALLENGE_STATUS_CHANGED", event);
-		verify(sseRegistry).send(CHALLENGED, "CHALLENGE_STATUS_CHANGED", event);
+		verify(sseRegistry).sendAfterCommit(CHALLENGER, "CHALLENGE_STATUS_CHANGED", event);
+		verify(sseRegistry).sendAfterCommit(CHALLENGED, "CHALLENGE_STATUS_CHANGED", event);
 		NotificationRefDto ref = NotificationRefDto.challenge(challenge.getId());
 		verify(notificationService).notify(challenger, NotificationType.CHALLENGE_EXPIRED, challenged, ref);
 		verify(notificationService).notify(challenged, NotificationType.CHALLENGE_EXPIRED, challenger, ref);
@@ -113,9 +113,9 @@ class ExpirationServiceTest {
 		assertTrue(service.expireChallenge(challenge.getId()));
 		assertFalse(service.expireChallenge(challenge.getId()));
 
-		verify(sseRegistry, times(1)).send(CHALLENGER, "CHALLENGE_STATUS_CHANGED",
+		verify(sseRegistry, times(1)).sendAfterCommit(CHALLENGER, "CHALLENGE_STATUS_CHANGED",
 				new ChallengeEventDto(challenge.getId(), null, "EXPIRED"));
-		verify(sseRegistry, times(1)).send(CHALLENGED, "CHALLENGE_STATUS_CHANGED",
+		verify(sseRegistry, times(1)).sendAfterCommit(CHALLENGED, "CHALLENGE_STATUS_CHANGED",
 				new ChallengeEventDto(challenge.getId(), null, "EXPIRED"));
 		verify(notificationService, times(2)).notify(any(), any(), any(), any());
 		verify(challengeRepo, times(1)).save(challenge);
@@ -154,8 +154,8 @@ class ExpirationServiceTest {
 		assertEquals(NOW, trade.getRespondedAt());
 		assertNull(trade.getInvalidReason());
 		TradeEventDto event = new TradeEventDto(trade.getId(), "EXPIRED");
-		verify(sseRegistry).send(CHALLENGER, "TRADE_STATUS_CHANGED", event);
-		verify(sseRegistry).send(CHALLENGED, "TRADE_STATUS_CHANGED", event);
+		verify(sseRegistry).sendAfterCommit(CHALLENGER, "TRADE_STATUS_CHANGED", event);
+		verify(sseRegistry).sendAfterCommit(CHALLENGED, "TRADE_STATUS_CHANGED", event);
 		verifyNoInteractions(notificationService);
 	}
 
@@ -166,7 +166,7 @@ class ExpirationServiceTest {
 		assertTrue(service.expireTrade(trade.getId()));
 		assertFalse(service.expireTrade(trade.getId()));
 
-		verify(sseRegistry, times(2)).send(anyLong(), anyString(), any());
+		verify(sseRegistry, times(2)).sendAfterCommit(anyLong(), anyString(), any());
 		verify(tradeRepo, times(1)).save(trade);
 	}
 
@@ -178,7 +178,7 @@ class ExpirationServiceTest {
 		assertFalse(service.expireTrade(trade.getId()));
 
 		assertEquals(TradeStatus.COMPLETED, trade.getStatus());
-		verify(sseRegistry, never()).send(anyLong(), anyString(), any());
+		verify(sseRegistry, never()).sendAfterCommit(anyLong(), anyString(), any());
 	}
 
 	// --- elenchi e righe vecchie ----------------------------------------------------

@@ -147,10 +147,8 @@ public class ExpirationService {
 		Long challengerId = challenge.getChallenger().getId();
 		Long challengedId = challenge.getChallenged().getId();
 		ChallengeEventDto event = new ChallengeEventDto(challengeId, null, ChallengeStatus.EXPIRED.name());
-		AfterCommit.run(() -> {
-			sseRegistry.send(challengerId, EVENT_CHALLENGE_STATUS_CHANGED, event);
-			sseRegistry.send(challengedId, EVENT_CHALLENGE_STATUS_CHANGED, event);
-		});
+		sseRegistry.sendAfterCommit(challengerId, EVENT_CHALLENGE_STATUS_CHANGED, event);
+		sseRegistry.sendAfterCommit(challengedId, EVENT_CHALLENGE_STATUS_CHANGED, event);
 		NotificationRefDto ref = NotificationRefDto.challenge(challengeId);
 		notificationService.notify(challenge.getChallenger(), NotificationType.CHALLENGE_EXPIRED, challenge.getChallenged(), ref);
 		notificationService.notify(challenge.getChallenged(), NotificationType.CHALLENGE_EXPIRED, challenge.getChallenger(), ref);
@@ -169,10 +167,8 @@ public class ExpirationService {
 		Long proposerId = trade.getProposer().getId();
 		Long recipientId = trade.getRecipient().getId();
 		TradeEventDto event = new TradeEventDto(trade.getId(), TradeStatus.EXPIRED.name());
-		AfterCommit.run(() -> {
-			sseRegistry.send(proposerId, EVENT_TRADE_STATUS_CHANGED, event);
-			sseRegistry.send(recipientId, EVENT_TRADE_STATUS_CHANGED, event);
-		});
+		sseRegistry.sendAfterCommit(proposerId, EVENT_TRADE_STATUS_CHANGED, event);
+		sseRegistry.sendAfterCommit(recipientId, EVENT_TRADE_STATUS_CHANGED, event);
 		return true;
 	}
 

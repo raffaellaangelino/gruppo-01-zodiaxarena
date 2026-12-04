@@ -192,7 +192,7 @@ public class TradeService {
 		request.receive().forEach(card -> trade.addItem(TradeSide.REQUESTED, cards.get(card.cardId()), card.quantity()));
 		tradeRepo.save(trade);
 
-		sseRegistry.send(recipient.getId(), EVENT_TRADE_RECEIVED,
+		sseRegistry.sendAfterCommit(recipient.getId(), EVENT_TRADE_RECEIVED,
 				new TradeEventDto(trade.getId(), TradeStatus.PENDING.name()));
 		notificationService.notify(recipient, NotificationType.TRADE_RECEIVED, me, NotificationRefDto.trade(trade.getId()));
 		return toDetail(trade, me, mine);
@@ -236,7 +236,7 @@ public class TradeService {
 			trade.setRespondedAt(LocalDateTime.now());
 			tradeRepo.save(trade);
 			// La riga resta salvata (noRollbackFor): il proposer viene avvisato come dopo un riciclo
-			sseRegistry.send(proposer.getId(), EVENT_TRADE_STATUS_CHANGED,
+			sseRegistry.sendAfterCommit(proposer.getId(), EVENT_TRADE_STATUS_CHANGED,
 					new TradeEventDto(trade.getId(), TradeStatus.INVALID.name()));
 			notificationService.notify(proposer, NotificationType.TRADE_INVALID, me, NotificationRefDto.trade(trade.getId()));
 			throw noLongerValid(TradeInvalidReason.CARD_NO_LONGER_AVAILABLE.name());
@@ -251,7 +251,7 @@ public class TradeService {
 		trade.setRespondedAt(LocalDateTime.now());
 		tradeRepo.save(trade);
 
-		sseRegistry.send(proposer.getId(), EVENT_TRADE_STATUS_CHANGED,
+		sseRegistry.sendAfterCommit(proposer.getId(), EVENT_TRADE_STATUS_CHANGED,
 				new TradeEventDto(trade.getId(), TradeStatus.COMPLETED.name()));
 		notificationService.notify(proposer, NotificationType.TRADE_ACCEPTED, me, NotificationRefDto.trade(trade.getId()));
 		// Per chi accetta: riceve le carte offerte dal proposer e dà quelle richieste
@@ -267,7 +267,7 @@ public class TradeService {
 				.orElseThrow(() -> new ResourceNotFoundException("Scambio non trovato"));
 		lock(trade);
 		close(trade, TradeStatus.DECLINED);
-		sseRegistry.send(trade.getProposer().getId(), EVENT_TRADE_STATUS_CHANGED,
+		sseRegistry.sendAfterCommit(trade.getProposer().getId(), EVENT_TRADE_STATUS_CHANGED,
 				new TradeEventDto(trade.getId(), TradeStatus.DECLINED.name()));
 		notificationService.notify(trade.getProposer(), NotificationType.TRADE_DECLINED, me,
 				NotificationRefDto.trade(trade.getId()));
@@ -282,7 +282,7 @@ public class TradeService {
 				.orElseThrow(() -> new ResourceNotFoundException("Scambio non trovato"));
 		lock(trade);
 		close(trade, TradeStatus.WITHDRAWN);
-		sseRegistry.send(trade.getRecipient().getId(), EVENT_TRADE_STATUS_CHANGED,
+		sseRegistry.sendAfterCommit(trade.getRecipient().getId(), EVENT_TRADE_STATUS_CHANGED,
 				new TradeEventDto(trade.getId(), TradeStatus.WITHDRAWN.name()));
 		notificationService.notify(trade.getRecipient(), NotificationType.TRADE_WITHDRAWN, me,
 				NotificationRefDto.trade(trade.getId()));
@@ -329,7 +329,7 @@ public class TradeService {
 			invalidated.add(trade.getId());
 
 			Player other = proposer ? trade.getRecipient() : trade.getProposer();
-			sseRegistry.send(other.getId(), EVENT_TRADE_STATUS_CHANGED,
+			sseRegistry.sendAfterCommit(other.getId(), EVENT_TRADE_STATUS_CHANGED,
 					new TradeEventDto(trade.getId(), TradeStatus.INVALID.name()));
 			notificationService.notify(other, NotificationType.TRADE_INVALID, player, NotificationRefDto.trade(trade.getId()));
 		}

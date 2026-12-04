@@ -114,9 +114,9 @@ class TradeServiceRecycleTest {
 
 		tradeService.invalidateAfterRecycle(me, Set.of(cardA.getId()));
 
-		verify(sseRegistry).send(FRIEND, STATUS_CHANGED, new TradeEventDto(10L, "INVALID"));
-		verify(sseRegistry).send(OTHER, STATUS_CHANGED, new TradeEventDto(12L, "INVALID"));
-		verify(sseRegistry, never()).send(org.mockito.ArgumentMatchers.eq(ME), anyString(), any());
+		verify(sseRegistry).sendAfterCommit(FRIEND, STATUS_CHANGED, new TradeEventDto(10L, "INVALID"));
+		verify(sseRegistry).sendAfterCommit(OTHER, STATUS_CHANGED, new TradeEventDto(12L, "INVALID"));
+		verify(sseRegistry, never()).sendAfterCommit(org.mockito.ArgumentMatchers.eq(ME), anyString(), any());
 		verify(notificationService).notify(friend, NotificationType.TRADE_INVALID, me, NotificationRefDto.trade(10L));
 		verify(notificationService).notify(other, NotificationType.TRADE_INVALID, me, NotificationRefDto.trade(12L));
 	}
@@ -125,7 +125,7 @@ class TradeServiceRecycleTest {
 	void nothingRecycledTouchesNoTrade() {
 		assertTrue(tradeService.invalidateAfterRecycle(me, Set.of()).isEmpty());
 		verify(tradeRepo, never()).findPendingInvolving(anyLong());
-		verify(sseRegistry, never()).send(anyLong(), anyString(), any());
+		verify(sseRegistry, never()).sendAfterCommit(anyLong(), anyString(), any());
 	}
 
 	@Test

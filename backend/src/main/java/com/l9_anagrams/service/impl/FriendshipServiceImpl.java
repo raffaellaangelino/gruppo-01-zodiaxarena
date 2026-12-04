@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.l9_anagrams.dto.FriendListDto;
+import com.l9_anagrams.dto.FriendRemovedEventDto;
 import com.l9_anagrams.dto.FriendRequestCreatedDto;
 import com.l9_anagrams.dto.FriendRequestEventDto;
 import com.l9_anagrams.dto.FriendRequestItemDto;
@@ -28,6 +29,18 @@ import com.l9_anagrams.service.NotificationSseRegistry;
 
 @Service
 public class FriendshipServiceImpl implements FriendshipService {
+
+    // Nomi degli eventi SSE (§13.3, §19.7), uniformi a quelli di sfide e scambi
+    static final String EVENT_REQUEST_RECEIVED = "FRIEND_REQUEST_RECEIVED";
+    static final String EVENT_REQUEST_ACCEPTED = "FRIEND_REQUEST_ACCEPTED";
+    static final String EVENT_REQUEST_DECLINED = "FRIEND_REQUEST_DECLINED";
+    static final String EVENT_REQUEST_WITHDRAWN = "FRIEND_REQUEST_WITHDRAWN";
+    static final String EVENT_FRIEND_REMOVED = "FRIEND_REMOVED";
+    // Nomi vecchi, mandati insieme ai nuovi durante il passaggio: da togliere quando il frontend usa i nuovi
+    static final String LEGACY_REQUEST_RECEIVED = "friend-request-received";
+    static final String LEGACY_REQUEST_ACCEPTED = "friend-request-accepted";
+    static final String LEGACY_REQUEST_DECLINED = "friend-request-declined";
+    static final String LEGACY_REQUEST_WITHDRAWN = "friend-request-withdrawn";
 
     private final FriendshipRepo friendshipRepo;
     private final PlayerRepo playerRepo;
@@ -82,7 +95,7 @@ public class FriendshipServiceImpl implements FriendshipService {
 
         Friendship saved = friendshipRepo.save(friendship);
 
-        sseRegistry.send(addressee.getId(), "friend-request-received",
+        sendFriendEvent(addressee.getId(), EVENT_REQUEST_RECEIVED, LEGACY_REQUEST_RECEIVED,
                 new FriendRequestEventDto(saved.getId(), FriendshipStatus.PENDING.name()));
         notificationService.notify(addressee, NotificationType.FRIEND_REQUEST_RECEIVED, requester,
                 NotificationRefDto.friendship(saved.getId()));
@@ -127,6 +140,9 @@ public class FriendshipServiceImpl implements FriendshipService {
                 .orElseThrow(() -> new ResourceNotFoundException("Friendship not found"));
 
         friendshipRepo.delete(friendship);
+
+        // L'altro giocatore toglie l'amico dalla lista; playerId è chi lo ha rimosso
+        sseRegistry.sendAfterCommit(playerId, EVENT_FRIEND_REMOVED, new FriendRemovedEventDto(player.getId()));
     }
 
     @Override
@@ -145,7 +161,7 @@ public class FriendshipServiceImpl implements FriendshipService {
         friendship.setAcceptedAt(LocalDateTime.now());
         friendshipRepo.save(friendship);
 
-        sseRegistry.send(friendship.getRequester().getId(), "friend-request-accepted",
+        sendFriendEvent(friendship.getRequester().getId(), EVENT_REQUEST_ACCEPTED, LEGACY_REQUEST_ACCEPTED,
                 new FriendRequestEventDto(friendship.getId(), FriendshipStatus.ACCEPTED.name()));
         notificationService.notify(friendship.getRequester(), NotificationType.FRIEND_REQUEST_ACCEPTED, addressee,
                 NotificationRefDto.friendship(friendship.getId()));
@@ -167,7 +183,7 @@ public class FriendshipServiceImpl implements FriendshipService {
         Long deletedFriendshipId = friendship.getId();
         friendshipRepo.delete(friendship);
 
-        sseRegistry.send(requesterId, "friend-request-declined",
+        sendFriendEvent(requesterId, EVENT_REQUEST_DECLINED, LEGACY_REQUEST_DECLINED,
                 new FriendRequestEventDto(deletedFriendshipId, "DECLINED"));
     }
 
@@ -185,7 +201,7 @@ public class FriendshipServiceImpl implements FriendshipService {
         Long deletedFriendshipId = friendship.getId();
         friendshipRepo.delete(friendship);
 
-        sseRegistry.send(addresseeId, "friend-request-withdrawn",
+        sendFriendEvent(addresseeId, EVENT_REQUEST_WITHDRAWN, LEGACY_REQUEST_WITHDRAWN,
                 new FriendRequestEventDto(deletedFriendshipId, "WITHDRAWN"));
     }
 
@@ -213,6 +229,15 @@ public class FriendshipServiceImpl implements FriendshipService {
         }
 
         throw new IllegalArgumentException("box must be SENT or RECEIVED");
+    }
+
+    /**
+     * Evento d'amicizia dopo il commit, con il nome nuovo (B20) e, finché il frontend non è
+     * aggiornato, anche con quello vecchio in kebab-case: un nome sconosciuto il frontend lo ignora.
+     */
+    private void sendFriendEvent(Long playerId, String eventName, String legacyName, Object payload) {
+        sseRegistry.sendAfterCommit(playerId, eventName, payload);
+        sseRegistry.sendAfterCommit(playerId, legacyName, payload);
     }
 
     private Player currentPlayer(Long appUserId) {

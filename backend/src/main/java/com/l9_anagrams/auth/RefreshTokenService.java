@@ -9,6 +9,8 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.Base64;
 import java.util.HexFormat;
+import java.util.Optional;
+import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -48,26 +50,38 @@ public class RefreshTokenService {
 	public sealed interface RotationResult permits Rotated, Rejected {
 	}
 
-	/** Token valido: il vecchio è revocato, {@code refreshToken} è il nuovo (in chiaro, per il cookie). */
-	public record Rotated(Long userId, String email, String refreshToken) implements RotationResult {
+	/**
+	 * Token valido: il vecchio è revocato, {@code refreshToken} è il nuovo (in chiaro, per il cookie).
+	 * {@code sessionId} è quello della sessione, invariato dalla rotazione.
+	 */
+	public record Rotated(Long userId, String email, String refreshToken, String sessionId) implements RotationResult {
 	}
 
 	/** Token assente, sconosciuto, scaduto o revocato. */
 	public record Rejected() implements RotationResult {
 	}
 
-	/** Crea un nuovo refresh token per l'utente e restituisce il valore in chiaro. */
-	@Transactional
-	public String issue(Long userId) {
-		return issue(appUserRepo.getReferenceById(userId));
+	/** Sessione chiusa da {@link #revoke}: sessionId è null per i token emessi prima delle sessioni. */
+	public record RevokedSession(Long userId, String sessionId) {
 	}
 
-	private String issue(AppUser user) {
+	/** Identificativo di una sessione nuova (login, registrazione, nuove credenziali). */
+	public static String newSessionId() {
+		return UUID.randomUUID().toString();
+	}
+
+	/** Crea un nuovo refresh token per l'utente, nella sessione indicata, e restituisce il valore in chiaro. */
+	@Transactional
+	public String issue(Long userId, String sessionId) {
+		return issue(appUserRepo.getReferenceById(userId), sessionId);
+	}
+
+	private String issue(AppUser user, String sessionId) {
 		byte[] bytes = new byte[TOKEN_BYTES];
 		random.nextBytes(bytes);
 		String raw = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
 		Instant now = clock.instant();
-		repo.save(new RefreshToken(user, hash(raw), now, now.plus(refreshTtl)));
+		repo.save(new RefreshToken(user, hash(raw), now, now.plus(refreshTtl), sessionId));
 		return raw;
 	}
 
@@ -94,18 +108,27 @@ public class RefreshTokenService {
 			return new Rejected();
 		}
 		token.setRevokedAt(now);
-		return new Rotated(user.getId(), user.getEmail(), issue(user));
+		// Stessa sessione del token ruotato; i token di prima delle sessioni ne ricevono una adesso
+		String sessionId = token.getSessionId() != null ? token.getSessionId() : newSessionId();
+		return new Rotated(user.getId(), user.getEmail(), issue(user, sessionId), sessionId);
 	}
 
-	/** Revoca il token se esiste ed è attivo. Idempotente. */
+	/**
+	 * Revoca il token se esiste ed è attivo. Idempotente.
+	 *
+	 * @return la sessione chiusa, vuoto se il token non c'era o era già revocato
+	 */
 	@Transactional
-	public void revoke(String raw) {
+	public Optional<RevokedSession> revoke(String raw) {
 		if (raw == null || raw.isBlank()) {
-			return;
+			return Optional.empty();
 		}
-		repo.findByTokenHash(hash(raw))
+		return repo.findByTokenHash(hash(raw))
 				.filter(token -> !token.isRevoked())
-				.ifPresent(token -> token.setRevokedAt(clock.instant()));
+				.map(token -> {
+					token.setRevokedAt(clock.instant());
+					return new RevokedSession(token.getAppUser().getId(), token.getSessionId());
+				});
 	}
 
 	/**

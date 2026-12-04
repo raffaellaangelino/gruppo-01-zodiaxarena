@@ -12,6 +12,7 @@ import com.l9_anagrams.auth.RefreshTokenService.Rotated;
 import com.l9_anagrams.auth.jwt.AuthCookies;
 import com.l9_anagrams.auth.jwt.JwtService;
 import com.l9_anagrams.auth.userdetails.AppUserPrincipal;
+import com.l9_anagrams.service.NotificationSseRegistry;
 
 /**
  * Apertura, rinnovo e chiusura della sessione: access token JWT + refresh token, entrambi in cookie HttpOnly.
@@ -22,16 +23,19 @@ public class AuthSessionService {
 	private final RefreshTokenService refreshTokenService;
 	private final UserDetailsService userDetailsService;
 	private final AuthCookies cookies;
+	private final NotificationSseRegistry sseRegistry;
 
 	public AuthSessionService(
 			JwtService jwtService,
 			RefreshTokenService refreshTokenService,
 			UserDetailsService userDetailsService,
-			AuthCookies cookies) {
+			AuthCookies cookies,
+			NotificationSseRegistry sseRegistry) {
 		this.jwtService = jwtService;
 		this.refreshTokenService = refreshTokenService;
 		this.userDetailsService = userDetailsService;
 		this.cookies = cookies;
+		this.sseRegistry = sseRegistry;
 	}
 
 	/** Sessione emessa: token e expiresIn per il body, cookie da mettere nell'header Set-Cookie. */
@@ -46,7 +50,8 @@ public class AuthSessionService {
 
 	/** Apre una sessione per un utente appena autenticato o registrato. */
 	public AuthSession start(AppUserPrincipal user) {
-		return session(user, refreshTokenService.issue(user.userId()));
+		String sessionId = RefreshTokenService.newSessionId();
+		return session(user, refreshTokenService.issue(user.userId(), sessionId), sessionId);
 	}
 
 	/** Rotazione del refresh token. Vuoto se il token è assente, sconosciuto, scaduto o revocato. */
@@ -55,12 +60,16 @@ public class AuthSessionService {
 			return Optional.empty();
 		}
 		UserDetails user = userDetailsService.loadUserByUsername(rotated.email());
-		return Optional.of(session(user, rotated.refreshToken()));
+		return Optional.of(session(user, rotated.refreshToken(), rotated.sessionId()));
 	}
 
-	/** Revoca il refresh token (se c'è). Idempotente. */
+	/**
+	 * Revoca il refresh token (se c'è) e chiude gli stream SSE della sua sessione, solo quelli:
+	 * gli altri dispositivi dello stesso giocatore restano collegati. Idempotente.
+	 */
 	public void logout(String refreshToken) {
-		refreshTokenService.revoke(refreshToken);
+		refreshTokenService.revoke(refreshToken).ifPresent(session -> sseRegistry.closeSession(
+				session.userId(), session.sessionId(), NotificationSseRegistry.REASON_LOGOUT));
 	}
 
 	/** Header Set-Cookie che cancellano za_access e za_refresh (Max-Age=0). */
@@ -68,8 +77,8 @@ public class AuthSessionService {
 		return headers(cookies.clearAccess(), cookies.clearRefresh());
 	}
 
-	private AuthSession session(UserDetails user, String refreshToken) {
-		String accessToken = jwtService.generateToken(user);
+	private AuthSession session(UserDetails user, String refreshToken, String sessionId) {
+		String accessToken = jwtService.generateToken(user, sessionId);
 		return new AuthSession(accessToken, jwtService.accessTtlSeconds(),
 				headers(cookies.access(accessToken), cookies.refresh(refreshToken)));
 	}

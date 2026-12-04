@@ -104,7 +104,7 @@ public class ChallengeService {
 		challenge.setExpiresAt(ExpirationService.expiresAt(now));
 		challengeRepo.save(challenge);
 
-		sseRegistry.send(challenged.getId(), "CHALLENGE_RECEIVED",
+		sseRegistry.sendAfterCommit(challenged.getId(), "CHALLENGE_RECEIVED",
 				new ChallengeEventDto(challenge.getId(), null, ChallengeStatus.PENDING.name()));
 		notificationService.notify(challenged, NotificationType.CHALLENGE_RECEIVED, challenger,
 				NotificationRefDto.challenge(challenge.getId()));
@@ -232,9 +232,9 @@ public class ChallengeService {
 		Long challengerId = challenge.getChallenger().getId();
 		rewardService.rewardMatch(match, result);
 
-		sseRegistry.send(challengerId, "MATCH_READY",
+		sseRegistry.sendAfterCommit(challengerId, "MATCH_READY",
 				new ChallengeEventDto(challenge.getId(), match.getId(), MatchStatus.READY.name()));
-		sseRegistry.send(userId, "MATCH_READY",
+		sseRegistry.sendAfterCommit(userId, "MATCH_READY",
 				new ChallengeEventDto(challenge.getId(), match.getId(), MatchStatus.READY.name()));
 		NotificationRefDto matchRef = NotificationRefDto.match(challenge.getId(), match.getId());
 		notificationService.notify(challenge.getChallenger(), NotificationType.MATCH_READY, challenged, matchRef);
@@ -242,6 +242,10 @@ public class ChallengeService {
 		return new MatchCreatedDto(match.getId());
 	}
 
+	/**
+	 * Subito e non dopo il commit: parte proprio quando la transazione viene annullata, e non annuncia
+	 * una modifica salvata (la sfida resta PENDING e si può riaccettare).
+	 */
 	private void notifyMatchFailed(Challenge challenge, Match match) {
 		ChallengeEventDto event = new ChallengeEventDto(challenge.getId(), match.getId(), MatchStatus.ENGINE_FAILED.name());
 		sseRegistry.send(challenge.getChallenger().getId(), "MATCH_FAILED", event);
@@ -266,7 +270,7 @@ public class ChallengeService {
 				.orElseThrow(() -> new ResourceNotFoundException("Sfida non trovata"));
 		requirePending(challenge);
 		cancel(challenge, ChallengeCancelReason.DECLINED);
-		sseRegistry.send(challenge.getChallenger().getId(), "CHALLENGE_STATUS_CHANGED",
+		sseRegistry.sendAfterCommit(challenge.getChallenger().getId(), "CHALLENGE_STATUS_CHANGED",
 				new ChallengeEventDto(challenge.getId(), null, ChallengeStatus.DECLINED.name()));
 		notificationService.notify(challenge.getChallenger(), NotificationType.CHALLENGE_DECLINED, challenged,
 				NotificationRefDto.challenge(challenge.getId()));
@@ -280,7 +284,7 @@ public class ChallengeService {
 				.orElseThrow(() -> new ResourceNotFoundException("Sfida non trovata"));
 		requirePending(challenge);
 		cancel(challenge, ChallengeCancelReason.WITHDRAWN);
-		sseRegistry.send(challenge.getChallenged().getId(), "CHALLENGE_STATUS_CHANGED",
+		sseRegistry.sendAfterCommit(challenge.getChallenged().getId(), "CHALLENGE_STATUS_CHANGED",
 				new ChallengeEventDto(challenge.getId(), null, ChallengeStatus.WITHDRAWN.name()));
 		notificationService.notify(challenge.getChallenged(), NotificationType.CHALLENGE_CANCELLED, challenger,
 				NotificationRefDto.challenge(challenge.getId()));

@@ -18,6 +18,9 @@ import io.jsonwebtoken.security.Keys;
 
 @Service
 public class JwtService {
+	/** Claim con l'identificativo della sessione (RefreshToken.sessionId). */
+	public static final String SESSION_CLAIM = "sid";
+
 	private final SecretKey key;
 	private final Duration accessTtl;
 
@@ -27,13 +30,20 @@ public class JwtService {
 	}
 
 	public String generateToken(UserDetails user) {
+		return generateToken(user, null);
+	}
+
+	/** Access token della sessione indicata (claim sid); senza sessione il claim manca. */
+	public String generateToken(UserDetails user, String sessionId) {
 		Date now = new Date();
-		return Jwts.builder()
+		var builder = Jwts.builder()
 				.subject(user.getUsername())
 				.issuedAt(now)
-				.expiration(new Date(now.getTime() + accessTtl.toMillis()))
-				.signWith(key)
-				.compact();
+				.expiration(new Date(now.getTime() + accessTtl.toMillis()));
+		if (sessionId != null) {
+			builder.claim(SESSION_CLAIM, sessionId);
+		}
+		return builder.signWith(key).compact();
 	}
 
 	/** Secondi di validità dell'access token: il campo "expiresIn" delle risposte di autenticazione. */
@@ -41,8 +51,8 @@ public class JwtService {
 		return accessTtl.toSeconds();
 	}
 
-	/** Dati dell'access token che servono al filtro: subject (email) e istante di emissione. */
-	public record AccessClaims(String username, Instant issuedAt) {
+	/** Dati dell'access token che servono al filtro: subject (email), istante di emissione e sessione. */
+	public record AccessClaims(String username, Instant issuedAt, String sessionId) {
 	}
 
 	public String extractUsername(String token) {
@@ -54,6 +64,7 @@ public class JwtService {
 		Claims claims = Jwts.parser().verifyWith(key).build()
 				.parseSignedClaims(token).getPayload();
 		return new AccessClaims(claims.getSubject(),
-				claims.getIssuedAt() != null ? claims.getIssuedAt().toInstant() : null);
+				claims.getIssuedAt() != null ? claims.getIssuedAt().toInstant() : null,
+				claims.get(SESSION_CLAIM, String.class));
 	}
 }

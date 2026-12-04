@@ -6,6 +6,8 @@ import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -18,9 +20,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.security.Principal;
 import java.util.List;
+import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -45,6 +49,7 @@ import com.l9_anagrams.auth.jwt.AuthCookies;
 import com.l9_anagrams.auth.jwt.JwtAuthFilter;
 import com.l9_anagrams.auth.jwt.JwtService;
 import com.l9_anagrams.auth.userdetails.AppUserPrincipal;
+import com.l9_anagrams.service.NotificationSseRegistry;
 import com.l9_anagrams.service.RegistrationService;
 
 import jakarta.servlet.http.Cookie;
@@ -81,6 +86,9 @@ class AuthControllerTest {
 	@MockitoBean
 	private PasswordResetService passwordResetService;
 
+	@MockitoBean
+	private NotificationSseRegistry sseRegistry;
+
 	private final AppUserPrincipal principal = new AppUserPrincipal(
 			7L, EMAIL, "hash", List.of(new SimpleGrantedAuthority("ROLE_USER")));
 
@@ -96,7 +104,7 @@ class AuthControllerTest {
 	@BeforeEach
 	void setUp() {
 		when(userDetailsService.loadUserByUsername(EMAIL)).thenReturn(principal);
-		when(refreshTokenService.issue(7L)).thenReturn(NEW_REFRESH);
+		when(refreshTokenService.issue(eq(7L), anyString())).thenReturn(NEW_REFRESH);
 	}
 
 	@Test
@@ -203,7 +211,7 @@ class AuthControllerTest {
 
 	@Test
 	void refreshWithValidTokenRotatesBothCookies() throws Exception {
-		when(refreshTokenService.rotate(OLD_REFRESH)).thenReturn(new Rotated(7L, EMAIL, NEW_REFRESH));
+		when(refreshTokenService.rotate(OLD_REFRESH)).thenReturn(new Rotated(7L, EMAIL, NEW_REFRESH, "session-1"));
 
 		mvc.perform(post("/api/auth/refresh").cookie(new Cookie(AuthCookies.REFRESH_COOKIE, OLD_REFRESH)))
 				.andExpect(status().isOk())
@@ -258,5 +266,35 @@ class AuthControllerTest {
 
 		verify(refreshTokenService).revoke(null);
 		verify(refreshTokenService, never()).rotate(any());
+		verify(sseRegistry, never()).closeSession(any(), any(), any());
+	}
+
+	@Test
+	void logoutClosesOnlyTheStreamsOfTheLoggedOutSession() throws Exception {
+		when(refreshTokenService.revoke(OLD_REFRESH))
+				.thenReturn(Optional.of(new RefreshTokenService.RevokedSession(7L, "session-1")));
+
+		mvc.perform(post("/api/auth/logout").cookie(new Cookie(AuthCookies.REFRESH_COOKIE, OLD_REFRESH)))
+				.andExpect(status().isNoContent());
+
+		verify(sseRegistry).closeSession(7L, "session-1", NotificationSseRegistry.REASON_LOGOUT);
+		verify(sseRegistry, never()).closeAll(any(), any());
+	}
+
+	@Test
+	void loginTokenCarriesTheSessionOfItsRefreshToken() throws Exception {
+		when(authenticationManager.authenticate(any()))
+				.thenReturn(new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities()));
+
+		MvcResult result = mvc.perform(post("/api/auth/login")
+				.contentType(MediaType.APPLICATION_JSON)
+				.content(LOGIN_BODY))
+				.andExpect(status().isOk())
+				.andReturn();
+
+		ArgumentCaptor<String> sessionId = ArgumentCaptor.forClass(String.class);
+		verify(refreshTokenService).issue(eq(7L), sessionId.capture());
+		String token = com.jayway.jsonpath.JsonPath.read(result.getResponse().getContentAsString(), "$.token");
+		assertEquals(sessionId.getValue(), jwtService.parse(token).sessionId());
 	}
 }
