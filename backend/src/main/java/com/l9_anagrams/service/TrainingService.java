@@ -110,6 +110,7 @@ public class TrainingService {
 		snapshot.setCardSnapshots(cards);
 		signRepo.findByName(ERMES_ASCENDANT_SIGN)
 				.flatMap(sign -> cardDefinitionRepo.findBySignIdAndPlanetIsNull(sign.getId()))
+				.filter(CardDefinition::isActive)
 				.ifPresent(snapshot::setAscendantCardDefinition);
 		return snapshot;
 	}
@@ -118,6 +119,7 @@ public class TrainingService {
 		Planet planet = planetRepo.findByName(planetName).orElseThrow(TrainingService::deckUnavailable);
 		Sign sign = signRepo.findByName(signName).orElseThrow(TrainingService::deckUnavailable);
 		return cardDefinitionRepo.findByPlanetIdAndSignId(planet.getId(), sign.getId())
+				.filter(CardDefinition::isActive)
 				.orElseThrow(TrainingService::deckUnavailable);
 	}
 

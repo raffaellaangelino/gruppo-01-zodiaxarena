@@ -121,12 +121,18 @@ public class PlayerCardServiceImpl implements PlayerCardService {
 		int creaturesDone = playerCardRepo
 				.findOwnedCardDefinitionIdsByType(player.getId(), CardType.CREATURE)
 				.size();
-		int creaturesTotal = cardDefinitionRepo.findByType(CardType.CREATURE).size();
+		int creaturesTotal = cardDefinitionRepo.findByType(CardType.CREATURE).stream()
+				.filter(CardDefinition::isActive)
+				.toList()
+				.size();
 
 		int ascendantsDone = playerCardRepo
 				.findOwnedCardDefinitionIdsByType(player.getId(), CardType.ASCENDANT)
 				.size();
-		int ascendantsTotal = cardDefinitionRepo.findByType(CardType.ASCENDANT).size();
+		int ascendantsTotal = cardDefinitionRepo.findByType(CardType.ASCENDANT).stream()
+				.filter(CardDefinition::isActive)
+				.toList()
+				.size();
 
 		return new CollectionResponseDto(
 				new CollectionProgressDto(

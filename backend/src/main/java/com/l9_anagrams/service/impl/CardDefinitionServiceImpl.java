@@ -21,7 +21,7 @@ public class CardDefinitionServiceImpl implements CardDefinitionService {
 	@Override
 	@Transactional(readOnly = true)
 	public List<CardDefinitionResponseDto> getAll() {
-		return repo.findAll().stream().map(CardDefinitionResponseDto::from).toList();
+		return repo.findByActiveTrue().stream().map(CardDefinitionResponseDto::from).toList();
 	}
 
 }

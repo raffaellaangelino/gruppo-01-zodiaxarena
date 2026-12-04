@@ -54,4 +54,10 @@ public interface CardDefinitionRepo extends JpaRepository<CardDefinition, Long> 
 	 * di caricare l'intera entità CardDefinition in memoria.
 	 */
 	boolean existsByPlanetIdAndSignId(Long planetId, Long signId);
+
+	@EntityGraph(attributePaths = { "sign", "planet" })
+	List<CardDefinition> findByActiveTrue();
+
+	@EntityGraph(attributePaths = { "sign", "planet" })
+	List<CardDefinition> findByActive(boolean active);
 }

@@ -36,14 +36,14 @@ public class CardDefinition {
 
     private String imgId;
 
+    @Column(nullable = false)
+    private boolean active = true;
+
     public CardDefinition() {
 
     }
 
     // CREATURA: ha sempre un pianeta
-    public CardDefinition(Sign sign, Planet planet, String imgId) {
-        this.type = CardType.CREATURE;
-        this.house = House.I;
         this.sign = sign;
         this.planet = planet;
         this.imgId = imgId;
