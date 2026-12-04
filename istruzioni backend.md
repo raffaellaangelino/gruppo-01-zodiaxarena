@@ -70,3 +70,10 @@ Gli endpoint sotto `/api/backoffice/**` richiedono autenticazione JWT con ruolo 
 - Le carte inattive non devono comparire nel catalogo pubblico o essere selezionate come nuove carte operative.
 - I pacchetti ritirati non vengono eliminati: restano disponibili nella cronologia e nelle aperture già effettuate.
 - Modifiche ai pacchetti si applicano alle configurazioni future; gli `PackOpening` già creati restano immutati.
+
+### Sfide nel backoffice
+
+- Non esistono endpoint CRUD backoffice per `/api/backoffice/challenges/**`.
+- Le sfide restano gestite esclusivamente dagli endpoint player esistenti sotto `/api/challenges/**`.
+- Gli admin non possono creare, modificare o cancellare sfide direttamente in questa fase.
+- Una revisione futura può aggiungere sola lettura oppure cancellazione amministrativa `PENDING -> CANCELLED`, senza cambiare direttamente match, deck snapshot o stato del motore.
