@@ -36,6 +36,7 @@ import com.l9_anagrams.enums.TradeSide;
 import com.l9_anagrams.enums.TradeStatus;
 import com.l9_anagrams.repo.CardDefinitionRepo;
 import com.l9_anagrams.repo.DeckRepo;
+import com.l9_anagrams.repo.FriendshipRepo;
 import com.l9_anagrams.repo.PlayerCardRepo;
 import com.l9_anagrams.repo.PlayerRepo;
 import com.l9_anagrams.repo.TradeRepo;
@@ -63,7 +64,7 @@ class TradeServiceRecycleTest {
 	private final NotificationService notificationService = mock(NotificationService.class);
 
 	private final TradeService tradeService = new TradeService(tradeRepo, mock(PlayerRepo.class),
-			mock(CardDefinitionRepo.class), new TradableCopiesCalculator(playerCardRepo, deckRepo),
+			mock(CardDefinitionRepo.class), mock(FriendshipRepo.class), new TradableCopiesCalculator(playerCardRepo, deckRepo),
 			sseRegistry, notificationService, mock(EntityManager.class));
 
 	private final Player me = player(ME);

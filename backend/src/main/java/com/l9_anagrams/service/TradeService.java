@@ -28,6 +28,7 @@ import com.l9_anagrams.entity.Player;
 import com.l9_anagrams.entity.PlayerCard;
 import com.l9_anagrams.entity.Trade;
 import com.l9_anagrams.entity.TradeItem;
+import com.l9_anagrams.enums.FriendshipStatus;
 import com.l9_anagrams.enums.NotificationType;
 import com.l9_anagrams.enums.TradeInvalidReason;
 import com.l9_anagrams.enums.TradeSide;
@@ -37,6 +38,7 @@ import com.l9_anagrams.exception.ApiException;
 import com.l9_anagrams.exception.ConflictException;
 import com.l9_anagrams.exception.ResourceNotFoundException;
 import com.l9_anagrams.repo.CardDefinitionRepo;
+import com.l9_anagrams.repo.FriendshipRepo;
 import com.l9_anagrams.repo.PlayerRepo;
 import com.l9_anagrams.repo.TradeRepo;
 import com.l9_anagrams.service.TradableCopiesCalculator.Inventory;
@@ -62,6 +64,7 @@ public class TradeService {
 	private final TradeRepo tradeRepo;
 	private final PlayerRepo playerRepo;
 	private final CardDefinitionRepo cardDefinitionRepo;
+	private final FriendshipRepo friendshipRepo;
 	private final TradableCopiesCalculator tradableCopies;
 	private final NotificationSseRegistry sseRegistry;
 	private final NotificationService notificationService;
@@ -71,6 +74,7 @@ public class TradeService {
 			TradeRepo tradeRepo,
 			PlayerRepo playerRepo,
 			CardDefinitionRepo cardDefinitionRepo,
+			FriendshipRepo friendshipRepo,
 			TradableCopiesCalculator tradableCopies,
 			NotificationSseRegistry sseRegistry,
 			NotificationService notificationService,
@@ -78,6 +82,7 @@ public class TradeService {
 		this.tradeRepo = tradeRepo;
 		this.playerRepo = playerRepo;
 		this.cardDefinitionRepo = cardDefinitionRepo;
+		this.friendshipRepo = friendshipRepo;
 		this.tradableCopies = tradableCopies;
 		this.sseRegistry = sseRegistry;
 		this.notificationService = notificationService;
@@ -342,12 +347,15 @@ public class TradeService {
 	}
 
 	/**
-	 * TODO(96-amicizie): l'entità Friendship non esiste ancora (task 96-backend-amicizie).
-	 * Quando arriva, sostituire questo corpo con la verifica dell'amicizia tra i due giocatori;
-	 * il resto del service non cambia. Finché manca, ogni coppia di giocatori risulta amica.
+	 * Amici = riga Friendship ACCEPTED tra i due (§19): una sola riga per coppia, con l'id più
+	 * basso in playerLow. Una richiesta ancora PENDING non basta.
 	 */
 	private boolean areFriends(Player first, Player second) {
-		return true;
+		long lowId = Math.min(first.getId(), second.getId());
+		long highId = Math.max(first.getId(), second.getId());
+		return friendshipRepo
+				.findByPlayerLowIdAndPlayerHighIdAndStatus(lowId, highId, FriendshipStatus.ACCEPTED)
+				.isPresent();
 	}
 
 	// -------------------------------------------------------------- controlli
