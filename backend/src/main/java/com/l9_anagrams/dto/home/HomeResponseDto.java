@@ -20,6 +20,6 @@ public record HomeResponseDto(
 		ProgressDto missions,
 		@Schema(description = "Packs. Null if the shop has no packs on sale", nullable = true)
 		HomePacksDto packs,
-		@Schema(description = "Full moon. Null until the lunar cycle is defined", nullable = true)
+		@Schema(description = "Next full moon and whether the faction change window of the current cycle is open")
 		FullMoonDto fullMoon) {
 }

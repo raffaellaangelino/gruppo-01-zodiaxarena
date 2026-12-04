@@ -69,7 +69,7 @@ public class PackOpening {
     @Column(nullable = false)
     private boolean sunFound;
 
-    // Servirà anche al limite ONCE_PER_LUNAR_CYCLE
+    // Serve anche al limite ONCE_PER_LUNAR_CYCLE: lo imposta ShopService con l'orologio del ciclo lunare
     @Column(nullable = false)
     private Instant openedAt;
 

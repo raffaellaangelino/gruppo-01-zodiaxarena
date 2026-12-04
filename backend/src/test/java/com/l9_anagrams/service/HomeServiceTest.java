@@ -8,8 +8,10 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -23,6 +25,7 @@ import com.l9_anagrams.dto.ChallengeListResponseDto;
 import com.l9_anagrams.dto.PlayerReferenceDto;
 import com.l9_anagrams.dto.deck.DeckResponse;
 import com.l9_anagrams.dto.home.CardThumbDto;
+import com.l9_anagrams.dto.home.FullMoonDto;
 import com.l9_anagrams.dto.home.HomeResponseDto;
 import com.l9_anagrams.dto.home.ProgressDto;
 import com.l9_anagrams.dto.home.WaitingItemDto;
@@ -56,7 +59,8 @@ class HomeServiceTest {
 	private final MissionService missionService = mock(MissionService.class);
 
 	private final HomeService home = new HomeService(challengeService, tradeService, deckService, shopService,
-			deckRepo, cardDefinitionRepo, missionService);
+			deckRepo, cardDefinitionRepo, missionService,
+			new LunarCalendar(Clock.fixed(Instant.parse("2026-12-03T10:00:00Z"), ZoneOffset.UTC)));
 
 	private final PlayerReferenceDto alice = new PlayerReferenceDto(2L, "alice");
 	private final PlayerReferenceDto bob = new PlayerReferenceDto(3L, "bob");
@@ -80,7 +84,8 @@ class HomeServiceTest {
 		assertNull(dto.packs());
 		assertEquals(new ProgressDto(0, 5), dto.rewardedChallenges());
 		assertEquals(new ProgressDto(0, 4), dto.missions());
-		assertNull(dto.fullMoon());
+		// ciclo 2026-11-24T14:53:33Z → 2026-12-24T01:28:15Z: finestra della Fazione chiusa
+		assertEquals(new FullMoonDto(Instant.parse("2026-12-24T01:28:15Z"), false), dto.fullMoon());
 	}
 
 	@Test

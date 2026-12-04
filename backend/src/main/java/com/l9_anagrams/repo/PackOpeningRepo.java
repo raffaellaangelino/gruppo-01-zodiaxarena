@@ -25,7 +25,7 @@ public interface PackOpeningRepo extends JpaRepository<PackOpening, Long> {
 
 	/**
 	 * Ultima apertura di un pacchetto da parte del giocatore.
-	 * Servirà al limite ONCE_PER_LUNAR_CYCLE (LIMIT_REACHED, availableAgainAt): per ora è un TODO.
+	 * Serve al limite ONCE_PER_LUNAR_CYCLE (LIMIT_REACHED, availableAgainAt).
 	 */
 	Optional<PackOpening> findFirstByPlayerIdAndPackIdOrderByOpenedAtDesc(Long playerId, Long packId);
 }

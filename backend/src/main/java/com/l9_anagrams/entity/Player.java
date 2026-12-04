@@ -1,6 +1,9 @@
 package com.l9_anagrams.entity;
 
+import java.time.Instant;
 import java.time.LocalDateTime;
+
+import org.hibernate.annotations.ColumnDefault;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -47,6 +50,17 @@ public class Player {
     private God god;
 
     private LocalDateTime lastGodChange;
+
+    /**
+     * Ultimo cambio di Fazione dopo la prima scelta (la prima scelta non lo valorizza):
+     * al massimo uno per ciclo lunare, nella finestra della luna piena. null = mai cambiata.
+     */
+    private Instant factionChangedAt;
+
+    /** Impostazione "Note del Rotolo" (GET/PUT /api/players/me/settings). */
+    @ColumnDefault("true")
+    @Column(nullable = false)
+    private boolean replayNotes = true;
 
     @Column(nullable = false)
     private int pityCounter = 0;

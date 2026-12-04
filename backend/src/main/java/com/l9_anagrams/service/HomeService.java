@@ -1,5 +1,6 @@
 package com.l9_anagrams.service;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -15,6 +16,7 @@ import org.springframework.stereotype.Service;
 import com.l9_anagrams.dto.ChallengeItemDto;
 import com.l9_anagrams.dto.deck.DeckResponse;
 import com.l9_anagrams.dto.home.CardThumbDto;
+import com.l9_anagrams.dto.home.FullMoonDto;
 import com.l9_anagrams.dto.home.HomeDeckDto;
 import com.l9_anagrams.dto.home.HomePacksDto;
 import com.l9_anagrams.dto.home.HomeResponseDto;
@@ -55,6 +57,7 @@ public class HomeService {
 	private final DeckRepo deckRepo;
 	private final CardDefinitionRepo cardDefinitionRepo;
 	private final MissionService missionService;
+	private final LunarCalendar lunarCalendar;
 
 	public HomeResponseDto getHome(String email, Long playerId) {
 		return new HomeResponseDto(
@@ -63,7 +66,14 @@ public class HomeService {
 				deck(email, playerId),
 				missionService.dailyMissionsToday(playerId),
 				packs(playerId),
-				null); // TODO luna piena: il ciclo lunare non è ancora definito (PackPurchaseLimit)
+				fullMoon());
+	}
+
+	/** Prossima luna piena (inizio del prossimo ciclo) e finestra di cambio Fazione del ciclo in corso. */
+	private FullMoonDto fullMoon() {
+		Instant now = lunarCalendar.now();
+		LunarCycle cycle = lunarCalendar.cycleAt(now);
+		return new FullMoonDto(cycle.end(), cycle.isFactionWindowOpen(now));
 	}
 
 	// ------------------------------------------------------------ Ti aspettano

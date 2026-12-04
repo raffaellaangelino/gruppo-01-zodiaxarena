@@ -12,6 +12,7 @@ import java.util.Set;
 import java.util.random.RandomGenerator;
 import java.util.stream.Collectors;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -34,6 +35,7 @@ import com.l9_anagrams.enums.PackPurchaseLimit;
 import com.l9_anagrams.enums.PackSlotType;
 import com.l9_anagrams.enums.PackUnavailableReason;
 import com.l9_anagrams.exception.ApiErrorCode;
+import com.l9_anagrams.exception.ApiException;
 import com.l9_anagrams.exception.ConflictException;
 import com.l9_anagrams.exception.ResourceNotFoundException;
 import com.l9_anagrams.repo.CardDefinitionRepo;
@@ -60,6 +62,7 @@ public class ShopService {
 	private final PlayerCardRepo playerCardRepo;
 	private final PackDrawer packDrawer;
 	private final RandomGenerator random;
+	private final LunarCalendar lunarCalendar;
 
 	public ShopService(
 			PlayerRepo playerRepo,
@@ -68,7 +71,8 @@ public class ShopService {
 			CardDefinitionRepo cardDefinitionRepo,
 			PlayerCardRepo playerCardRepo,
 			PackDrawer packDrawer,
-			RandomGenerator random) {
+			RandomGenerator random,
+			LunarCalendar lunarCalendar) {
 		this.playerRepo = playerRepo;
 		this.packDefinitionRepo = packDefinitionRepo;
 		this.packOpeningRepo = packOpeningRepo;
@@ -76,15 +80,17 @@ public class ShopService {
 		this.playerCardRepo = playerCardRepo;
 		this.packDrawer = packDrawer;
 		this.random = random;
+		this.lunarCalendar = lunarCalendar;
 	}
 
 	/** GET /api/shop/packs */
 	@Transactional(readOnly = true)
 	public ShopPacksResponseDto listPacks(Long playerId) {
 		Player player = playerRepo.findById(playerId).orElseThrow(ShopService::playerNotFound);
-		Instant now = Instant.now();
+		Instant now = lunarCalendar.now();
+		LunarCycle cycle = lunarCalendar.cycleAt(now);
 		List<PackDto> packs = packDefinitionRepo.findByActiveTrueOrderBySortOrderAsc().stream()
-				.map(pack -> toPackDto(pack, player, now))
+				.map(pack -> toPackDto(pack, player, now, cycle, lastOpenedAt(playerId, pack)))
 				.toList();
 		return new ShopPacksResponseDto(player.getCredits(), sunCounter(player.getPityCounter()), packs);
 	}
@@ -92,6 +98,10 @@ public class ShopService {
 	/**
 	 * POST /api/shop/packs/{code}/purchase. Paga e apre nella stessa transazione:
 	 * se qualcosa fallisce, crediti e collezione restano come prima.
+	 *
+	 * Limite ONCE_PER_LUNAR_CYCLE: si controlla dopo il lock sul giocatore, quindi due acquisti
+	 * concorrenti dello stesso giocatore non lo superano; se l'acquisto fallisce l'apertura non viene
+	 * salvata e il limite non si consuma.
 	 */
 	@Transactional
 	public PackOpeningResponseDto purchase(Long playerId, String code, String idempotencyKey) {
@@ -111,9 +121,11 @@ public class ShopService {
 
 		PackDefinition pack = packDefinitionRepo.findByCodeAndActiveTrue(code)
 				.orElseThrow(() -> new ResourceNotFoundException("Pacchetto non trovato"));
-		Unavailability unavailable = unavailability(pack, player, Instant.now());
+		Instant now = lunarCalendar.now();
+		Unavailability unavailable = unavailability(pack, player, now, lunarCalendar.cycleAt(now),
+				lastOpenedAt(playerId, pack));
 		if (unavailable != null) {
-			throw unavailableException(unavailable.reason(), pack, player);
+			throw unavailableException(unavailable, pack, player);
 		}
 
 		Map<CardRarity, BigDecimal> starOdds = starOdds(pack);
@@ -140,6 +152,8 @@ public class ShopService {
 		opening.setBalanceAfter(player.getCredits());
 		opening.setSunCounterAfter(draw.pityAfter());
 		opening.setSunFound(draw.sunFound());
+		// stesso orologio del ciclo lunare: il limite confronta openedAt con il ciclo
+		opening.setOpenedAt(now);
 
 		// Nuova = non posseduta prima e non già uscita in questo pacchetto
 		Set<Long> seen = new HashSet<>(owned);
@@ -167,8 +181,9 @@ public class ShopService {
 
 	// --- catalogo ---------------------------------------------------------------
 
-	private PackDto toPackDto(PackDefinition pack, Player player, Instant now) {
-		Unavailability unavailable = unavailability(pack, player, now);
+	private PackDto toPackDto(PackDefinition pack, Player player, Instant now, LunarCycle cycle,
+			Instant lastOpenedAt) {
+		Unavailability unavailable = unavailability(pack, player, now, cycle, lastOpenedAt);
 		return new PackDto(
 				pack.getCode(),
 				pack.getName(),
@@ -206,27 +221,47 @@ public class ShopService {
 		return guarantees;
 	}
 
-	/** Motivo per cui il pacchetto non si compra ora, o null se si può comprare. */
-	static Unavailability unavailability(PackDefinition pack, Player player, Instant now) {
+	/** Ultima apertura del pacchetto da parte del giocatore, solo se il pacchetto ha un limite per ciclo. */
+	private Instant lastOpenedAt(Long playerId, PackDefinition pack) {
+		if (pack.getPurchaseLimit() != PackPurchaseLimit.ONCE_PER_LUNAR_CYCLE) {
+			return null;
+		}
+		return packOpeningRepo.findFirstByPlayerIdAndPackIdOrderByOpenedAtDesc(playerId, pack.getId())
+				.map(PackOpening::getOpenedAt)
+				.orElse(null);
+	}
+
+	/**
+	 * Motivo per cui il pacchetto non si compra ora, o null se si può comprare.
+	 *
+	 * @param cycle        ciclo lunare in corso
+	 * @param lastOpenedAt ultima apertura del pacchetto da parte del giocatore (null se mai aperto)
+	 */
+	static Unavailability unavailability(PackDefinition pack, Player player, Instant now, LunarCycle cycle,
+			Instant lastOpenedAt) {
 		if (pack.getReleasedAt() != null && pack.getReleasedAt().isAfter(now)) {
 			return new Unavailability(PackUnavailableReason.NOT_YET_RELEASED, pack.getReleasedAt());
 		}
-		// TODO ciclo lunare: per ONCE_PER_LUNAR_CYCLE, se packOpeningRepo
-		// .findFirstByPlayerIdAndPackIdOrderByOpenedAtDesc cade nel ciclo corrente →
-		// LIMIT_REACHED con availableAgainAt = inizio del ciclo successivo. Per ora il limite non ha effetto.
+		if (pack.getPurchaseLimit() == PackPurchaseLimit.ONCE_PER_LUNAR_CYCLE
+				&& lastOpenedAt != null && cycle.contains(lastOpenedAt)) {
+			// di nuovo disponibile alla prossima luna piena, inizio del ciclo successivo
+			return new Unavailability(PackUnavailableReason.LIMIT_REACHED, cycle.end());
+		}
 		if (player.getCredits() < pack.getPrice()) {
 			return new Unavailability(PackUnavailableReason.INSUFFICIENT_CREDITS, null);
 		}
 		return null;
 	}
 
-	private static ConflictException unavailableException(
-			PackUnavailableReason reason, PackDefinition pack, Player player) {
-		return switch (reason) {
+	private static RuntimeException unavailableException(
+			Unavailability unavailable, PackDefinition pack, Player player) {
+		return switch (unavailable.reason()) {
 			case INSUFFICIENT_CREDITS -> new ConflictException(ApiErrorCode.INSUFFICIENT_CREDITS,
 					"Crediti insufficienti: mancano " + (pack.getPrice() - player.getCredits()));
-			case LIMIT_REACHED -> new ConflictException(ApiErrorCode.LIMIT_REACHED,
-					"Pacchetto già aperto in questo ciclo lunare");
+			// availableAgainAt in fieldErrors, come il reason di TRADE_NO_LONGER_VALID
+			case LIMIT_REACHED -> new ApiException(HttpStatus.CONFLICT, ApiErrorCode.LIMIT_REACHED,
+					"Pacchetto già aperto in questo ciclo lunare",
+					Map.of("availableAgainAt", List.of(unavailable.availableAgainAt().toString())));
 			case NOT_YET_RELEASED -> new ConflictException(ApiErrorCode.NOT_YET_RELEASED,
 					"Pacchetto non ancora disponibile");
 		};
