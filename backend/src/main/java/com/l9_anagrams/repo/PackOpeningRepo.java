@@ -28,4 +28,6 @@ public interface PackOpeningRepo extends JpaRepository<PackOpening, Long> {
 	 * Servirà al limite ONCE_PER_LUNAR_CYCLE (LIMIT_REACHED, availableAgainAt): per ora è un TODO.
 	 */
 	Optional<PackOpening> findFirstByPlayerIdAndPackIdOrderByOpenedAtDesc(Long playerId, Long packId);
+
+	boolean existsByPackId(Long packId);
 }
