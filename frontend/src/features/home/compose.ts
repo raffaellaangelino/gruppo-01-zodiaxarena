@@ -5,6 +5,7 @@ import type { DeckDto } from '@/features/decks/dto'
 import { skyWarnings } from '@/features/decks/sky'
 import { toDeck } from '@/features/decks/dto'
 import type { HomeSummary, WaitingItem } from '@/features/home/types'
+import type { MissionsBoard } from '@/features/missions/api'
 import type { ShopCatalog } from '@/features/shop/types'
 import type { Trade } from '@/features/trades/types'
 
@@ -18,14 +19,16 @@ import type { Trade } from '@/features/trades/types'
  * - "Ti aspettano" comprende anche gli scambi ricevuti in attesa (`GET /api/trades?box=RECEIVED`).
  * - Pacchetti: dal Negozio (`GET /api/shop/packs`), quanti se ne possono aprire con il saldo (il
  *   più economico) e il contatore del Sole; se il Negozio non risponde, `null` ("In arrivo").
- * - Sfide premiate, missioni e luna piena non hanno ancora una fonte: `null`, e la Home non li
- *   mostra.
+ * - Sfide premiate e missioni del giorno: dalle Missioni (`GET /api/missions`); se non rispondono,
+ *   `null` ("In arrivo").
+ * - La luna piena non ha ancora una fonte: `null`, e la Home non la mostra.
  *
  * @param toPlay Sfide da giocare (ricevute in attesa e giocate non ancora viste).
  * @param deck Il primo mazzo del giocatore, oppure `null`.
  * @param catalog Catalogo delle carte.
  * @param tradesReceived Scambi ricevuti.
  * @param shop Il Negozio, oppure `null` se non ha risposto.
+ * @param missions Le missioni, oppure `null` se non hanno risposto.
  * @returns I dati della Home.
  */
 export function composeHome(
@@ -34,6 +37,7 @@ export function composeHome(
   catalog: Catalog,
   tradesReceived: Trade[] = [],
   shop: ShopCatalog | null = null,
+  missions: MissionsBoard | null = null,
 ): HomeSummary {
   const cheapest = shop && shop.packs.length > 0 ? Math.min(...shop.packs.map((p) => p.price)) : 0
   const waiting: WaitingItem[] = [
@@ -65,14 +69,17 @@ export function composeHome(
       })),
   ]
   return {
-    rewardedChallenges: null,
+    rewardedChallenges: missions?.rewardedChallenges ?? null,
     waiting,
     deck: deck && {
       name: deck.name,
       valid: deck.valid && skyWarnings(deck.slots, catalog).length === 0,
       cards: toDeck(deck, catalog).cards.map(cardThumb),
     },
-    missions: null,
+    missions: missions && {
+      done: missions.daily.items.filter((m) => m.completed).length,
+      total: missions.daily.items.length,
+    },
     packs:
       shop && cheapest > 0
         ? { affordable: Math.floor(shop.balance / cheapest), sunCounter: shop.sunCounter }

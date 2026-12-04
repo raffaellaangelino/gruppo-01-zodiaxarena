@@ -1,6 +1,7 @@
 import type { QueryClient } from '@tanstack/react-query'
 import { refreshChallenges } from '@/features/challenges/queries'
 import { refreshFriends } from '@/features/friends/queries'
+import { MISSIONS_KEY } from '@/features/missions/queries'
 import { refreshNotifications } from '@/features/notifications/queries'
 import { playerSummaryQuery } from '@/features/player/queries'
 import { refreshTrades } from '@/features/trades/queries'
@@ -21,7 +22,7 @@ const challenges: Refresher = (queryClient) =>
 /** Missione completata: le missioni, il saldo (crediti nella barra) e la Home. */
 const missions: Refresher = (queryClient) =>
   Promise.all([
-    queryClient.invalidateQueries({ queryKey: ['missions'] }),
+    queryClient.invalidateQueries({ queryKey: MISSIONS_KEY }),
     queryClient.invalidateQueries({ queryKey: playerSummaryQuery.queryKey }),
     queryClient.invalidateQueries({ queryKey: ['home'] }),
   ])

@@ -1,99 +1,239 @@
-import { Icon } from '@/components/ui/Icon'
-import { LineTitle } from '@/components/ui/LineTitle'
-import { TilePanel } from '@/components/panels/TilePanel'
+import { newChallengePath } from '@/app/paths'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { PorticoBackdrop } from '@/components/layout/PorticoBackdrop'
-import { shouldUseMocks } from '@/config/env'
-import { MissionSection, type MissionTask } from '@/features/missions/components/MissionSection'
-import { SpecialMissionPanel } from '@/features/missions/components/SpecialMissionPanel'
-import './missions.css'
-
-/*
- * Missioni della tavola Missioni, con i premi dell'economia del 12/11 (giornaliere 5 crediti,
- * settimanali 25). Sono dati di esempio (`shouldUseMocks`), con l'etichetta "Dati di esempio":
- * il backend delle missioni non esiste ancora.
- */
-const DAILY_MISSIONS: readonly MissionTask[] = [
-  { id: 'daily-play', title: 'Gioca 2 sfide', done: 2, total: 2, reward: 5 },
-  { id: 'daily-scroll', title: 'Guarda un Rotolo fino al Verdetto', done: 1, total: 1, reward: 5 },
-  { id: 'daily-pack', title: 'Apri un pacchetto', done: 0, total: 1, reward: 5 },
-]
-
-const WEEKLY_MISSIONS: readonly MissionTask[] = [
-  { id: 'weekly-wins', title: 'Vinci 5 sfide', done: 3, total: 5, reward: 25 },
-  { id: 'weekly-trades', title: 'Proponi 2 scambi', done: 1, total: 2, reward: 25 },
-  { id: 'weekly-recycle', title: 'Ricicla 5 doppioni', done: 0, total: 5, reward: 25 },
-]
+import { ScrollPanel } from '@/components/panels/ScrollPanel'
+import { TilePanel } from '@/components/panels/TilePanel'
+import { Constellation } from '@/components/progress/Constellation'
+import { CreditAmount } from '@/components/ui/CreditAmount'
+import { GoldLink } from '@/components/ui/GoldButton'
+import { Icon } from '@/components/ui/Icon'
+import { LineTitle } from '@/components/ui/LineTitle'
+import { ELEMENT_LABELS, SIGN_GLYPHS, SIGN_LABELS } from '@/domain/labels'
+import { SIGN_ELEMENT, toSignCode } from '@/domain/rules'
+import type { Mission, MissionProgress, SpecialMission } from '@/features/missions/api'
+import { lastDayLabel, MISSIONS_COPY as COPY, renewsLabel } from '@/features/missions/messages'
+import { useMissions } from '@/features/missions/queries'
 
 /**
- * Missioni del giorno e della settimana e sfida speciale. Con il backend vero, finché il server
- * non conta i progressi, la pagina dice come funzioneranno invece di mostrare numeri finti.
+ * Quando si rinnova un periodo: clessidra e testo, accanto al titolo. Su telefono resta solo il
+ * tempo ("tra 23 ore", "lunedì"): la clessidra dice già che è un rinnovo e il titolo non va a capo.
  */
-export function MissionsPage() {
+function Renews({ prefix, when }: { prefix: string; when: string }) {
   return (
-    <main className="mx-auto w-full max-w-[90rem] px-4 pt-(--shell-top) pb-[calc(var(--shell-bottom)+2rem)] xl:px-8">
-      <title>Missioni · Zodiax Arena</title>
-      <PorticoBackdrop />
-      <PageHeader title="Missioni" />
-      <div className="mt-6">
-        {shouldUseMocks() ? (
-          <div className="missions-page__layout">
-            <div className="missions-page__sections">
-              <MissionSection
-                title="Del giorno"
-                reset="Si rinnovano tra 6 ore"
-                missions={DAILY_MISSIONS}
-              />
-              <MissionSection
-                title="Della settimana"
-                reset="Si rinnovano lunedì"
-                missions={WEEKLY_MISSIONS}
-              />
-            </div>
-            <aside aria-label="Sfida speciale">
-              <SpecialMissionPanel />
-            </aside>
-          </div>
-        ) : (
-          <MissionsComing />
-        )}
-      </div>
-    </main>
+    <span className="flex shrink-0 items-center gap-1.5 text-text-muted type-caption">
+      <Icon name="scadenza" size={14} className="text-gold" />
+      <span>
+        <span className="max-sm:sr-only">{prefix} </span>
+        {when}
+      </span>
+    </span>
   )
 }
 
-/** Le missioni non sono ancora attive: cosa saranno e quanto valgono (economia del 12/11). */
-function MissionsComing() {
-  const kinds = [
-    { title: 'Del giorno', text: 'Tre obiettivi, 5 crediti ciascuno.' },
-    { title: 'Della settimana', text: 'Tre obiettivi, 25 crediti ciascuno.' },
-    {
-      title: 'Sfida speciale',
-      text: "Una a settimana, 30 crediti; una volta al mese anche l'Ascendente del segno della stagione.",
-    },
-  ]
+/** Filo d'oro che si riempie, con il conto "6/10". */
+function ProgressLine({ title, progress }: { title: string; progress: MissionProgress }) {
+  const { done, total } = progress
   return (
-    <TilePanel className="max-w-[44rem]">
-      <div className="flex flex-col gap-4 px-6 pt-5 pb-5">
-        <LineTitle stretch>In arrivo</LineTitle>
-        <p className="text-text type-body">
-          Le missioni si attivano appena il server terrà il conto dei tuoi progressi. I crediti
-          arriveranno da soli quando ne completi una.
-        </p>
-        <ul className="flex flex-col">
-          {kinds.map((kind) => (
-            <li
-              key={kind.title}
-              className="flex items-start gap-3 border-t border-line-soft py-3 first:border-t-0"
+    <span className="flex min-w-0 items-center gap-3">
+      <progress
+        aria-label={COPY.progress(title, done, total)}
+        value={Math.min(done, total)}
+        max={total}
+        className="h-1 min-w-0 flex-1 appearance-none overflow-hidden rounded-full bg-text-muted/25 [&::-moz-progress-bar]:bg-gold [&::-webkit-progress-bar]:bg-text-muted/25 [&::-webkit-progress-value]:rounded-full [&::-webkit-progress-value]:bg-gold"
+      />
+      <span aria-hidden="true" className="w-11 text-right text-text-soft tabular-nums type-meta">
+        {Math.min(done, total)}/{total}
+      </span>
+    </span>
+  )
+}
+
+/** "Fatta": al posto della barra, quando la missione è completata. */
+function Done() {
+  return (
+    <span className="flex items-center gap-1.5 text-success type-meta-strong">
+      <Icon name="conferma" size={16} />
+      {COPY.done}
+    </span>
+  )
+}
+
+/**
+ * Una missione: titolo, avanzamento e crediti. Completata resta in lista, spenta, con "Fatta" al
+ * posto della barra. Su telefono, e nei pannelli stretti (`stacked`), la barra va sotto il titolo.
+ */
+function MissionRow({ mission, stacked = false }: { mission: Mission; stacked?: boolean }) {
+  const { title, progress, reward, completed } = mission
+  const below = stacked ? 'col-start-1 row-start-2' : 'max-sm:col-start-1 max-sm:row-start-2'
+  return (
+    <li
+      className={`relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-5 gap-y-2 border-t border-line-soft py-3 first:border-t-0 ${stacked ? '' : 'sm:grid-cols-[minmax(0,1fr)_minmax(9rem,13rem)_4.5rem]'}`}
+    >
+      <span
+        className={`min-w-0 type-body-strong ${completed ? 'text-text-muted' : 'text-text'} ${stacked ? 'col-span-2' : ''}`}
+      >
+        {title}
+      </span>
+      <span className={below}>
+        {completed ? <Done /> : <ProgressLine title={title} progress={progress} />}
+      </span>
+      <span className={`flex justify-end ${stacked ? 'row-start-2' : 'max-sm:row-span-2'}`}>
+        <span className="sr-only">{COPY.rewardLabel(reward)}</span>
+        <span aria-hidden="true">
+          <CreditAmount
+            amount={reward}
+            size="s"
+            label={false}
+            sign="+"
+            tone={completed ? 'muted' : 'gold'}
+          />
+        </span>
+      </span>
+    </li>
+  )
+}
+
+/** La sfida speciale della settimana: obiettivo, elemento della stagione, crediti e Ascendente. */
+function SpecialPanel({ special, now }: { special: SpecialMission; now: number }) {
+  const sign = special.ascendantOfSeason ? toSignCode(special.ascendantOfSeason) : null
+  return (
+    <TilePanel aria-label={COPY.special} className="shrink-0">
+      <div className="flex flex-col gap-3 px-6 pt-5 pb-5">
+        <div className="flex items-center gap-4">
+          <LineTitle stretch>{COPY.special}</LineTitle>
+          <Renews prefix={COPY.renewOne} when={renewsLabel(special.renewsAt, now)} />
+        </div>
+        <p className="text-text type-body-strong">{special.title}</p>
+        {sign && (
+          <p className="-mt-2 text-text-muted type-meta">
+            Elemento della stagione:{' '}
+            <b className="text-text-soft">{ELEMENT_LABELS[SIGN_ELEMENT[sign]]}</b>
+          </p>
+        )}
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-5">
+          {special.completed ? (
+            <Done />
+          ) : (
+            <ProgressLine title={special.title} progress={special.progress} />
+          )}
+          <span>
+            <span className="sr-only">{COPY.rewardLabel(special.reward)}</span>
+            <span aria-hidden="true">
+              <CreditAmount
+                amount={special.reward}
+                size="s"
+                label={false}
+                sign="+"
+                tone={special.completed ? 'muted' : 'gold'}
+              />
+            </span>
+          </span>
+        </div>
+        {sign && (
+          <p className="flex items-start gap-3 border-t border-line-soft pt-3">
+            <span
+              aria-hidden="true"
+              className={`mt-px font-symbol text-[1.25rem] leading-none ${special.ascendantClaimed ? 'text-text-muted' : 'text-gold'}`}
             >
-              <Icon name="missione" size={18} className="mt-0.5 shrink-0 text-gold" />
-              <span className="text-text-soft type-body">
-                <b className="text-text">{kind.title}</b> · {kind.text}
+              {SIGN_GLYPHS[sign]}
+            </span>
+            {special.ascendantClaimed ? (
+              <span className="text-text-muted type-meta">{COPY.ascendantClaimed}</span>
+            ) : (
+              <span className="flex flex-col">
+                <span className="text-text type-meta-strong">
+                  + {COPY.ascendant(SIGN_LABELS[sign])}
+                </span>
+                <span className="text-text-muted type-caption">{COPY.ascendantFirst}</span>
               </span>
-            </li>
-          ))}
-        </ul>
+            )}
+          </p>
+        )}
       </div>
     </TilePanel>
+  )
+}
+
+/**
+ * Missioni (tavola Missioni, X04): cosa fare oggi, in settimana e nel mese, quanto vale, quanto
+ * manca. Dati del backend (`GET /api/missions`); i crediti arrivano da soli, non c'è niente da
+ * riscuotere. A sinistra le missioni del giorno e della settimana (liste che scorrono: il backend
+ * può aggiungerne), a destra la sfida speciale, l'evento del mese e come si contano: avanzano solo
+ * le sfide premiate, e la pagina lo dice, altrimenti tre sfide con lo stesso amico che valgono 1
+ * sembrerebbero un errore. "Nuova sfida" in testata: è l'unico modo per avanzare. La pagina è
+ * ferma su desktop; si aggiorna da sola dopo ogni sfida, ogni Rotolo visto e ogni missione
+ * completata.
+ */
+export function MissionsPage() {
+  const { board, updatedAt } = useMissions()
+  const { daily, weekly, special, monthly, rewardedChallenges } = board
+  // "Adesso" è l'ora dei dati (niente orologio durante il disegno)
+  const now = updatedAt
+
+  return (
+    <main className="mx-auto flex w-full max-w-360 flex-col px-4 pt-(--shell-top) pb-(--shell-bottom) xl:h-dvh xl:px-8">
+      <title>Missioni · Zodiax Arena</title>
+      <PorticoBackdrop />
+      <PageHeader
+        title={COPY.title}
+        aside={
+          <GoldLink to={newChallengePath()} className="w-50 max-sm:w-full">
+            {COPY.newChallenge}
+          </GoldLink>
+        }
+      >
+        {/* Come si contano: senza questa riga, tre sfide con lo stesso amico che valgono 1
+            sembrerebbero un errore */}
+        <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-text-muted type-meta">
+          <span className="flex items-center gap-3">
+            <span className="text-text type-meta-strong">{COPY.rewardedToday}</span>
+            <Constellation progress={rewardedChallenges} width={84} />
+            <span className="text-text-soft tabular-nums">
+              {rewardedChallenges.done}/{rewardedChallenges.total}
+            </span>
+          </span>
+          <span>{COPY.rulesText}</span>
+        </p>
+      </PageHeader>
+      <div className="mt-6 grid min-h-0 flex-1 gap-8 pb-4 xl:grid-cols-[minmax(0,1fr)_25rem] xl:pb-8">
+        <div className="flex min-h-0 flex-col gap-6 xl:h-full">
+          <ScrollPanel
+            title={COPY.daily}
+            aside={<Renews prefix={COPY.renew} when={renewsLabel(daily.renewsAt, now)} />}
+          >
+            {daily.items.length === 0 ? (
+              <li className="py-3 text-text-muted type-body">{COPY.empty}</li>
+            ) : (
+              daily.items.map((m) => <MissionRow key={m.id} mission={m} />)
+            )}
+          </ScrollPanel>
+          <ScrollPanel
+            title={COPY.weekly}
+            aside={<Renews prefix={COPY.renew} when={renewsLabel(weekly.renewsAt, now)} />}
+          >
+            {weekly.items.length === 0 ? (
+              <li className="py-3 text-text-muted type-body">{COPY.empty}</li>
+            ) : (
+              weekly.items.map((m) => <MissionRow key={m.id} mission={m} />)
+            )}
+          </ScrollPanel>
+        </div>
+
+        <div className="flex min-h-0 flex-col gap-6 xl:h-full">
+          {special && <SpecialPanel special={special} now={now} />}
+          {monthly && monthly.items.length > 0 && (
+            <ScrollPanel
+              className="min-h-38"
+              title={COPY.monthly}
+              aside={<Renews prefix={COPY.until} when={lastDayLabel(monthly.renewsAt)} />}
+            >
+              {monthly.items.map((m) => (
+                <MissionRow key={m.id} mission={m} stacked />
+              ))}
+            </ScrollPanel>
+          )}
+        </div>
+      </div>
+    </main>
   )
 }

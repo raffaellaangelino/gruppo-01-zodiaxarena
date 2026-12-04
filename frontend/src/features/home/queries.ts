@@ -11,6 +11,7 @@ import type { HomeSummary } from '@/features/home/types'
 import { playerSummaryQuery, usePlayerSummary } from '@/features/player/queries'
 import { SHOP_KEY } from '@/features/shop/queries'
 import type { ShopCatalog } from '@/features/shop/types'
+import { missionsQuery } from '@/features/missions/queries'
 import { tradesQuery, useTrades } from '@/features/trades/queries'
 import { request } from '@/lib/http'
 
@@ -45,14 +46,15 @@ const homeDeckQuery = (deckId: number | null) =>
  */
 async function warmComposedHome(client: QueryClient): Promise<HomeSummary> {
   const player = await client.ensureQueryData(playerSummaryQuery)
-  const [toPlay, catalog, deck, trades, shop] = await Promise.all([
+  const [toPlay, catalog, deck, trades, shop, missions] = await Promise.all([
     client.ensureQueryData(challengesQuery('TO_PLAY')),
     client.ensureQueryData(catalogQuery),
     client.ensureQueryData(homeDeckQuery(player.deckIds[0] ?? null)),
     client.ensureQueryData(tradesQuery('RECEIVED')),
     client.ensureQueryData(homeShopQuery).catch(() => null),
+    client.ensureQueryData(missionsQuery).catch(() => null),
   ])
-  return composeHome(toPlay, deck, catalog, trades, shop)
+  return composeHome(toPlay, deck, catalog, trades, shop, missions)
 }
 
 /** Richiesta dei dati della Home: la usano il caricamento iniziale e la pagina. */
@@ -77,7 +79,8 @@ function useComposedHome(): HomeSummary {
   const deck = useSuspenseQuery(homeDeckQuery(deckId)).data
   const trades = useTrades('RECEIVED')
   const shop = useQuery(homeShopQuery).data ?? null
-  return composeHome(toPlay, deck, catalog, trades, shop)
+  const missions = useQuery(missionsQuery).data ?? null
+  return composeHome(toPlay, deck, catalog, trades, shop, missions)
 }
 
 /**
