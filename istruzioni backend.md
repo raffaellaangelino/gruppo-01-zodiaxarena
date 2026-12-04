@@ -34,3 +34,39 @@ La sfida si crea una sola volta: dopo averla giocata non si ricrea al riavvio.
 Per ripartire da zero: `docker compose down -v` e poi `docker compose up -d` (cancella tutto il database locale).
 
 L'account di test precedente (`mail@example.com`) è stato rimosso.
+
+## Contratto Backoffice
+
+Gli endpoint sotto `/api/backoffice/**` richiedono autenticazione JWT con ruolo `ADMIN`.
+
+| Area | Endpoint | Metodo | Risultato |
+|---|---|---|---|
+| Utenti admin | `/api/backoffice/admin-users` | `POST` | Crea `AppUser` ADMIN e relativo `Player` completo; `201` |
+| Carte | `/api/backoffice/cards` | `GET` | Lista tutte le definizioni, attive e inattive |
+| Carte | `/api/backoffice/cards/{id}` | `GET` | Dettaglio backoffice di una definizione |
+| Carte | `/api/backoffice/cards` | `POST` | Crea una definizione carta; `201` |
+| Carte | `/api/backoffice/cards/{id}` | `PUT` | Aggiorna una definizione carta |
+| Carte | `/api/backoffice/cards/{id}` | `DELETE` | Soft delete: imposta `active=false`; `204` |
+| Carte | `/api/backoffice/cards/{id}/restore` | `POST` | Ripristina una definizione; `200` |
+| Pacchetti | `/api/backoffice/packs` | `GET` | Lista tutti i pacchetti |
+| Pacchetti | `/api/backoffice/packs/{id}` | `GET` | Dettaglio pacchetto con slot e star odds |
+| Pacchetti | `/api/backoffice/packs` | `POST` | Crea pacchetto, slot e probabilità; `201` |
+| Pacchetti | `/api/backoffice/packs/{id}` | `PUT` | Sostituisce configurazione del pacchetto |
+| Pacchetti | `/api/backoffice/packs/{id}/retire` | `POST` | Ritira il pacchetto senza cancellarne lo storico; `204` |
+| Pacchetti | `/api/backoffice/packs/{id}/restore` | `POST` | Ripristina un pacchetto ritirato |
+| Pacchetti | `/api/backoffice/packs/{id}` | `DELETE` | Hard delete solo se il pacchetto non ha aperture storiche; altrimenti `409` |
+
+### Sicurezza
+
+- `401 UNAUTHORIZED`: token mancante, invalido o scaduto.
+- `403 FORBIDDEN`: utente autenticato senza ruolo `ADMIN`.
+- `404 RESOURCE_NOT_FOUND`: risorsa o profilo player non trovato.
+- `409 CONFLICT`: configurazione duplicata, dati incoerenti o eliminazione bloccata dallo storico.
+- `400 VALIDATION_ERROR`: corpo o parametri non validi.
+
+### Regole di conservazione
+
+- Le carte vengono disattivate, non eliminate fisicamente: `CardDefinition` resta referenziabile da collezioni, mazzi, aperture e snapshot.
+- Le carte inattive non devono comparire nel catalogo pubblico o essere selezionate come nuove carte operative.
+- I pacchetti ritirati non vengono eliminati: restano disponibili nella cronologia e nelle aperture già effettuate.
+- Modifiche ai pacchetti si applicano alle configurazioni future; gli `PackOpening` già creati restano immutati.

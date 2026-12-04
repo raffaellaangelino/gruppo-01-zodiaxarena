@@ -25,7 +25,7 @@ public class OpenApiConfig {
 				.info(new Info()
 						.title("Zodiax Backend")
 						.version("1.0")
-						.description("API Doc"))
+						.description("Zodiax Arena REST API. Authenticate player endpoints with a JWT bearer token. Endpoints under /api/backoffice/** require the ADMIN role. Card and pack backoffice deletion preserves historical references using inactive or retired state."))
 				// Autenticazione Authorization: Bearer <jwt> (contratto §1):
 				// abilita il pulsante "Authorize" in Swagger UI
 				.components(new Components()

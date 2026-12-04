@@ -22,6 +22,7 @@ import com.l9_anagrams.dto.PlayerCardResponseDto;
 import com.l9_anagrams.dto.RecycleItemDto;
 import com.l9_anagrams.dto.RecycleRequestDto;
 import com.l9_anagrams.dto.RecycleResponseDto;
+import com.l9_anagrams.entity.CardDefinition;
 import com.l9_anagrams.entity.Deck;
 import com.l9_anagrams.entity.Player;
 import com.l9_anagrams.entity.PlayerCard;
