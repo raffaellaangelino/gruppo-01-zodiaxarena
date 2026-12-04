@@ -23,7 +23,7 @@ public record WaitingItemDto(
 		LocalDateTime receivedAt,
 		@Schema(description = "Cards the player would receive") Integer cardsOffered,
 		@Schema(description = "Cards the player would give") Integer cardsRequested,
-		@Schema(description = "Null until trades have an expiry (Q-12)") LocalDateTime expiresAt) {
+		@Schema(description = "Expiry: createdAt + 7 days") LocalDateTime expiresAt) {
 
 	public static final String CHALLENGE_RECEIVED = "CHALLENGE_RECEIVED";
 	public static final String REPLAY_UNSEEN = "REPLAY_UNSEEN";

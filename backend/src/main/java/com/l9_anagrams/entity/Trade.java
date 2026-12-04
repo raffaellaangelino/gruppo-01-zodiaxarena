@@ -43,7 +43,7 @@ public class Trade {
 	@Column(nullable = false)
 	private LocalDateTime createdAt;
 
-	// TODO Q-12: scadenza degli scambi (proposta 7 giorni); per ora sempre null
+	// Scadenza (B3): createdAt + 7 giorni, impostata alla proposta
 	private LocalDateTime expiresAt;
 
 	private LocalDateTime respondedAt;
