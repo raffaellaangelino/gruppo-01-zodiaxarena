@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient, useSuspenseQuery } from '@tanstack/react-query'
 import { useCatalog } from '@/features/cards/queries'
 import { useCollection } from '@/features/collection/queries'
+import { HOME_KEY } from '@/features/home/keys'
 import { playerSummaryQuery, usePlayerSummary } from '@/features/player/queries'
 import { fetchOpening, fetchShop, purchasePack, type ShopSampleContext } from '@/features/shop/api'
 import type { PackOpening } from '@/features/shop/types'
@@ -49,6 +50,8 @@ export function usePurchasePack() {
       )
       void queryClient.invalidateQueries({ queryKey: [...SHOP_KEY, 'packs'] })
       void queryClient.invalidateQueries({ queryKey: ['collection'] })
+      // Pacchetti acquistabili e contatore del Sole nella Home
+      void queryClient.invalidateQueries({ queryKey: HOME_KEY })
     },
   })
 }

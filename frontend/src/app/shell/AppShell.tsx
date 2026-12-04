@@ -30,9 +30,7 @@ export function AppShell() {
   const { token } = useAuth()
   // Un altro account (cambiato in un'altra scheda) riapre lo stream con i suoi eventi
   const account = token ? getJwtSubject(token) : null
-  // Con i dati di esempio attivi tutto è finto (tranne la Guida, che non ha dati). Con il backend
-  // vero la Home, finché non c'è il suo endpoint, si compone dalle API che esistono e nasconde il
-  // resto (`features/home/compose`): niente di finto da segnalare.
+  // Con i dati di esempio attivi tutto è finto (tranne la Guida, che non ha dati)
   const showsSampleData = shouldUseMocks() && pathname !== PATHS.guide
 
   return (

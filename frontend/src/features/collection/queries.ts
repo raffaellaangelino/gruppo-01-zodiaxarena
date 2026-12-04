@@ -5,6 +5,7 @@ import { fetchCollection, recycleCopies } from '@/features/collection/api'
 import { playerSummaryQuery } from '@/features/player/queries'
 import { toEntries } from '@/features/collection/album'
 import type { Collection, CollectionEntry } from '@/features/collection/types'
+import { HOME_KEY } from '@/features/home/keys'
 
 /** Richiesta della collezione. Cambia quando arrivano carte (pacchetti, scambi): la si riscarica entrando. */
 export const collectionQuery = queryOptions({
@@ -51,6 +52,8 @@ export function useRecycle() {
       void queryClient.invalidateQueries({ queryKey: collectionQuery.queryKey })
       void queryClient.invalidateQueries({ queryKey: ['shop'] })
       void queryClient.invalidateQueries({ queryKey: ['trades'] })
+      // Saldo (pacchetti acquistabili) e scambi annullati nella Home
+      void queryClient.invalidateQueries({ queryKey: HOME_KEY })
     },
   })
 }

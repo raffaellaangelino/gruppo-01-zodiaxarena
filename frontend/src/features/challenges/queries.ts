@@ -1,6 +1,7 @@
 import { queryOptions, useSuspenseQuery, type QueryClient } from '@tanstack/react-query'
 import { fetchChallenges } from '@/features/challenges/api'
 import type { Challenge, ChallengeBox } from '@/features/challenges/types'
+import { HOME_KEY } from '@/features/home/keys'
 import { MISSIONS_KEY } from '@/features/missions/queries'
 import { playerSummaryQuery } from '@/features/player/queries'
 import { pollInterval } from '@/features/live/liveStatus'
@@ -10,7 +11,8 @@ export const CHALLENGES_KEY = ['challenges'] as const
 
 /**
  * Riscarica tutto quello che dipende dalle sfide: le due liste, il riepilogo del giocatore (da
- * cui la barra legge il contatore delle sfide da giocare e i crediti vinti) e le missioni. Da
+ * cui la barra legge il contatore delle sfide da giocare e i crediti vinti), le missioni e la Home
+ * ("Ti aspettano", sfide premiate). Da
  * chiamare dopo ogni azione su una sfida (lancio, rifiuto, ritiro, accettazione, partita vista).
  *
  * @param queryClient Cache delle richieste.
@@ -22,6 +24,7 @@ export async function refreshChallenges(queryClient: QueryClient): Promise<void>
     queryClient.invalidateQueries({ queryKey: playerSummaryQuery.queryKey }),
     // I progressi delle missioni avanzano con le sfide giocate e i Rotoli visti
     queryClient.invalidateQueries({ queryKey: MISSIONS_KEY }),
+    queryClient.invalidateQueries({ queryKey: HOME_KEY }),
   ])
 }
 
