@@ -33,8 +33,6 @@ export const AUTH_ENABLED = true
  * si mette a `true` qui e basta: le pagine non cambiano.
  */
 export const BACKEND_READY = {
-  /** `GET /api/home` (contratto §3.2): dati della Home. */
-  home: false,
   /** `GET /api/players/search?q=` (§10.1): cercare l'avversario. */
   playerSearch: true,
   /** `GET /api/decks/{id}` (§5.1, più mazzi per giocatore): il tuo Cielo con le carte. */

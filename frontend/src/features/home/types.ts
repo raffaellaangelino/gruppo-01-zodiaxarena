@@ -38,21 +38,21 @@ export interface ActiveDeck {
 }
 
 /**
- * Dati della Home: `GET /api/home` (contratto API §3.2).
- * Un solo endpoint per tutta la Home, caricato all'ingresso con il riepilogo del giocatore.
- * Finché il backend non lo ha, la Home li compone dalle API che esistono (`features/home/compose`)
- * e le parti senza fonte valgono `null`: non si mostrano, invece di numeri finti.
+ * Dati della Home, caricati all'ingresso con il riepilogo del giocatore: tutto da `GET /api/home`
+ * (contratto API §3.2) tranne il Cielo, che è quello con cui giochi le sfide
+ * (`features/home/queries`). Le parti senza fonte valgono `null`: non si mostrano, invece di
+ * numeri finti.
  */
 export interface HomeSummary {
-  /** Sfide premiate oggi: le prime 5 del giorno danno ricompense. `null` finché il backend non le ha. */
+  /** Sfide premiate oggi: le prime 5 del giorno danno ricompense. */
   rewardedChallenges: Progress | null
   /** "Ti aspettano": sfide ricevute, Rotoli da guardare, scambi ricevuti. */
   waiting: WaitingItem[]
   /** Il Cielo in uso; `null` se il giocatore non ne ha. */
   deck: ActiveDeck | null
-  /** Missioni del giorno; `null` finché il backend non le ha. */
+  /** Missioni del giorno completate, su quelle attive. */
   missions: Progress | null
-  /** Pacchetti; `null` finché il backend non ha il Negozio. */
+  /** Pacchetti; `null` se il Negozio non ne ha in vendita. */
   packs: {
     /** Pacchetti base acquistabili con il saldo attuale. */
     affordable: number
@@ -67,3 +67,6 @@ export interface HomeSummary {
     windowOpen: boolean
   } | null
 }
+
+/** Quello che arriva da `GET /api/home`: tutta la Home tranne il Cielo. */
+export type HomeData = Omit<HomeSummary, 'deck'>

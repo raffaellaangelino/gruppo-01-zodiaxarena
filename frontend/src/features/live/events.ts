@@ -1,6 +1,7 @@
 import type { QueryClient } from '@tanstack/react-query'
 import { refreshChallenges } from '@/features/challenges/queries'
 import { refreshFriends } from '@/features/friends/queries'
+import { HOME_KEY } from '@/features/home/keys'
 import { MISSIONS_KEY } from '@/features/missions/queries'
 import { refreshNotifications } from '@/features/notifications/queries'
 import { playerSummaryQuery } from '@/features/player/queries'
@@ -12,19 +13,15 @@ export const EVENTS_PATH = '/challenges/events'
 /** Riscarica una parte dei dati. */
 export type Refresher = (queryClient: QueryClient) => Promise<unknown>
 
-/** Sfide: le liste, il riepilogo (contatore della barra) e la Home. */
-const challenges: Refresher = (queryClient) =>
-  Promise.all([
-    refreshChallenges(queryClient),
-    queryClient.invalidateQueries({ queryKey: ['home'] }),
-  ])
+/** Sfide: le liste, il riepilogo (contatore della barra), le missioni e la Home. */
+const challenges: Refresher = refreshChallenges
 
 /** Missione completata: le missioni, il saldo (crediti nella barra) e la Home. */
 const missions: Refresher = (queryClient) =>
   Promise.all([
     queryClient.invalidateQueries({ queryKey: MISSIONS_KEY }),
     queryClient.invalidateQueries({ queryKey: playerSummaryQuery.queryKey }),
-    queryClient.invalidateQueries({ queryKey: ['home'] }),
+    queryClient.invalidateQueries({ queryKey: HOME_KEY }),
   ])
 
 /**
