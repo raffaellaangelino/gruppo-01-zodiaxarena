@@ -20,6 +20,28 @@ export const MATCH_COPY = {
     DRAW: { word: 'Pareggio', phrase: '«Due fili della stessa lunghezza. Li taglio insieme.»' },
   } satisfies Record<MatchOutcome, { word: string; phrase: string }>,
   atropo: 'Atropo',
+  /** Ricompensa davanti al trono (FOUNDATIONS, Verdetto; economia 07/11). */
+  reward: {
+    /** @param n Crediti della sfida. */
+    credits: (n: number) => `+${n}`,
+    creditsWord: 'crediti',
+    won: 'Sfida vinta',
+    played: 'Sfida giocata',
+    /** @param done Premiate oggi. @param total Limite del giorno. */
+    today: (done: number, total: number) => `${done} di ${total} premiate oggi`,
+    none: 'Nessun credito per questa sfida',
+    exhausted: 'Ricompense di oggi esaurite',
+    /** @param nick Avversario. */
+    alreadyAgainst: (nick: string) => `Già premiata oggi contro ${nick}`,
+    rule: 'Ogni giorno si premiano 5 sfide, una per avversario',
+    /** @param title Missione. @param credits Crediti. */
+    mission: (title: string, credits: number) =>
+      `Missione completata: ${title} · +${credits} crediti`,
+    /** @param n Missioni. @param credits Crediti in tutto. */
+    missions: (n: number, credits: number) => `${n} missioni completate · +${credits} crediti`,
+    /** @param name Carta (l'Ascendente della stagione, dalla missione speciale). */
+    ascendant: (name: string) => `Nuova carta: ${name}`,
+  },
   /** Racconto nell'arena (tavola Sfide-Rotolo). */
   arena: {
     exit: 'Esci dal Rotolo',

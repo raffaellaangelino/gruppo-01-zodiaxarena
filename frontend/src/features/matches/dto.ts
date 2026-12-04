@@ -45,6 +45,13 @@ export interface EngineResultDto {
   log: EngineEventDto[]
 }
 
+/** Cosa ha ricevuto chi guarda (`MatchRewardsDto`). */
+export interface MatchRewardsDto {
+  credits: number
+  missionsCompleted: { id: number; title: string; reward: number }[]
+  ascendant: number | null
+}
+
 /** Risposta di `GET /api/matches/{id}`. */
 export interface MatchDto {
   id: number
@@ -52,6 +59,7 @@ export interface MatchDto {
   playedAt: string | null
   players: Record<MatchSide, { id: number; nickname: string; god: GodCode }>
   result: EngineResultDto
+  rewards?: MatchRewardsDto | null
 }
 
 /**
@@ -230,5 +238,12 @@ export function toMatch(dto: MatchDto): Match {
     tieBreaker: result.tieBreaker,
     decks,
     events,
+    rewards: dto.rewards
+      ? {
+          credits: dto.rewards.credits,
+          missions: dto.rewards.missionsCompleted ?? [],
+          ascendantId: dto.rewards.ascendant ?? null,
+        }
+      : null,
   }
 }
