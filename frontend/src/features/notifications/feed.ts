@@ -1,190 +1,218 @@
 import { matchPath, PATHS, tradeProposalPath } from '@/app/paths'
 import type { IconName } from '@/components/ui/Icon'
-import type { Challenge } from '@/features/challenges/types'
-import type { FriendRequest } from '@/features/friends/types'
-import type { Trade } from '@/features/trades/types'
-import { parseApiDate } from '@/lib/dates'
+import type { NotificationDto } from '@/features/notifications/api'
 
-/** Una notifica: cosa è successo, quando e, se c'è, cosa fare. */
+/** Una notifica pronta per la campanella e per gli avvisi. */
 export interface GameNotification {
-  /** Stabile per lo stesso evento: serve a ricordare se l'hai già letta. */
-  id: string
+  /** Id del backend: serve a segnarla come letta. */
+  id: number
+  type: NotificationDto['type']
+  read: boolean
   icon: IconName
-  /** Il giocatore coinvolto, in grassetto nel testo. */
-  who: string
-  /** Il resto della frase, dopo il nome. */
+  /** Testo prima del nome, se la frase non comincia con il giocatore. */
+  before?: string
+  /** Il giocatore coinvolto, in grassetto; assente nelle notifiche del sistema. */
+  who?: string
+  /** Il resto della frase. */
   text: string
-  /** Data e ora dell'evento (come le manda il backend). */
+  /** Data e ora dell'evento. */
   at: string
   action?: { label: string; to: string }
-  /**
-   * L'ha fatto l'altro giocatore (ti sfida, ha accettato, ha rifiutato): solo questi diventano anche
-   * un avviso a comparsa quando arrivano mentre giochi. Ciò che segue una tua azione no: l'avviso
-   * della tua azione c'è già.
-   */
-  byOther: boolean
+  /** La sfida, lo scambio o la richiesta d'amicizia a cui si riferisce. */
+  challengeId?: number
+  tradeId?: number
+  friendshipId?: number
 }
 
-/** Quante notifiche al massimo nel pannello. */
-const LIMIT = 30
+/**
+ * Traduce una notifica del backend nelle frasi della tavola Notifiche, con l'azione che serve. Un
+ * tipo che il frontend non conosce ancora non si mostra (`null`): meglio niente che una frase vaga.
+ *
+ * @param dto La notifica del backend.
+ * @returns La notifica da mostrare, o `null`.
+ */
+export function toGameNotification(dto: NotificationDto): GameNotification | null {
+  const who = dto.actor?.nickname
+  const { challengeId, matchId, tradeId, friendshipId } = dto.ref
+  const base = {
+    id: dto.id,
+    type: dto.type,
+    read: dto.read,
+    at: dto.createdAt,
+    who,
+    challengeId,
+    tradeId,
+    friendshipId,
+  }
+  switch (dto.type) {
+    case 'CHALLENGE_RECEIVED':
+      return {
+        ...base,
+        icon: 'sfide',
+        text: 'ti sfida. Accetta o rifiuta.',
+        action: { label: 'Gioca', to: PATHS.challenges },
+      }
+    case 'MATCH_READY':
+      return {
+        ...base,
+        icon: 'rotolo',
+        before: 'La partita con ',
+        text: ' è pronta: il Rotolo ti aspetta.',
+        action: matchId !== undefined ? { label: 'Guarda', to: matchPath(matchId) } : undefined,
+      }
+    case 'CHALLENGE_DECLINED':
+      return { ...base, icon: 'sfide', text: 'ha rifiutato la sfida.' }
+    case 'CHALLENGE_CANCELLED':
+      return { ...base, icon: 'sfide', text: 'ha ritirato la sfida.' }
+    case 'CHALLENGE_EXPIRED':
+      return who
+        ? { ...base, icon: 'scadenza', text: 'non ha risposto: la sfida è scaduta.' }
+        : { ...base, icon: 'scadenza', text: 'Una sfida è scaduta senza risposta.' }
+    case 'TRADE_RECEIVED':
+      return {
+        ...base,
+        icon: 'scambi',
+        text: 'ti propone uno scambio.',
+        action:
+          tradeId !== undefined ? { label: 'Rispondi', to: tradeProposalPath(tradeId) } : undefined,
+      }
+    case 'TRADE_ACCEPTED':
+      return {
+        ...base,
+        icon: 'scambi',
+        text: 'ha accettato il tuo scambio.',
+        action: { label: 'Collezione', to: PATHS.collection },
+      }
+    case 'TRADE_DECLINED':
+      return { ...base, icon: 'scambi', text: 'ha rifiutato il tuo scambio.' }
+    case 'TRADE_WITHDRAWN':
+      return { ...base, icon: 'scambi', text: 'ha ritirato la sua proposta.' }
+    case 'TRADE_INVALID':
+      return {
+        ...base,
+        icon: 'scambi',
+        before: 'Lo scambio con ',
+        text: ' non è più valido: una carta non c’era più.',
+      }
+    case 'FRIEND_REQUEST_RECEIVED':
+      return {
+        ...base,
+        icon: 'gruppo',
+        text: 'ti chiede l’amicizia.',
+        action: { label: 'Rispondi', to: PATHS.friends },
+      }
+    case 'FRIEND_REQUEST_ACCEPTED':
+      return {
+        ...base,
+        icon: 'gruppo',
+        before: 'Tu e ',
+        text: ' ora siete amici.',
+        action: { label: 'Amici', to: PATHS.friends },
+      }
+    case 'MISSION_COMPLETED':
+      return {
+        ...base,
+        icon: 'crediti',
+        who: undefined,
+        text: 'Missione completata: i crediti sono già nel tuo saldo.',
+        action: { label: 'Missioni', to: PATHS.missions },
+      }
+    case 'FACTION_WINDOW_OPEN':
+      return {
+        ...base,
+        icon: 'luna-piena',
+        who: undefined,
+        text: 'È luna piena: puoi cambiare Fazione.',
+        action: { label: 'Fazione', to: PATHS.faction },
+      }
+    case 'SUN_GUARANTEED_NEXT':
+      return {
+        ...base,
+        icon: 'sole',
+        who: undefined,
+        text: 'Il Sole è garantito nella prossima Stella che apri.',
+        action: { label: 'Negozio', to: PATHS.shop },
+      }
+    default:
+      return null
+  }
+}
+
+/** La frase intera, senza grassetto: per gli avvisi e per i lettori di schermo. */
+export function notificationSentence(n: GameNotification): string {
+  if (!n.who) return n.text
+  return n.before ? `${n.before}${n.who}${n.text}` : `${n.who} ${n.text}`
+}
 
 /**
- * Le notifiche ricavate dai dati veri che il gioco ha già (sfide e scambi), finché il backend
- * non ha le sue (contratto §11). Stesse frasi della tavola Notifiche; ogni evento ha l'azione che
- * serve, se ce n'è una. Dalla più recente.
+ * Una partita pronta per una sfida che non hai inviato tu: l'hai accettata tu, quindi la stai già
+ * guardando. Il backend la notifica a entrambi; per chi ha accettato non è una novità.
  *
- * @param toPlay Sfide da giocare (ricevute in attesa e partite non ancora viste).
- * @param sent Sfide inviate.
- * @param received Scambi ricevuti.
- * @param closed Scambi chiusi.
- * @param friendRequests Richieste d'amicizia ricevute, in attesa.
- * @param limit Quante al massimo (il pannello ne mostra {@link LIMIT}; gli avvisi le guardano tutte).
- * @returns Le notifiche.
+ * @param n La notifica.
+ * @param sentChallengeIds Gli id di tutte le sfide inviate dal giocatore.
+ * @returns Vero se la notifica è il seguito di una tua azione.
  */
-export function notificationsFrom(
-  toPlay: Challenge[],
-  sent: Challenge[],
-  received: Trade[],
-  closed: Trade[],
-  friendRequests: FriendRequest[] = [],
-  limit = LIMIT,
-): GameNotification[] {
-  const list: GameNotification[] = []
-  for (const r of friendRequests)
-    list.push({
-      id: `amicizia-${r.id}`,
-      byOther: true,
-      icon: 'gruppo',
-      who: r.other.nickname,
-      text: 'ti chiede l’amicizia.',
-      at: r.createdAt,
-      action: { label: 'Rispondi', to: PATHS.friends },
-    })
-  for (const c of toPlay) {
-    const who = c.opponent.nickname
-    if (c.status === 'PENDING' && c.direction === 'RECEIVED')
-      list.push({
-        id: `sfida-${c.id}`,
-        byOther: true,
-        icon: 'sfide',
-        who,
-        text: 'ti sfida. Accetta o rifiuta.',
-        at: c.createdAt,
-        action: { label: 'Gioca', to: PATHS.challenges },
-      })
-    if (c.status === 'PLAYED' && c.matchId !== null)
-      list.push({
-        id: `partita-${c.matchId}`,
-        byOther: c.direction === 'SENT',
-        icon: 'rotolo',
-        who,
-        text: c.direction === 'SENT' ? 'ha accettato. Il Rotolo è pronto.' : 'la partita è pronta.',
-        at: c.createdAt,
-        action: { label: 'Guarda', to: matchPath(c.matchId) },
-      })
+export function isOwnMatchReady(n: GameNotification, sentChallengeIds: Set<number>): boolean {
+  return (
+    n.type === 'MATCH_READY' && n.challengeId !== undefined && !sentChallengeIds.has(n.challengeId)
+  )
+}
+
+/** Ciò che aspetta ancora una tua risposta: sfide, proposte di scambio, richieste d'amicizia. */
+export interface OpenItems {
+  challenges: Set<number>
+  trades: Set<number>
+  friendRequests: Set<number>
+}
+
+/**
+ * Una notifica che chiedeva una risposta ("ti sfida", "ti propone", "ti chiede l'amicizia") a cui
+ * hai già risposto, qui o su un altro dispositivo, o che nel frattempo è stata ritirata: non ha
+ * più niente da farti fare.
+ *
+ * @param n La notifica.
+ * @param open Ciò che aspetta ancora una risposta.
+ * @returns Vero se la notifica è superata.
+ */
+export function isHandled(n: GameNotification, open: OpenItems): boolean {
+  switch (n.type) {
+    case 'CHALLENGE_RECEIVED':
+      return n.challengeId !== undefined && !open.challenges.has(n.challengeId)
+    case 'TRADE_RECEIVED':
+      return n.tradeId !== undefined && !open.trades.has(n.tradeId)
+    case 'FRIEND_REQUEST_RECEIVED':
+      return n.friendshipId !== undefined && !open.friendRequests.has(n.friendshipId)
+    default:
+      return false
   }
-  for (const c of sent) {
-    const who = c.opponent.nickname
-    if (c.status === 'DECLINED')
-      list.push({
-        id: `sfida-${c.id}-no`,
-        byOther: true,
-        icon: 'sfide',
-        who,
-        text: 'ha rifiutato la sfida.',
-        at: c.createdAt,
-      })
-    if (c.status === 'EXPIRED')
-      list.push({
-        id: `sfida-${c.id}-scaduta`,
-        byOther: false,
-        icon: 'scadenza',
-        who,
-        text: 'non ha risposto: la sfida è scaduta.',
-        at: c.createdAt,
-      })
-  }
-  for (const t of received.filter((t) => t.status === 'PENDING')) {
-    const n = t.receive.reduce((s, c) => s + c.quantity, 0)
-    const m = t.give.reduce((s, c) => s + c.quantity, 0)
-    list.push({
-      id: `scambio-${t.id}`,
-      byOther: true,
-      icon: 'scambi',
-      who: t.counterpart.nickname,
-      text: `ti propone uno scambio: ${n} ${n === 1 ? 'carta' : 'carte'} contro ${m}.`,
-      at: t.createdAt,
-      action: { label: 'Rispondi', to: tradeProposalPath(t.id) },
-    })
-  }
-  for (const t of closed) {
-    const who = t.counterpart.nickname
-    const mine = t.direction === 'SENT'
-    const base = { icon: 'scambi' as IconName, who, at: t.createdAt, byOther: true }
-    if (t.status === 'COMPLETED')
-      list.push({
-        ...base,
-        id: `scambio-${t.id}-ok`,
-        byOther: mine,
-        text: mine ? 'ha accettato il tuo scambio.' : 'ha concluso lo scambio con te.',
-        action: { label: 'Collezione', to: PATHS.collection },
-      })
-    if (t.status === 'DECLINED' && mine)
-      list.push({ ...base, id: `scambio-${t.id}-no`, text: 'ha rifiutato il tuo scambio.' })
-    if (t.status === 'WITHDRAWN' && !mine)
-      list.push({ ...base, id: `scambio-${t.id}-ritirato`, text: 'ha ritirato la sua proposta.' })
-    if (t.status === 'INVALID')
-      list.push({
-        ...base,
-        id: `scambio-${t.id}-invalido`,
-        byOther: false,
-        text: 'lo scambio non è più valido: una carta non c’era più.',
-      })
-  }
-  return list.sort((a, b) => parseApiDate(b.at) - parseApiDate(a.at)).slice(0, limit)
 }
 
 /** Per quanti giorni una notifica resta nel pannello: oltre, sparisce da sola. */
 export const KEEP_DAYS = 7
 
-/** Insiemi di notifiche ricordati su questo dispositivo, per giocatore: lette e rimosse. */
-const key = (kind: 'lette' | 'tolte', playerId: number) => `za.notifiche.${kind}.${playerId}`
-
-function readIds(kind: 'lette' | 'tolte', playerId: number): Set<string> {
-  try {
-    return new Set(JSON.parse(localStorage.getItem(key(kind, playerId)) ?? '[]') as string[])
-  } catch {
-    return new Set()
-  }
-}
-
-function writeIds(kind: 'lette' | 'tolte', playerId: number, ids: Set<string>): void {
-  try {
-    localStorage.setItem(key(kind, playerId), JSON.stringify([...ids].slice(-300)))
-  } catch {
-    // Spazio pieno o disattivato: le notifiche tornano come prima, nessun danno
-  }
-}
+/** Le notifiche tolte dal pannello, ricordate su questo dispositivo (il backend non le cancella). */
+const removedKey = (playerId: number) => `za.notifiche.rimosse.${playerId}`
 
 /**
- * Le notifiche già lette su questo dispositivo, finché il backend non tiene lo stato.
- *
- * @param playerId Giocatore.
- * @returns Gli id letti.
- */
-export const readSeen = (playerId: number) => readIds('lette', playerId)
-
-/** Salva le notifiche lette. */
-export const writeSeen = (playerId: number, ids: Set<string>) => writeIds('lette', playerId, ids)
-
-/**
- * Le notifiche che il giocatore ha rimosso dal pannello (su questo dispositivo): l'evento resta
+ * Le notifiche che il giocatore ha rimosso dal pannello su questo dispositivo: l'evento resta
  * nelle sue pagine, sparisce solo dalla campanella.
  *
  * @param playerId Giocatore.
  * @returns Gli id rimossi.
  */
-export const readRemoved = (playerId: number) => readIds('tolte', playerId)
+export function readRemoved(playerId: number): Set<number> {
+  try {
+    return new Set(JSON.parse(localStorage.getItem(removedKey(playerId)) ?? '[]') as number[])
+  } catch {
+    return new Set()
+  }
+}
 
 /** Salva le notifiche rimosse. */
-export const writeRemoved = (playerId: number, ids: Set<string>) => writeIds('tolte', playerId, ids)
+export function writeRemoved(playerId: number, ids: Set<number>): void {
+  try {
+    localStorage.setItem(removedKey(playerId), JSON.stringify([...ids].slice(-300)))
+  } catch {
+    // Spazio pieno o disattivato: le notifiche tornano come prima, nessun danno
+  }
+}
