@@ -3,6 +3,8 @@ package com.l9_anagrams.entity;
 import com.l9_anagrams.enums.CardType;
 import com.l9_anagrams.enums.House;
 
+import java.util.Locale;
+
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
@@ -16,6 +18,19 @@ public class CardDefinition {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    /**
+     * Codice stabile della carta (contratto §1.3): PIANETA-SEGNO-CASA per le creature
+     * (SOLE-LEONE-I), ASCENDENTE-SEGNO per gli Ascendenti. Si ricava dall'identità della carta,
+     * quindi è uguale in tutti gli ambienti. NOT NULL e UNIQUE li applica data.sql: con
+     * ddl-auto=update Hibernate non riesce ad aggiungere una colonna NOT NULL a una tabella piena.
+     */
+    @Column(length = 40)
+    private String code;
+
+    /** Numero editoriale stampato sulla carta: "005" per le creature, "ASC-05" per gli Ascendenti. */
+    @Column(length = 10)
+    private String number;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
@@ -51,6 +66,7 @@ public class CardDefinition {
         this.planet = planet;
         this.imgId = imgId;
         this.active = true;
+        this.code = codeOf(CardType.CREATURE, House.I, sign, planet);
     }
 
     // Ascendente: nessun pianeta
@@ -60,5 +76,18 @@ public class CardDefinition {
         this.sign = sign;
         this.planet = null;
         this.imgId = imgId;
+        this.code = codeOf(CardType.ASCENDANT, null, sign, null);
+    }
+
+    /**
+     * Codice stabile di una carta: SOLE-LEONE-I per una creatura, ASCENDENTE-LEONE per un Ascendente.
+     * Stessa regola del backfill in data.sql.
+     */
+    public static String codeOf(CardType type, House house, Sign sign, Planet planet) {
+        String signName = sign.getName().trim().toUpperCase(Locale.ROOT);
+        if (type == CardType.ASCENDANT) {
+            return "ASCENDENTE-" + signName;
+        }
+        return planet.getName().trim().toUpperCase(Locale.ROOT) + "-" + signName + "-" + house.name();
     }
 }

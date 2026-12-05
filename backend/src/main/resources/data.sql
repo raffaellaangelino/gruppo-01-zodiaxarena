@@ -38,76 +38,116 @@ AS new
 ON DUPLICATE KEY UPDATE tier = new.tier, atk = new.atk, def = new.def;
 
 -- ---------------------------------------------------------------------------
--- 3) CARTE CREATURA (7 pianeti x 12 segni = 84)
---    imgId: za-<NNN>-<pianeta>-<segno>.png
---    NNN = base del pianeta + posizione del segno (Ariete=1 ... Pesci=12)
---    Sole 0, Luna 12, Marte 24, Giove 36, Saturno 48, Mercurio 60, Venere 72
+-- 3) CARTE DEL CATALOGO (84 creature + 12 Ascendenti), Casa I
+--    Ogni carta ha:
+--    - code (contratto §1.3), stabile in tutti gli ambienti:
+--        creatura   PIANETA-SEGNO-CASA   es. SOLE-LEONE-I
+--        Ascendente ASCENDENTE-SEGNO     es. ASCENDENTE-LEONE
+--      stessa regola di CardDefinition.codeOf;
+--    - number, il numero editoriale stampato sulla carta:
+--        creatura   NNN = base del pianeta + posizione del segno (Ariete=1 ... Pesci=12)
+--                   Sole 0, Luna 12, Marte 24, Giove 36, Saturno 48, Mercurio 60, Venere 72
+--        Ascendente ASC-NN, con NN = posizione del segno
+--    - imgId: za-<NNN>-<pianeta>-<segno>.png / za-asc-<NN>-ascendente-<segno>.png
 -- ---------------------------------------------------------------------------
-INSERT INTO card_definition (type, sign_id, planet_id, house, img_id, active)
-SELECT 'CREATURE', s.id, p.id, 'I', x.img_id, TRUE
-FROM (
-    SELECT po.planet_name,
-           so.sign_name,
-           CONCAT('za-', LPAD(po.base + so.idx, 3, '0'), '-',
-                  LOWER(po.planet_name), '-', LOWER(so.sign_name), '.png') AS img_id
-    FROM (
-        SELECT 'Sole'     AS planet_name,  0 AS base UNION ALL
-        SELECT 'Luna',                    12          UNION ALL
-        SELECT 'Marte',                   24          UNION ALL
-        SELECT 'Giove',                   36          UNION ALL
-        SELECT 'Saturno',                 48          UNION ALL
-        SELECT 'Mercurio',                60          UNION ALL
-        SELECT 'Venere',                  72
-    ) po
-    CROSS JOIN (
-        SELECT 'Ariete'     AS sign_name,  1 AS idx UNION ALL
-        SELECT 'Toro',                      2       UNION ALL
-        SELECT 'Gemelli',                   3       UNION ALL
-        SELECT 'Cancro',                    4       UNION ALL
-        SELECT 'Leone',                     5       UNION ALL
-        SELECT 'Vergine',                   6       UNION ALL
-        SELECT 'Bilancia',                  7       UNION ALL
-        SELECT 'Scorpione',                 8       UNION ALL
-        SELECT 'Sagittario',                9       UNION ALL
-        SELECT 'Capricorno',               10       UNION ALL
-        SELECT 'Acquario',                 11       UNION ALL
-        SELECT 'Pesci',                    12
-    ) so
-) x
-JOIN sign   s ON s.name = x.sign_name
-JOIN planet p ON p.name = x.planet_name
-WHERE NOT EXISTS (SELECT 1 FROM card_definition c WHERE c.img_id = x.img_id);
+DROP TEMPORARY TABLE IF EXISTS seed_sign_order;
+CREATE TEMPORARY TABLE seed_sign_order (sign_name VARCHAR(40) PRIMARY KEY, idx INT NOT NULL);
+INSERT INTO seed_sign_order (sign_name, idx) VALUES
+    ('Ariete', 1), ('Toro', 2), ('Gemelli', 3), ('Cancro', 4), ('Leone', 5), ('Vergine', 6),
+    ('Bilancia', 7), ('Scorpione', 8), ('Sagittario', 9), ('Capricorno', 10), ('Acquario', 11), ('Pesci', 12);
 
--- ---------------------------------------------------------------------------
--- 4) CARTE ASCENDENTE (12, una per segno, nessun pianeta)
---    imgId: za-asc-<NN>-ascendente-<segno>.png
--- ---------------------------------------------------------------------------
-INSERT INTO card_definition (type, sign_id, planet_id, house, img_id, active)
-SELECT 'ASCENDANT', s.id, NULL, NULL,
-       CONCAT('za-asc-', LPAD(so.idx, 2, '0'), '-ascendente-', LOWER(so.sign_name), '.png'),
+DROP TEMPORARY TABLE IF EXISTS seed_planet_order;
+CREATE TEMPORARY TABLE seed_planet_order (planet_name VARCHAR(40) PRIMARY KEY, base INT NOT NULL);
+INSERT INTO seed_planet_order (planet_name, base) VALUES
+    ('Sole', 0), ('Luna', 12), ('Marte', 24), ('Giove', 36), ('Saturno', 48), ('Mercurio', 60), ('Venere', 72);
+
+-- 3a) Migrazione delle carte gia' presenti (task 111): codice e numero dove mancano.
+--     Le righe restano le stesse (id, immagine, attiva): si aggiungono solo i due campi.
+UPDATE card_definition c
+JOIN sign s   ON s.id = c.sign_id
+JOIN planet p ON p.id = c.planet_id
+SET c.code = CONCAT(UPPER(p.name), '-', UPPER(s.name), '-', c.house)
+WHERE c.type = 'CREATURE' AND (c.code IS NULL OR c.code = '');
+
+UPDATE card_definition c
+JOIN sign s ON s.id = c.sign_id
+SET c.code = CONCAT('ASCENDENTE-', UPPER(s.name))
+WHERE c.type = 'ASCENDANT' AND (c.code IS NULL OR c.code = '');
+
+UPDATE card_definition c
+JOIN sign s                ON s.id = c.sign_id
+JOIN planet p              ON p.id = c.planet_id
+JOIN seed_sign_order so    ON so.sign_name = s.name
+JOIN seed_planet_order po  ON po.planet_name = p.name
+SET c.number = LPAD(po.base + so.idx, 3, '0')
+WHERE c.type = 'CREATURE' AND (c.number IS NULL OR c.number = '');
+
+UPDATE card_definition c
+JOIN sign s             ON s.id = c.sign_id
+JOIN seed_sign_order so ON so.sign_name = s.name
+SET c.number = CONCAT('ASC-', LPAD(so.idx, 2, '0'))
+WHERE c.type = 'ASCENDANT' AND (c.number IS NULL OR c.number = '');
+
+-- 3b) Carte creatura mancanti (7 pianeti x 12 segni = 84).
+--     Si confronta il codice, non l'immagine: il backoffice puo' cambiare l'immagine di una carta.
+INSERT INTO card_definition (code, number, type, sign_id, planet_id, house, img_id, active)
+SELECT CONCAT(UPPER(p.name), '-', UPPER(s.name), '-I'),
+       LPAD(po.base + so.idx, 3, '0'),
+       'CREATURE', s.id, p.id, 'I',
+       CONCAT('za-', LPAD(po.base + so.idx, 3, '0'), '-', LOWER(p.name), '-', LOWER(s.name), '.png'),
        TRUE
-FROM (
-    SELECT 'Ariete'     AS sign_name,  1 AS idx UNION ALL
-    SELECT 'Toro',                      2       UNION ALL
-    SELECT 'Gemelli',                   3       UNION ALL
-    SELECT 'Cancro',                    4       UNION ALL
-    SELECT 'Leone',                     5       UNION ALL
-    SELECT 'Vergine',                   6       UNION ALL
-    SELECT 'Bilancia',                  7       UNION ALL
-    SELECT 'Scorpione',                 8       UNION ALL
-    SELECT 'Sagittario',                9       UNION ALL
-    SELECT 'Capricorno',               10       UNION ALL
-    SELECT 'Acquario',                 11       UNION ALL
-    SELECT 'Pesci',                    12
-) so
-JOIN sign s ON s.name = so.sign_name
+FROM seed_planet_order po
+CROSS JOIN seed_sign_order so
+JOIN sign   s ON s.name = so.sign_name
+JOIN planet p ON p.name = po.planet_name
 WHERE NOT EXISTS (
-    SELECT 1 FROM card_definition c
-    WHERE c.img_id = CONCAT('za-asc-', LPAD(so.idx, 2, '0'), '-ascendente-', LOWER(so.sign_name), '.png')
+    SELECT 1 FROM card_definition c WHERE c.code = CONCAT(UPPER(p.name), '-', UPPER(s.name), '-I')
 );
 
+-- 3c) Carte Ascendente mancanti (12, una per segno, nessun pianeta e nessuna Casa)
+INSERT INTO card_definition (code, number, type, sign_id, planet_id, house, img_id, active)
+SELECT CONCAT('ASCENDENTE-', UPPER(s.name)),
+       CONCAT('ASC-', LPAD(so.idx, 2, '0')),
+       'ASCENDANT', s.id, NULL, NULL,
+       CONCAT('za-asc-', LPAD(so.idx, 2, '0'), '-ascendente-', LOWER(s.name), '.png'),
+       TRUE
+FROM seed_sign_order so
+JOIN sign s ON s.name = so.sign_name
+WHERE NOT EXISTS (
+    SELECT 1 FROM card_definition c WHERE c.code = CONCAT('ASCENDENTE-', UPPER(s.name))
+);
+
+DROP TEMPORARY TABLE IF EXISTS seed_sign_order;
+DROP TEMPORARY TABLE IF EXISTS seed_planet_order;
+
+-- 3d) Vincoli, solo se mancano (ddl-auto=update non sa aggiungere NOT NULL a una tabella piena):
+--     code NOT NULL e UNIQUE, number NOT NULL.
+SET @ddl := IF((SELECT COUNT(*) FROM information_schema.columns
+                WHERE table_schema = DATABASE() AND table_name = 'card_definition'
+                  AND column_name = 'code' AND is_nullable = 'YES') > 0,
+               'ALTER TABLE card_definition MODIFY code VARCHAR(40) NOT NULL', 'DO 0');
+PREPARE ddl_stmt FROM @ddl;
+EXECUTE ddl_stmt;
+DEALLOCATE PREPARE ddl_stmt;
+
+SET @ddl := IF((SELECT COUNT(*) FROM information_schema.columns
+                WHERE table_schema = DATABASE() AND table_name = 'card_definition'
+                  AND column_name = 'number' AND is_nullable = 'YES') > 0,
+               'ALTER TABLE card_definition MODIFY number VARCHAR(10) NOT NULL', 'DO 0');
+PREPARE ddl_stmt FROM @ddl;
+EXECUTE ddl_stmt;
+DEALLOCATE PREPARE ddl_stmt;
+
+SET @ddl := IF((SELECT COUNT(*) FROM information_schema.statistics
+                WHERE table_schema = DATABASE() AND table_name = 'card_definition'
+                  AND column_name = 'code' AND non_unique = 0) = 0,
+               'ALTER TABLE card_definition ADD CONSTRAINT uk_card_definition_code UNIQUE (code)', 'DO 0');
+PREPARE ddl_stmt FROM @ddl;
+EXECUTE ddl_stmt;
+DEALLOCATE PREPARE ddl_stmt;
+
 -- ---------------------------------------------------------------------------
--- 5) PACCHETTI DEL NEGOZIO (3 al lancio)
+-- 4) PACCHETTI DEL NEGOZIO (3 al lancio)
 --    Solo inserimento: prezzi, slot e probabilita' si cambiano dal backoffice,
 --    e un riavvio non deve riportarli ai valori di lancio.
 --    Numero di carte e garanzie non si salvano: si ricavano dagli slot.

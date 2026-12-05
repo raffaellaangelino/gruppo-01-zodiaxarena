@@ -75,6 +75,7 @@ public class BackofficeCardServiceImpl implements BackofficeCardService {
         Target target = resolve(request.type(), request.house(), request.signId(), request.planetId(), null);
         CardDefinition card = new CardDefinition();
         apply(card, target, request.imgId());
+        card.setNumber(request.number().trim());
         card.setActive(true);
         CardDefinition saved = cardDefinitionRepo.save(card);
         audit.record(Action.CREATE, Entity.CARD, saved.getId(), summary(saved));
@@ -94,6 +95,9 @@ public class BackofficeCardServiceImpl implements BackofficeCardService {
         }
 
         apply(card, target, request.imgId());
+        if (request.number() != null && !request.number().isBlank()) {
+            card.setNumber(request.number().trim());
+        }
         CardDefinition saved = cardDefinitionRepo.save(card);
         audit.record(Action.UPDATE, Entity.CARD, id, summary(saved));
         return BackofficeCardDto.from(saved);
@@ -167,7 +171,9 @@ public class BackofficeCardServiceImpl implements BackofficeCardService {
         return existing.isPresent() && !existing.get().getId().equals(excludedCardId);
     }
 
+    /** Il codice stabile segue sempre l'identità della carta (tipo, pianeta, segno, Casa). */
     private static void apply(CardDefinition card, Target target, String imgId) {
+        card.setCode(CardDefinition.codeOf(target.type(), target.house(), target.sign(), target.planet()));
         card.setType(target.type());
         card.setHouse(target.house());
         card.setSign(target.sign());
@@ -224,7 +230,9 @@ public class BackofficeCardServiceImpl implements BackofficeCardService {
     }
 
     private static String summary(CardDefinition card) {
-        return "type=%s sign=%s planet=%s house=%s imgId=%s active=%s".formatted(
+        return "code=%s number=%s type=%s sign=%s planet=%s house=%s imgId=%s active=%s".formatted(
+                card.getCode(),
+                card.getNumber(),
                 card.getType(),
                 card.getSign().getName(),
                 card.getPlanet() == null ? "-" : card.getPlanet().getName(),

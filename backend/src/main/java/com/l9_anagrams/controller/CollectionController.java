@@ -1,15 +1,18 @@
 package com.l9_anagrams.controller;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.l9_anagrams.auth.userdetails.AppUserPrincipal;
 import com.l9_anagrams.dto.CollectionResponseDto;
+import com.l9_anagrams.dto.CollectionSeenRequestDto;
 import com.l9_anagrams.dto.RecycleRequestDto;
 import com.l9_anagrams.dto.RecycleResponseDto;
 import com.l9_anagrams.exception.ApiErrorResponse;
@@ -64,6 +67,35 @@ public class CollectionController {
             @AuthenticationPrincipal AppUserPrincipal user) {
         //TODO utenti devono poter chiamare solo i propri dati
         return ResponseEntity.ok(playerCardService.getCollection(user.userId()));
+    }
+
+    @PostMapping("/seen")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(
+            summary = "Mark cards as seen",
+            description = "Clears the \"new\" badge (isNew in GET /api/collection) of the given catalog cards for "
+                    + "the authenticated player. Idempotent: cards already seen stay seen. Repeated ids count once; "
+                    + "an empty list does nothing; unknown ids and cards the player does not own are ignored "
+                    + "(no error, nothing changes). Other players' cards are never touched.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "204", description = "Done (also when nothing changed)"),
+            @ApiResponse(
+                    responseCode = "400",
+                    description = "VALIDATION_ERROR: cardIds missing, a null or non-positive id, or more than 500 ids",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
+            @ApiResponse(
+                    responseCode = "401",
+                    description = "Authentication required",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
+            @ApiResponse(
+                    responseCode = "404",
+                    description = "Player profile not found",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
+    })
+    public void markSeen(
+            @AuthenticationPrincipal AppUserPrincipal user,
+            @Valid @RequestBody CollectionSeenRequestDto request) {
+        playerCardService.markSeen(user.userId(), request);
     }
 
     @PostMapping("/recycle")

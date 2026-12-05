@@ -15,9 +15,11 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.l9_anagrams.dto.CollectionCardDto;
 import com.l9_anagrams.dto.CollectionDuplicatesDto;
+import com.l9_anagrams.dto.CardDetailDto;
 import com.l9_anagrams.dto.CollectionProgressDto;
 import com.l9_anagrams.dto.CollectionProgressGroupDto;
 import com.l9_anagrams.dto.CollectionResponseDto;
+import com.l9_anagrams.dto.CollectionSeenRequestDto;
 import com.l9_anagrams.dto.RecycleItemDto;
 import com.l9_anagrams.dto.RecycleRequestDto;
 import com.l9_anagrams.dto.RecycleResponseDto;
@@ -89,7 +91,7 @@ public class PlayerCardServiceImpl implements PlayerCardService {
 							inventory.tradableCopies(entry.getKey()),
 							owned.inDeck(),
 							offeredInOpenTrades.contains(entry.getKey()),
-							false,
+							owned.copies().stream().anyMatch(PlayerCard::isUnseen),
 							false,
 							null);
 				})
@@ -206,6 +208,30 @@ public class PlayerCardServiceImpl implements PlayerCardService {
 					free.subList(0, recyclable)));
 		});
 		return owned;
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public CardDetailDto.Owned ownership(Long playerId, CardDefinition card) {
+		int recycleValueEach = CardRarity.of(card).getRecycleValue();
+		OwnedCopies owned = ownedCopies(playerId).get(card.getId());
+		if (owned == null) {
+			return new CardDetailDto.Owned(0, false, 0, recycleValueEach);
+		}
+		return new CardDetailDto.Owned(owned.copies().size(), owned.inDeck(), owned.recyclable().size(),
+				recycleValueEach);
+	}
+
+	@Override
+	@Transactional
+	public void markSeen(Long appUserId, CollectionSeenRequestDto request) {
+		Player player = playerRepo.findByAppUserId(appUserId)
+				.orElseThrow(PlayerCardServiceImpl::playerNotFound);
+		Set<Long> cardIds = new HashSet<>(request.cardIds());
+		if (cardIds.isEmpty()) {
+			return;
+		}
+		playerCardRepo.markSeen(player.getId(), cardIds);
 	}
 
 	private static long recycleValue(List<PlayerCard> copies) {

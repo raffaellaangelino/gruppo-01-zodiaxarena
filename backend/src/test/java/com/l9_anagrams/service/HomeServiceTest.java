@@ -140,16 +140,16 @@ class HomeServiceTest {
 		slots.put(DeckSlot.SOLE, 5L);
 		when(deckService.getDeck(EMAIL, 11L)).thenReturn(
 				new DeckResponse(11L, "Cielo di Fuoco", recent.getUpdatedAt(), slots, true, List.of(), Map.of(), Map.of()));
-		when(cardDefinitionRepo.findAllById(any())).thenReturn(List.of(card(7L, "za-007-luna-cancro.png"),
-				card(5L, "za-005-sole-leone.png")));
+		when(cardDefinitionRepo.findAllById(any())).thenReturn(List.of(card(7L, "LUNA-CANCRO-I", "za-007-luna-cancro.png"),
+				card(5L, "SOLE-LEONE-I", "za-005-sole-leone.png")));
 
 		HomeResponseDto dto = home.getHome(EMAIL, PLAYER_ID);
 
 		assertEquals("Cielo di Fuoco", dto.deck().name());
 		assertTrue(dto.deck().valid());
 		assertEquals(List.of(
-				new CardThumbDto(5L, "za-005-sole-leone", "za-005-sole-leone.png"),
-				new CardThumbDto(7L, "za-007-luna-cancro", "za-007-luna-cancro.png")),
+				new CardThumbDto(5L, "SOLE-LEONE-I", "za-005-sole-leone.png"),
+				new CardThumbDto(7L, "LUNA-CANCRO-I", "za-007-luna-cancro.png")),
 				dto.deck().cards());
 	}
 
@@ -192,9 +192,10 @@ class HomeServiceTest {
 		return deck;
 	}
 
-	private static CardDefinition card(Long id, String imgId) {
+	private static CardDefinition card(Long id, String code, String imgId) {
 		CardDefinition card = new CardDefinition();
 		card.setId(id);
+		card.setCode(code);
 		card.setImgId(imgId);
 		return card;
 	}

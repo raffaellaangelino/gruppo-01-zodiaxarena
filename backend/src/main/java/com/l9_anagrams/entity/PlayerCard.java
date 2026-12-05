@@ -43,6 +43,16 @@ public class PlayerCard {
     @Column (name = "recycled_at")
     private Instant recycledAt;
 
+    /**
+     * Vero finché il giocatore non ha visto la carta nella collezione (badge "Nuova", §4.2):
+     * lo azzera POST /api/collection/seen. Le copie ricevute (pacchetti, missioni, scambi) nascono
+     * nuove, quelle della registrazione no.
+     * Default sulla colonna: ddl-auto=update la aggiunge alle tabelle piene e le copie già
+     * possedute non diventano tutte nuove.
+     */
+    @Column (name = "unseen", nullable = false, columnDefinition = "boolean default false")
+    private boolean unseen;
+
     public PlayerCard() {
 
     }
@@ -55,6 +65,13 @@ public class PlayerCard {
     /** Ricicla la copia: da qui in poi le query non la vedono più. */
     public void recycle(Instant when) {
         this.recycledAt = when;
+    }
+
+    /** Copia appena ricevuta: compare come "Nuova" finché il giocatore non la vede. */
+    public static PlayerCard received(Player player, CardDefinition cardDefinition) {
+        PlayerCard copy = new PlayerCard(player, cardDefinition);
+        copy.unseen = true;
+        return copy;
     }
 
     public boolean isRecycled() {

@@ -9,17 +9,22 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.l9_anagrams.auth.userdetails.AppUserPrincipal;
+import com.l9_anagrams.dto.deck.DeckCandidatesResponse;
 import com.l9_anagrams.dto.deck.DeckListResponse;
 import com.l9_anagrams.dto.deck.DeckResponse;
 import com.l9_anagrams.dto.deck.DeckSaveRequest;
+import com.l9_anagrams.dto.deck.DeckValidateResponse;
+import com.l9_anagrams.entity.DeckSlot;
 import com.l9_anagrams.exception.ApiErrorResponse;
 import com.l9_anagrams.service.DeckService;
 
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -78,6 +83,43 @@ public class DeckController {
                                    @PathVariable Long deckId,
                                    @Valid @RequestBody DeckSaveRequest request) {
         return deckService.updateDeck(principal.getUsername(), deckId, request);
+    }
+
+    @PostMapping("/validate")
+    @Operation(summary = "Valida un Cielo senza salvarlo",
+            description = "Stessa richiesta di PUT /api/decks/{id}. Non crea e non modifica nessun mazzo. "
+                    + "Risponde valid, problems ed elementBalance decisi dall'engine, più V1 FACTION_MISSING "
+                    + "se il giocatore non ha una Fazione.")
+    @ApiResponse(responseCode = "200", description = "Esito, anche quando il Cielo non è valido")
+    @ApiResponse(responseCode = "400", description = "VALIDATION_ERROR: nome o slots mancanti",
+            content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
+    @ApiResponse(responseCode = "422", description = "CARD_NOT_OWNED (V6) oppure INVALID_SLOT",
+            content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
+    @ApiResponse(responseCode = "503", description = "ENGINE_UNAVAILABLE: nessun esito senza l'engine",
+            content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
+    public DeckValidateResponse validateDeck(@AuthenticationPrincipal AppUserPrincipal principal,
+                                             @Valid @RequestBody DeckSaveRequest request) {
+        return deckService.validateDraft(principal.getUsername(), request);
+    }
+
+    @GetMapping("/{deckId}/candidates")
+    @Operation(summary = "Carte per uno slot del Cielo, con l'anteprima",
+            description = "Per ogni carta: owned, statistiche effettive in questo Cielo (slot pianeta) oppure "
+                    + "boosts (slot ASCENDANT), balanceAfter e makesInvalid. Con includeMissing=true anche le "
+                    + "carte non possedute, con owned=false: non si possono salvare nel Cielo.")
+    @ApiResponse(responseCode = "400", description = "BAD_REQUEST: slot mancante o sconosciuto",
+            content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
+    @ApiResponse(responseCode = "404", description = "Cielo inesistente o di un altro giocatore",
+            content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
+    @ApiResponse(responseCode = "503", description = "ENGINE_UNAVAILABLE",
+            content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
+    public DeckCandidatesResponse candidates(
+            @AuthenticationPrincipal AppUserPrincipal principal,
+            @PathVariable Long deckId,
+            @Parameter(description = "SOLE, LUNA, MARTE, GIOVE, SATURNO, MERCURIO, VENERE o ASCENDANT")
+            @RequestParam DeckSlot slot,
+            @RequestParam(defaultValue = "false") boolean includeMissing) {
+        return deckService.candidates(principal.getUsername(), deckId, slot, includeMissing);
     }
 
     @DeleteMapping("/{deckId}")

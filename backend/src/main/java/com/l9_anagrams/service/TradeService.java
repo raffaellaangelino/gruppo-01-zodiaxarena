@@ -406,6 +406,8 @@ public class TradeService {
 		for (TradeItem item : items) {
 			for (PlayerCard copy : from.pickCopiesToGive(item.getCardDefinition().getId(), item.getQuantity())) {
 				copy.setPlayer(to);
+				// Per chi la riceve è una carta nuova (badge "Nuova" nella collezione)
+				copy.setUnseen(true);
 			}
 		}
 	}

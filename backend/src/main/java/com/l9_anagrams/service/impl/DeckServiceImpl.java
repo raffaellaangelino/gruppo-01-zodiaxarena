@@ -6,9 +6,12 @@ import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -21,7 +24,10 @@ import com.l9_anagrams.dto.deck.DeckListResponse.DeckSummary;
 import com.l9_anagrams.dto.deck.DeckResponse;
 import com.l9_anagrams.dto.deck.DeckResponse.DeckProblem;
 import com.l9_anagrams.dto.deck.DeckResponse.EffectiveStats;
+import com.l9_anagrams.dto.deck.DeckCandidatesResponse;
+import com.l9_anagrams.dto.deck.DeckCandidatesResponse.Candidate;
 import com.l9_anagrams.dto.deck.DeckSaveRequest;
+import com.l9_anagrams.dto.deck.DeckValidateResponse;
 import com.l9_anagrams.entity.CardDefinition;
 import com.l9_anagrams.entity.Deck;
 import com.l9_anagrams.entity.DeckSlot;
@@ -29,15 +35,18 @@ import com.l9_anagrams.entity.Player;
 import com.l9_anagrams.entity.PlayerCard;
 import com.l9_anagrams.entity.SignType;
 import com.l9_anagrams.enums.CardType;
+import com.l9_anagrams.enums.God;
 import com.l9_anagrams.exception.ApiErrorCode;
 import com.l9_anagrams.exception.ConflictException;
 import com.l9_anagrams.exception.ResourceNotFoundException;
 import com.l9_anagrams.exception.RuleViolationException;
 import com.l9_anagrams.integration.engine.client.EngineClient;
+import com.l9_anagrams.integration.engine.dto.DeckSnapshot;
 import com.l9_anagrams.integration.engine.dto.DeckValidationResult;
 import com.l9_anagrams.integration.engine.exception.EngineClientException;
 import com.l9_anagrams.integration.engine.exception.EngineErrors;
 import com.l9_anagrams.integration.engine.mapper.DeckSnapshotMapper;
+import com.l9_anagrams.repo.CardDefinitionRepo;
 import com.l9_anagrams.repo.DeckRepo;
 import com.l9_anagrams.repo.PlayerCardRepo;
 import com.l9_anagrams.repo.PlayerRepo;
@@ -50,8 +59,8 @@ import lombok.RequiredArgsConstructor;
  *
  * Il backend controlla solo i dati dell'utente: giocatore dal token, proprietà del mazzo,
  * limite di 3, possesso delle carte (V6) e tipo di carta per chiave (INVALID_SLOT).
- * Le regole di gioco (valid, problems, elementBalance) le decide l'engine.
- * Le statistiche effettive arriveranno in seguito.
+ * Le regole di gioco (valid, problems, elementBalance) e le statistiche effettive le decide
+ * l'engine: il backend non ripete le regole.
  */
 @Service
 @RequiredArgsConstructor
@@ -62,6 +71,7 @@ public class DeckServiceImpl implements DeckService {
 	private final PlayerCardRepo playerCardRepo;
 	private final EngineClient engineClient;
 	private final DeckSnapshotMapper deckSnapshotMapper;
+	private final CardDefinitionRepo cardDefinitionRepo;
 
 	// ------------------------------------------------------------------ lettura
 
@@ -149,6 +159,35 @@ public class DeckServiceImpl implements DeckService {
 		return new DeckValidationDto(validation.valid(), violations);
 	}
 
+	/**
+	 * Valida un Cielo senza salvarlo (§5.4): stessi controlli di PUT (V6 CARD_NOT_OWNED e
+	 * INVALID_SLOT danno 422), poi l'esito dell'engine. Non crea né modifica mazzi: il mazzo esiste
+	 * solo in memoria. In più di GET aggiunge V1 FACTION_MISSING se manca la Fazione.
+	 */
+	@Override
+	@Transactional(readOnly = true)
+	public DeckValidateResponse validateDraft(String email, DeckSaveRequest request) {
+		Player player = currentPlayer(email);
+		ResolvedSlots resolved = resolveSlots(player, request.slots());
+		CardDefinition ascendant = resolved.ascendant() == null ? null : resolved.ascendant().getCardDefinition();
+		List<CardDefinition> cards = resolved.cards().stream()
+				.sorted(Comparator.comparing(PlayerCard::getId))
+				.map(PlayerCard::getCardDefinition)
+				.toList();
+
+		Validation validation = validate(snapshotOf(ascendant, cards));
+		List<DeckProblem> problems = new ArrayList<>();
+		if (player.getGod() == null) {
+			problems.add(new DeckProblem("V1", FACTION_MISSING, null, null));
+		}
+		problems.addAll(validation.problems());
+		boolean valid = validation.valid() && player.getGod() != null;
+		return new DeckValidateResponse(valid, problems, validation.elementBalance());
+	}
+
+	/** Codice di V1, lo stesso delle sfide (ChallengeDeckService). */
+	static final String FACTION_MISSING = "FACTION_MISSING";
+
 	/** Esito delle regole di gioco, già nel vocabolario della risposta del mazzo. */
 	private record Validation(boolean valid, List<DeckProblem> problems, Map<SignType, Integer> elementBalance) {
 	}
@@ -159,9 +198,13 @@ public class DeckServiceImpl implements DeckService {
 	 * salvataggio la transazione viene annullata e il mazzo non viene salvato.
 	 */
 	private Validation validate(Deck deck) {
+		return validate(deckSnapshotMapper.toSnapshot(deck));
+	}
+
+	private Validation validate(DeckSnapshot snapshot) {
 		DeckValidationResult result;
 		try {
-			result = engineClient.validateDeck(deckSnapshotMapper.toSnapshot(deck));
+			result = engineClient.validateDeck(snapshot);
 		} catch (EngineClientException exception) {
 			throw EngineErrors.toApiException(exception);
 		}
@@ -183,6 +226,139 @@ public class DeckServiceImpl implements DeckService {
 			// gestito sotto
 		}
 		throw EngineErrors.invalidResponse("Engine returned an unknown planet: " + planet);
+	}
+
+	// ---------------------------------------------------------------- candidate
+
+	/**
+	 * Carte per uno slot di un Cielo salvato (§5.3), con l'anteprima: statistiche effettive in questo
+	 * Cielo, equilibrio degli elementi e regole che la scelta farebbe violare. Tutto dall'engine;
+	 * il Cielo salvato non cambia.
+	 *
+	 * Senza includeMissing solo le carte possedute. Con includeMissing anche le altre carte attive del
+	 * catalogo, con owned=false: servono a pianificare, il salvataggio le rifiuta (422 CARD_NOT_OWNED).
+	 */
+	@Override
+	@Transactional(readOnly = true)
+	public DeckCandidatesResponse candidates(String email, Long deckId, DeckSlot slot, boolean includeMissing) {
+		Player player = currentPlayer(email);
+		Deck deck = ownedDeck(deckId, player);
+		Set<Long> ownedIds = new HashSet<>(playerCardRepo.findOwnedCardDefinitionIds(player.getId()));
+
+		List<CardDefinition> fits = cardDefinitionRepo.findAll().stream()
+				.filter(card -> fitsSlot(card, slot))
+				// Una carta disattivata dal backoffice resta utilizzabile da chi la possiede
+				.filter(card -> ownedIds.contains(card.getId()) || (includeMissing && card.isActive()))
+				.sorted(Comparator.comparing(CardDefinition::getNumber, Comparator.nullsLast(Comparator.naturalOrder()))
+						.thenComparing(CardDefinition::getId))
+				.toList();
+		if (fits.isEmpty()) {
+			return new DeckCandidatesResponse(slot, List.of());
+		}
+
+		CardDefinition ascendant = deck.getAscendant() == null ? null : deck.getAscendant().getCardDefinition();
+		List<CardDefinition> creatures = creaturesOf(deck);
+		Set<DeckProblem> problemsBefore = new HashSet<>(validate(snapshotOf(ascendant, creatures)).problems());
+		God god = player.getGod();
+
+		List<Candidate> items = new ArrayList<>(fits.size());
+		if (slot == DeckSlot.ASCENDANT) {
+			for (CardDefinition candidate : fits) {
+				Validation after = validate(snapshotOf(candidate, creatures));
+				items.add(new Candidate(candidate.getId(), ownedIds.contains(candidate.getId()), null,
+						boostedBy(god, candidate, creatures), after.elementBalance(),
+						newlyViolated(problemsBefore, after)));
+			}
+		} else {
+			// Le statistiche di una carta dipendono da Fazione, Ascendente e carta, non dalle altre:
+			// una sola chiamata per tutte le candidate
+			List<EffectiveStats> stats = stats(god, ascendant, fits);
+			List<CardDefinition> others = creatures.stream()
+					.filter(card -> slotOf(card) != slot)
+					.toList();
+			for (int i = 0; i < fits.size(); i++) {
+				CardDefinition candidate = fits.get(i);
+				List<CardDefinition> withCandidate = new ArrayList<>(others);
+				withCandidate.add(candidate);
+				Validation after = validate(snapshotOf(ascendant, withCandidate));
+				items.add(new Candidate(candidate.getId(), ownedIds.contains(candidate.getId()), stats.get(i),
+						null, after.elementBalance(), newlyViolated(problemsBefore, after)));
+			}
+		}
+		return new DeckCandidatesResponse(slot, items);
+	}
+
+	private boolean fitsSlot(CardDefinition card, DeckSlot slot) {
+		if (slot == DeckSlot.ASCENDANT) {
+			return card.getType() == CardType.ASCENDANT;
+		}
+		return isCreature(card) && slotOf(card) == slot;
+	}
+
+	/** Carte del Cielo che ricevono il bonus di questo Ascendente, secondo l'engine. */
+	private List<Long> boostedBy(God god, CardDefinition ascendant, List<CardDefinition> creatures) {
+		if (creatures.isEmpty()) {
+			return List.of();
+		}
+		List<EffectiveStats> stats = stats(god, ascendant, creatures);
+		Set<Long> boosted = new LinkedHashSet<>();
+		for (int i = 0; i < creatures.size(); i++) {
+			boolean fromAscendant = stats.get(i).atk().stream()
+					.anyMatch(contribution -> contribution.source() == DeckResponse.StatSource.ASCENDANT)
+					|| stats.get(i).def().stream()
+							.anyMatch(contribution -> contribution.source() == DeckResponse.StatSource.ASCENDANT);
+			if (fromAscendant) {
+				boosted.add(creatures.get(i).getId());
+			}
+		}
+		return boosted.stream().sorted().toList();
+	}
+
+	/** Regole con almeno un problema che il Cielo attuale non ha, in ordine di regola (V2, V3, V4, V8). */
+	private static List<String> newlyViolated(Set<DeckProblem> before, Validation after) {
+		return after.problems().stream()
+				.filter(problem -> !before.contains(problem))
+				.map(DeckProblem::rule)
+				.distinct()
+				.sorted()
+				.toList();
+	}
+
+	// --------------------------------------------------------- statistiche effettive
+
+	/** Le creature del Cielo, dalla copia più vecchia: la stessa richiesta dà sempre la stessa risposta. */
+	private List<CardDefinition> creaturesOf(Deck deck) {
+		return deck.getPlayerCards().stream()
+				.sorted(Comparator.comparing(PlayerCard::getId))
+				.map(PlayerCard::getCardDefinition)
+				.filter(this::isCreature)
+				.toList();
+	}
+
+	private DeckSnapshot snapshotOf(CardDefinition ascendant, List<CardDefinition> creatures) {
+		return new DeckSnapshot(
+				Optional.ofNullable(ascendant).map(deckSnapshotMapper::toAscendant),
+				creatures.stream()
+						.filter(this::isCreature)
+						.map(deckSnapshotMapper::toCreatureCard)
+						.toList());
+	}
+
+	/**
+	 * Bonus fissi delle carte (Fazione, Ascendente, elemento, Casa I), uno per carta e nello stesso
+	 * ordine. Li calcola l'engine con le abilità della partita: se non risponde, 503 ENGINE_UNAVAILABLE.
+	 */
+	private List<EffectiveStats> stats(God god, CardDefinition ascendant, List<CardDefinition> creatures) {
+		List<EffectiveStats> stats;
+		try {
+			stats = engineClient.deckStats(god, snapshotOf(ascendant, creatures));
+		} catch (EngineClientException exception) {
+			throw EngineErrors.toApiException(exception);
+		}
+		if (stats == null || stats.size() != creatures.size()) {
+			throw EngineErrors.invalidResponse("Engine returned stats for a different number of cards");
+		}
+		return stats;
 	}
 
 	// ------------------------------------------------------- giocatore e mazzo
@@ -336,8 +512,21 @@ public class DeckServiceImpl implements DeckService {
 		return slots;
 	}
 
-	/** TODO step 3: statistiche effettive per carta (SIGN_BASE, PLANET, ...). */
+	/**
+	 * Bonus fissi di ogni creatura in questo Cielo (§5.1), per id della carta del catalogo.
+	 * Senza i bonus che dipendono dalla partita (vantaggio di elemento, tiro dell'Aria).
+	 */
 	private Map<Long, EffectiveStats> effectiveStatsOf(Deck deck) {
-		return Map.of();
+		List<CardDefinition> creatures = creaturesOf(deck);
+		if (creatures.isEmpty()) {
+			return Map.of();
+		}
+		CardDefinition ascendant = deck.getAscendant() == null ? null : deck.getAscendant().getCardDefinition();
+		List<EffectiveStats> stats = stats(deck.getPlayer().getGod(), ascendant, creatures);
+		Map<Long, EffectiveStats> byCard = new LinkedHashMap<>();
+		for (int i = 0; i < creatures.size(); i++) {
+			byCard.putIfAbsent(creatures.get(i).getId(), stats.get(i));
+		}
+		return byCard;
 	}
 }

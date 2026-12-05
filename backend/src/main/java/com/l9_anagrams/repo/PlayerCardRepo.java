@@ -7,6 +7,7 @@ import java.util.Optional;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -87,4 +88,15 @@ public interface PlayerCardRepo extends JpaRepository<PlayerCard, Long> {
     @Query("select pc from PlayerCard pc where pc.id in :ids order by pc.id")
     List<PlayerCard> findAllByIdForUpdate(@Param("ids") Collection<Long> ids);
 
+
+    /**
+     * Segna come viste le copie del giocatore di queste carte del catalogo (POST /api/collection/seen).
+     * Solo copie sue: le carte degli altri giocatori non cambiano. Rieseguita non cambia nulla.
+     *
+     * @return quante copie erano ancora nuove
+     */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("update PlayerCard pc set pc.unseen = false "
+            + "where pc.player.id = :playerId and pc.cardDefinition.id in :cardIds and pc.unseen = true")
+    int markSeen(@Param("playerId") Long playerId, @Param("cardIds") Collection<Long> cardIds);
 }

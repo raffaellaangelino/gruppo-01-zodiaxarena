@@ -215,7 +215,7 @@ public class MissionService {
 			log.warn("Season Ascendant for {} is missing from the catalog: not granted", signName);
 			return null;
 		}
-		PlayerCard card = playerCardRepo.save(new PlayerCard(player, ascendant));
+		PlayerCard card = playerCardRepo.save(PlayerCard.received(player, ascendant));
 		SeasonAscendantGrant grant = new SeasonAscendantGrant();
 		grant.setPlayer(player);
 		grant.setSeasonStart(seasonStart);

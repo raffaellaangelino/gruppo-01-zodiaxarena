@@ -30,6 +30,7 @@ import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import com.l9_anagrams.dto.backoffice.BackofficeCardCreateDto;
 import com.l9_anagrams.dto.backoffice.BackofficeCardUpdateDto;
 import com.l9_anagrams.entity.CardDefinition;
 import com.l9_anagrams.enums.CardRarity;
@@ -76,13 +77,46 @@ class BackofficeCardServiceImplTest {
 	}
 
 	@Test
+	void createdCardsGetTheStableCodeAndTheEditorialNumber() {
+		when(cardRepo.findByPlanetIdAndSignId(LUNA.getId(), TORO.getId())).thenReturn(Optional.empty());
+		when(cardRepo.findBySignIdAndPlanetIsNull(BILANCIA.getId())).thenReturn(Optional.empty());
+
+		var creature = service.create(new BackofficeCardCreateDto(CardType.CREATURE, House.I, TORO.getId(),
+				LUNA.getId(), "za-014-luna-toro.png", " 014 "));
+		var ascendant = service.create(new BackofficeCardCreateDto(CardType.ASCENDANT, null, BILANCIA.getId(),
+				null, "za-asc-07-ascendente-bilancia.png", "ASC-07"));
+
+		assertEquals("LUNA-TORO-I", creature.card().code());
+		assertEquals("014", creature.card().number());
+		assertEquals("ASCENDENTE-BILANCIA", ascendant.card().code());
+		assertEquals("ASC-07", ascendant.card().number());
+	}
+
+	@Test
+	void updateFollowsTheNewIdentityAndKeepsTheNumberWhenNotSent() {
+		CardDefinition card = stored(creature(1L, VENERE, ARIETE));
+		card.setNumber("073");
+		when(cardRepo.findByPlanetIdAndSignId(VENERE.getId(), TORO.getId())).thenReturn(Optional.empty());
+
+		service.update(1L, new BackofficeCardUpdateDto(CardType.CREATURE, House.I, TORO.getId(), VENERE.getId(),
+				"x.png", null));
+
+		assertEquals("VENERE-TORO-I", card.getCode());
+		assertEquals("073", card.getNumber());
+
+		service.update(1L, new BackofficeCardUpdateDto(CardType.CREATURE, House.I, TORO.getId(), VENERE.getId(),
+				"x.png", "074"));
+		assertEquals("074", card.getNumber());
+	}
+
+	@Test
 	void updateToATakenPairIsAConflictAndLeavesTheCardUntouched() {
 		CardDefinition card = stored(creature(1L, VENERE, ARIETE));
 		when(cardRepo.findByPlanetIdAndSignId(VENERE.getId(), TORO.getId()))
 				.thenReturn(Optional.of(creature(2L, VENERE, TORO)));
 
 		assertEquals(ApiErrorCode.CARD_DEFINITION_ALREADY_EXISTS, codeOf(() -> service.update(1L,
-				new BackofficeCardUpdateDto(CardType.CREATURE, House.I, TORO.getId(), VENERE.getId(), "x.png"))));
+				new BackofficeCardUpdateDto(CardType.CREATURE, House.I, TORO.getId(), VENERE.getId(), "x.png", null))));
 
 		// Nessuna modifica prima del controllo: l'auto-flush non può scrivere una carta duplicata
 		assertSame(ARIETE, card.getSign());
@@ -96,7 +130,7 @@ class BackofficeCardServiceImplTest {
 		when(cardRepo.findByPlanetIdAndSignId(VENERE.getId(), ARIETE.getId())).thenReturn(Optional.of(card));
 
 		service.update(1L, new BackofficeCardUpdateDto(CardType.CREATURE, House.I, ARIETE.getId(), VENERE.getId(),
-				"  nuova.png "));
+				"  nuova.png ", null));
 
 		assertEquals("nuova.png", card.getImgId());
 		verify(audit).record(any(), any(), any(), any());
@@ -110,7 +144,7 @@ class BackofficeCardServiceImplTest {
 
 		assertFalse(card.isActive());
 		verify(audit).record(BackofficeAuditLogger.Action.DEACTIVATE, BackofficeAuditLogger.Entity.CARD, 1L,
-				"type=CREATURE sign=Ariete planet=Marte house=I imgId=card-1.png active=false");
+				"code=MARTE-ARIETE-I number=null type=CREATURE sign=Ariete planet=Marte house=I imgId=card-1.png active=false");
 	}
 
 	@Test
@@ -160,10 +194,10 @@ class BackofficeCardServiceImplTest {
 		when(cardRepo.findByPlanetIdAndSignId(SOLE.getId(), ARIETE.getId())).thenReturn(Optional.of(sun));
 
 		assertEquals(ApiErrorCode.CARD_REQUIRED_BY_GAME, codeOf(() -> service.update(1L,
-				new BackofficeCardUpdateDto(CardType.CREATURE, House.I, ARIETE.getId(), SATURNO.getId(), "x.png"))));
+				new BackofficeCardUpdateDto(CardType.CREATURE, House.I, ARIETE.getId(), SATURNO.getId(), "x.png", null))));
 
 		service.update(1L, new BackofficeCardUpdateDto(CardType.CREATURE, House.I, ARIETE.getId(), SOLE.getId(),
-				"sole-ariete-v2.png"));
+				"sole-ariete-v2.png", null));
 		assertEquals("sole-ariete-v2.png", sun.getImgId());
 	}
 

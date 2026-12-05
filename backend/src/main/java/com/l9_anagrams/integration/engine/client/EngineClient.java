@@ -2,6 +2,7 @@ package com.l9_anagrams.integration.engine.client;
 
 import java.net.http.HttpTimeoutException;
 import java.net.SocketTimeoutException;
+import java.util.List;
 import java.util.Optional;
 
 import org.springframework.http.HttpStatus;
@@ -12,9 +13,13 @@ import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
 
+import com.l9_anagrams.dto.deck.DeckResponse;
+import com.l9_anagrams.enums.God;
 import com.l9_anagrams.integration.engine.config.EngineProperties;
 import com.l9_anagrams.integration.engine.dto.DeckSnapshot;
 import com.l9_anagrams.integration.engine.dto.DeckValidationResult;
+import com.l9_anagrams.integration.engine.dto.EngineDeckStatsRequest;
+import com.l9_anagrams.integration.engine.dto.EngineDeckStatsResponse;
 import com.l9_anagrams.integration.engine.dto.EngineDeckValidationRequest;
 import com.l9_anagrams.integration.engine.dto.EngineDeckValidationResponse;
 import com.l9_anagrams.integration.engine.dto.EngineGameRequest;
@@ -108,6 +113,27 @@ public class EngineClient {
 		EngineDeckValidationResponse response = post("/api/validate-deck", request,
 				EngineDeckValidationResponse.class);
 		return requestMapper.toDeckValidationResult(response);
+	}
+
+	/**
+	 * Chiede all'engine i bonus fissi delle carte (elemento, Dio, Ascendente, Casa I), con le stesse
+	 * abilità della partita. Le carte non devono formare un mazzo valido: si usano anche per le
+	 * candidate di uno slot.
+	 *
+	 * @param god  il Dio della Fazione, oppure null se il giocatore non l'ha ancora scelta
+	 * @param deck l'Ascendente (facoltativo) e le carte, in un ordine qualsiasi
+	 * @return le statistiche, una per carta, nello stesso ordine di {@code deck.cards()}
+	 * @throws EngineClientException se l'engine non risponde o la risposta non e' quella attesa
+	 */
+	public List<DeckResponse.EffectiveStats> deckStats(God god, DeckSnapshot deck) {
+		EngineDeckStatsRequest request = requestMapper.toEngineStatsRequest(god, deck);
+		EngineDeckStatsResponse response = post("/api/deck-stats", request, EngineDeckStatsResponse.class);
+		try {
+			return requestMapper.toEffectiveStats(response, deck.cards().size());
+		} catch (RuntimeException exception) {
+			throw new EngineClientException(HttpStatus.BAD_GATEWAY, null,
+					"Engine returned an invalid deck stats response");
+		}
 	}
 
 	/** POST all'engine con la chiave API; traduce ogni errore in {@link EngineClientException}. */

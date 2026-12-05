@@ -32,7 +32,8 @@ public record DeckResponse(
     public record EffectiveStats(List<StatContribution> atk, List<StatContribution> def) {
     }
 
-    public record StatContribution(StatSource source, int delta) {
+    /** delta è null solo per AIR_ROLL: il valore dei segni d'Aria si tira in partita (2d4 × 2). */
+    public record StatContribution(StatSource source, Integer delta) {
     }
 
     public enum StatSource {

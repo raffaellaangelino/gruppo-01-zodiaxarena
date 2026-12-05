@@ -138,7 +138,7 @@ public class ShopService {
 		DrawResult draw = packDrawer.draw(pack.getSlots(), starOdds, pool, owned, player.getPityCounter(), random);
 
 		List<PlayerCard> copies = playerCardRepo.saveAll(draw.cards().stream()
-				.map(drawn -> new PlayerCard(player, drawn.card()))
+				.map(drawn -> PlayerCard.received(player, drawn.card()))
 				.toList());
 
 		player.setCredits(player.getCredits() - pack.getPrice());
