@@ -75,6 +75,7 @@ class MissionServiceTest {
 	private final CardDefinitionRepo cardDefinitionRepo = mock(CardDefinitionRepo.class);
 	private final SignRepo signRepo = mock(SignRepo.class);
 	private final NotificationSseRegistry sseRegistry = mock(NotificationSseRegistry.class);
+	private final NatalDeckService natalDeckService = mock(NatalDeckService.class);
 
 	private final Player player = player(PLAYER_ID);
 	private final Match match = match(100L, player, player(OPPONENT_ID), MatchOutcome.CHALLENGER_WIN);
@@ -294,6 +295,7 @@ class MissionServiceTest {
 
 	private MissionService serviceAt(Instant now) {
 		return new MissionService(missionRepo, progressRepo, creditRepo, grantRepo, playerRepo, playerCardRepo,
-				cardDefinitionRepo, signRepo, new SunSignCalculator(), periodsAt(now), PROPERTIES, sseRegistry);
+				cardDefinitionRepo, signRepo, new SunSignCalculator(), periodsAt(now), PROPERTIES, sseRegistry,
+				natalDeckService);
 	}
 }

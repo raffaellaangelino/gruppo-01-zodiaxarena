@@ -88,7 +88,6 @@ public interface PlayerCardRepo extends JpaRepository<PlayerCard, Long> {
     @Query("select pc from PlayerCard pc where pc.id in :ids order by pc.id")
     List<PlayerCard> findAllByIdForUpdate(@Param("ids") Collection<Long> ids);
 
-
     /**
      * Segna come viste le copie del giocatore di queste carte del catalogo (POST /api/collection/seen).
      * Solo copie sue: le carte degli altri giocatori non cambiano. Rieseguita non cambia nulla.
@@ -99,4 +98,13 @@ public interface PlayerCardRepo extends JpaRepository<PlayerCard, Long> {
     @Query("update PlayerCard pc set pc.unseen = false "
             + "where pc.player.id = :playerId and pc.cardDefinition.id in :cardIds and pc.unseen = true")
     int markSeen(@Param("playerId") Long playerId, @Param("cardIds") Collection<Long> cardIds);
+
+    /**
+     * Coppie (pianeta, segno) delle carte possedute, di qualsiasi Casa; planetId è null per gli Ascendenti.
+     * Serve al mazzo natale.
+     */
+    @Query("select distinct new com.l9_anagrams.repo.OwnedPlanetSign(p.id, s.id) from PlayerCard pc "
+            + "join pc.cardDefinition cd left join cd.planet p join cd.sign s where pc.player.id = :playerId")
+    List<OwnedPlanetSign> findOwnedPlanetSigns(@Param("playerId") Long playerId);
+
 }

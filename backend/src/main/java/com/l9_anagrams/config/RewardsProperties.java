@@ -16,12 +16,14 @@ import jakarta.validation.constraints.NotBlank;
  * @param zone      fuso orario per giorno, settimana e mese (giorno da mezzanotte,
  *                  settimana da lunedì, mese dal giorno 1)
  * @param challenge crediti di fine sfida e limiti anti-farming
+ * @param natalDeck crediti per il mazzo natale completato (una sola volta)
  */
 @ConfigurationProperties(prefix = "zodiax.rewards")
 @Validated
 public record RewardsProperties(
 		@DefaultValue("UTC") @NotBlank String zone,
-		@DefaultValue @Valid Challenge challenge) {
+		@DefaultValue @Valid Challenge challenge,
+		@DefaultValue("200") @Min(0) int natalDeck) {
 
 	public ZoneId zoneId() {
 		return ZoneId.of(zone);

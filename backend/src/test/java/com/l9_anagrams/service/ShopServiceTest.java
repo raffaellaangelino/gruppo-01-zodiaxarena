@@ -74,7 +74,8 @@ class ShopServiceTest {
 	private final MutableClock clock = new MutableClock(NOW);
 	private final LunarCalendar lunarCalendar = new LunarCalendar(clock);
 	private final ShopService shop = new ShopService(playerRepo, packDefinitionRepo, packOpeningRepo,
-			cardDefinitionRepo, playerCardRepo, new PackDrawer(), new SplittableRandom(42), lunarCalendar);
+			cardDefinitionRepo, playerCardRepo, new PackDrawer(), new SplittableRandom(42), lunarCalendar,
+			mock(NatalDeckService.class));
 
 	private final Player player = new Player();
 	private final PackDefinition costellazione = pack("COSTELLAZIONE", 100, COSTELLAZIONE, LAUNCH_ODDS);
