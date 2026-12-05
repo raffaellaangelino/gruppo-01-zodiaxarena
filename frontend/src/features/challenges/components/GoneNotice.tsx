@@ -9,20 +9,24 @@ import type { Challenge } from '@/features/challenges/types'
 export interface GoneNoticeProps {
   /** La sfida che non è più in attesa. */
   challenge: Challenge
+  /** Vero se è scaduta (7 giorni senza risposta) invece che ritirata. */
+  expired?: boolean
 }
 
 /**
  * Sfida sparita mentre rispondevi (tavola Sfide-Stati): l'avversario l'ha ritirata prima della
- * tua risposta. Dice cosa è successo e offre di sfidarlo tu.
+ * tua risposta, oppure è scaduta. Dice cosa è successo e offre di sfidarlo tu.
  */
-export function GoneNotice({ challenge }: GoneNoticeProps) {
+export function GoneNotice({ challenge, expired = false }: GoneNoticeProps) {
   const { opponent } = challenge
   return (
     <TilePanel as="div">
       <output className="flex flex-wrap items-center gap-4 px-6 py-4">
         <Icon name="info" size={20} className="shrink-0 text-text-muted" />
         <p className="min-w-0 flex-1 text-text-muted type-meta">
-          {CHALLENGES_COPY.gone(opponent.nickname)}
+          {expired
+            ? CHALLENGES_COPY.expiredReceived(opponent.nickname)
+            : CHALLENGES_COPY.gone(opponent.nickname)}
         </p>
         <TertiaryLink to={newChallengePath(opponent.id)} icon="sfide">
           {CHALLENGES_COPY.challenge}

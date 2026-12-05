@@ -7,8 +7,11 @@ import type { Challenge } from '@/features/challenges/types'
 /** Azione su una sfida in attesa: rifiutare (chi la riceve) o ritirare (chi l'ha inviata). */
 export type ChallengeAction = 'decline' | 'withdraw'
 
-/** Esito non riuscito: la sfida non era più in attesa, oppure un problema di rete o del server. */
-export type ChallengeActionFailure = 'gone' | 'failed'
+/**
+ * Esito non riuscito: la sfida non era più in attesa (`expired` se è scaduta, 7 giorni senza
+ * risposta), oppure un problema di rete o del server.
+ */
+export type ChallengeActionFailure = 'gone' | 'expired' | 'failed'
 
 const ACTIONS = { decline: declineChallenge, withdraw: withdrawChallenge } as const
 
@@ -31,7 +34,9 @@ export function useChallengeAction(action: ChallengeAction) {
   const failure: ChallengeActionFailure | null = !error
     ? null
     : error instanceof ApiError && error.status === 409
-      ? 'gone'
+      ? error.fieldErrors.reason?.[0] === 'EXPIRED'
+        ? 'expired'
+        : 'gone'
       : 'failed'
 
   return {

@@ -7,7 +7,8 @@ import { acceptChallenge } from '@/features/challenges/api'
 import { refreshChallenges } from '@/features/challenges/queries'
 
 /** Perché l'accettazione non è riuscita (tavola Sfide-Stati). */
-export type AcceptFailure = 'notPending' | 'deckInvalid' | 'engine' | 'network' | 'server'
+export type AcceptFailure =
+  'notPending' | 'expired' | 'deckInvalid' | 'engine' | 'network' | 'server'
 
 /** Tempo minimo dell'attesa: anche se l'engine è velocissimo, "Cloto fila…" si legge. */
 const MIN_WAIT_MS = 1600
@@ -23,6 +24,8 @@ const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 function toFailure(error: unknown): AcceptFailure {
   if (!(error instanceof ApiError)) return 'server'
   if (error.isNetworkError) return 'network'
+  // Scaduta: 409 con il motivo EXPIRED (contratto API §7.3)
+  if (error.status === 409 && error.fieldErrors.reason?.[0] === 'EXPIRED') return 'expired'
   if (error.status === 409 || error.status === 404) return 'notPending'
   if (error.status === 422 || error.code === 'DECK_INVALID') return 'deckInvalid'
   if ([502, 503, 504].includes(error.status)) return 'engine'

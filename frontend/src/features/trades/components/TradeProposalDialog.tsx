@@ -330,6 +330,8 @@ function goneReason(reason: string | null, who: string): string {
       return `${who} ha ritirato la proposta.`
     case 'EXPIRED':
       return 'La proposta è scaduta.'
+    case 'NO_LONGER_FRIENDS':
+      return `Tu e ${who} non siete più amici: gli scambi si fanno solo tra amici.`
     case 'CARD_NO_LONGER_AVAILABLE':
       return 'Una carta dello scambio non è più disponibile.'
     default:
@@ -350,6 +352,8 @@ function Gone({
   const { byId } = useCatalog()
   const who = trade.counterpart.nickname
   const mine = trade.give.map((c) => byId.get(c.cardId)?.name).filter(Boolean)
+  // Non più amici: un'altra proposta sarebbe rifiutata (gli scambi sono solo tra amici)
+  const canProposeAgain = reason !== 'NO_LONGER_FRIENDS'
   return (
     <div className="flex flex-col gap-5">
       <h2 className="flex items-center gap-3 pr-12 text-text type-h1-m md:type-h1">
@@ -363,14 +367,16 @@ function Gone({
         {mine.length === 1 ? 'è ancora tua.' : 'sono ancora tue.'}
       </p>
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <Link
-          to={newTradePath(trade.counterpart.id)}
-          state={{ draft: { counterpart: trade.counterpart, give: [], receive: [] } }}
-          className="text-gold-bright no-underline type-meta-strong hover:underline"
-        >
-          Proponi un altro scambio a {who}
-        </Link>
-        <GoldButton onClick={onClose} className="w-40">
+        {canProposeAgain && (
+          <Link
+            to={newTradePath(trade.counterpart.id)}
+            state={{ draft: { counterpart: trade.counterpart, give: [], receive: [] } }}
+            className="text-gold-bright no-underline type-meta-strong hover:underline"
+          >
+            Proponi un altro scambio a {who}
+          </Link>
+        )}
+        <GoldButton onClick={onClose} className="ml-auto w-40">
           Chiudi
         </GoldButton>
       </div>
