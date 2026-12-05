@@ -111,6 +111,7 @@ public class TrainingService {
 		// L'Ascendente è obbligatorio anche nella partita (V2): senza, l'engine rifiuta il mazzo
 		snapshot.setAscendantCardDefinition(signRepo.findByName(ERMES_ASCENDANT_SIGN)
 				.flatMap(sign -> cardDefinitionRepo.findBySignIdAndPlanetIsNull(sign.getId()))
+				.filter(CardDefinition::isActive)
 				.orElseThrow(TrainingService::deckUnavailable));
 		return snapshot;
 	}
@@ -119,6 +120,7 @@ public class TrainingService {
 		Planet planet = planetRepo.findByName(planetName).orElseThrow(TrainingService::deckUnavailable);
 		Sign sign = signRepo.findByName(signName).orElseThrow(TrainingService::deckUnavailable);
 		return cardDefinitionRepo.findByPlanetIdAndSignId(planet.getId(), sign.getId())
+				.filter(CardDefinition::isActive)
 				.orElseThrow(TrainingService::deckUnavailable);
 	}
 

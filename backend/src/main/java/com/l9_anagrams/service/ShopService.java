@@ -131,7 +131,7 @@ public class ShopService {
 		Map<CardRarity, BigDecimal> starOdds = starOdds(pack);
 		requireValidStarOdds(pack, starOdds);
 
-		Map<CardRarity, List<CardDefinition>> pool = cardDefinitionRepo.findAll().stream()
+		Map<CardRarity, List<CardDefinition>> pool = cardDefinitionRepo.findByActiveTrue().stream()
 				.collect(Collectors.groupingBy(CardRarity::of, () -> new EnumMap<>(CardRarity.class), Collectors.toList()));
 		Set<Long> owned = new HashSet<>(playerCardRepo.findOwnedCardDefinitionIds(playerId));
 

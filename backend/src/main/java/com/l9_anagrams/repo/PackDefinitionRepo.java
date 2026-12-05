@@ -20,4 +20,8 @@ public interface PackDefinitionRepo extends JpaRepository<PackDefinition, Long> 
 	/** Pacchetto da comprare (POST /api/shop/packs/{code}/purchase): i ritirati non si trovano. */
 	@EntityGraph(attributePaths = { "slots" })
 	Optional<PackDefinition> findByCodeAndActiveTrue(String code);
+
+	Optional<PackDefinition> findByCode(String code);
+
+	boolean existsByCode(String code);
 }

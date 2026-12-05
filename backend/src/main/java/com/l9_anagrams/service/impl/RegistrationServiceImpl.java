@@ -164,13 +164,16 @@ public class RegistrationServiceImpl implements RegistrationService {
 		for (StarterCard starterCard : starterCards) {
 			CardDefinition definition = cardDefinitionRepo
 					.findByPlanetIdAndSignId(starterCard.planet().getId(), starterCard.sign().getId())
-					.orElseThrow(() -> new IllegalStateException("Starter creature seed data is missing"));
+					.filter(CardDefinition::isActive)
+					.orElseThrow(() -> new IllegalStateException("Starter creature seed data is missing or inactive"));
 			ownedCards.add(new PlayerCard(player, definition));
 		}
 		ownedCards = playerCardRepo.saveAll(ownedCards);
 		player.getPlayerCards().addAll(ownedCards);
 
-		List<CardDefinition> ascendants = cardDefinitionRepo.findByType(CardType.ASCENDANT);
+		List<CardDefinition> ascendants = cardDefinitionRepo.findByType(CardType.ASCENDANT).stream()
+				.filter(CardDefinition::isActive)
+				.toList();
 		if (ascendants.isEmpty()) {
 			throw new IllegalStateException("Ascendant seed data is missing");
 		}

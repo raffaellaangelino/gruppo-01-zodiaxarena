@@ -36,6 +36,9 @@ public class CardDefinition {
 
     private String imgId;
 
+    @Column(nullable = false)
+    private boolean active = true;
+
     public CardDefinition() {
 
     }
@@ -47,6 +50,7 @@ public class CardDefinition {
         this.sign = sign;
         this.planet = planet;
         this.imgId = imgId;
+        this.active = true;
     }
 
     // Ascendente: nessun pianeta

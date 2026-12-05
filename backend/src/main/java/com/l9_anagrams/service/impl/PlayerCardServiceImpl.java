@@ -21,6 +21,7 @@ import com.l9_anagrams.dto.CollectionResponseDto;
 import com.l9_anagrams.dto.RecycleItemDto;
 import com.l9_anagrams.dto.RecycleRequestDto;
 import com.l9_anagrams.dto.RecycleResponseDto;
+import com.l9_anagrams.entity.CardDefinition;
 import com.l9_anagrams.entity.Deck;
 import com.l9_anagrams.entity.Player;
 import com.l9_anagrams.entity.PlayerCard;
@@ -114,10 +115,12 @@ public class PlayerCardServiceImpl implements PlayerCardService {
 		return new CollectionProgressDto(progress(playerId, CardType.CREATURE), progress(playerId, CardType.ASCENDANT));
 	}
 
-	/** Carte diverse possedute di un tipo, sul totale del catalogo per quel tipo. */
+	/** Carte diverse possedute di un tipo, sul totale delle carte attive del catalogo per quel tipo. */
 	private CollectionProgressGroupDto progress(Long playerId, CardType type) {
 		int done = playerCardRepo.findOwnedCardDefinitionIdsByType(playerId, type).size();
-		int total = cardDefinitionRepo.findByType(type).size();
+		int total = (int) cardDefinitionRepo.findByType(type).stream()
+				.filter(CardDefinition::isActive)
+				.count();
 		return new CollectionProgressGroupDto(done, total);
 	}
 
