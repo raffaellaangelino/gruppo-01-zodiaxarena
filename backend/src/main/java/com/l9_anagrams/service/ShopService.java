@@ -63,6 +63,7 @@ public class ShopService {
 	private final PackDrawer packDrawer;
 	private final RandomGenerator random;
 	private final LunarCalendar lunarCalendar;
+	private final NatalDeckService natalDeckService;
 
 	public ShopService(
 			PlayerRepo playerRepo,
@@ -72,7 +73,8 @@ public class ShopService {
 			PlayerCardRepo playerCardRepo,
 			PackDrawer packDrawer,
 			RandomGenerator random,
-			LunarCalendar lunarCalendar) {
+			LunarCalendar lunarCalendar,
+			NatalDeckService natalDeckService) {
 		this.playerRepo = playerRepo;
 		this.packDefinitionRepo = packDefinitionRepo;
 		this.packOpeningRepo = packOpeningRepo;
@@ -81,6 +83,7 @@ public class ShopService {
 		this.packDrawer = packDrawer;
 		this.random = random;
 		this.lunarCalendar = lunarCalendar;
+		this.natalDeckService = natalDeckService;
 	}
 
 	/** GET /api/shop/packs */
@@ -168,7 +171,10 @@ public class ShopService {
 			card.setNewCard(seen.add(drawn.card().getId()));
 			opening.getCards().add(card);
 		}
-		return toResponse(packOpeningRepo.save(opening));
+		PackOpeningResponseDto response = toResponse(packOpeningRepo.save(opening));
+		// Le carte nuove possono completare il mazzo natale (crediti a parte, con l'evento SSE)
+		natalDeckService.checkCompletion(playerId);
+		return response;
 	}
 
 	/** GET /api/shop/openings/{openingId}: riepilogo di un'apertura interrotta. */

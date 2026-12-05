@@ -65,7 +65,8 @@ class TradeServiceRecycleTest {
 
 	private final TradeService tradeService = new TradeService(tradeRepo, mock(PlayerRepo.class),
 			mock(CardDefinitionRepo.class), mock(FriendshipRepo.class), new TradableCopiesCalculator(playerCardRepo, deckRepo),
-			sseRegistry, notificationService, mock(EntityManager.class), mock(ExpirationService.class));
+			sseRegistry, notificationService, mock(EntityManager.class), mock(ExpirationService.class),
+			mock(NatalDeckService.class));
 
 	private final Player me = player(ME);
 	private final Player friend = player(FRIEND);

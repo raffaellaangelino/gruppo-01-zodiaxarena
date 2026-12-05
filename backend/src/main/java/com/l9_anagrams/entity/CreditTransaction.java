@@ -10,13 +10,15 @@ import lombok.Setter;
 
 /**
  * Registro dei crediti guadagnati. I vincoli unique impediscono i premi doppi:
- * una sola riga per giocatore e partita, una sola per giocatore e missione completata.
+ * una sola riga per giocatore e partita, una sola per giocatore e missione completata,
+ * una sola per il mazzo natale.
  * Il saldo si aggiorna con PlayerRepo.addCredits nella stessa transazione.
  */
 @Entity
 @Table(name = "credit_transaction", uniqueConstraints = {
 		@UniqueConstraint(name = "uk_credit_tx_player_match", columnNames = { "player_id", "match_id" }),
-		@UniqueConstraint(name = "uk_credit_tx_player_mission", columnNames = { "player_id", "mission_progress_id" })
+		@UniqueConstraint(name = "uk_credit_tx_player_mission", columnNames = { "player_id", "mission_progress_id" }),
+		@UniqueConstraint(name = "uk_credit_tx_player_natal_chart", columnNames = { "player_id", "natal_chart_id" })
 })
 @Getter
 @Setter
@@ -46,6 +48,11 @@ public class CreditTransaction {
 	@JoinColumn(name = "mission_progress_id")
 	private PlayerMissionProgress missionProgress;
 
+	/** Il mazzo natale completato; null se non è il mazzo natale. */
+	@ManyToOne(fetch = FetchType.LAZY)
+	@JoinColumn(name = "natal_chart_id")
+	private NatalChart natalChart;
+
 	@Column(nullable = false)
 	private Instant createdAt;
 
@@ -65,6 +72,16 @@ public class CreditTransaction {
 		transaction.setMissionProgress(progress);
 		transaction.setAmount(amount);
 		transaction.setReason(CreditReason.MISSION);
+		transaction.setCreatedAt(now);
+		return transaction;
+	}
+
+	public static CreditTransaction forNatalDeck(Player player, NatalChart chart, long amount, Instant now) {
+		CreditTransaction transaction = new CreditTransaction();
+		transaction.setPlayer(player);
+		transaction.setNatalChart(chart);
+		transaction.setAmount(amount);
+		transaction.setReason(CreditReason.NATAL_DECK);
 		transaction.setCreatedAt(now);
 		return transaction;
 	}

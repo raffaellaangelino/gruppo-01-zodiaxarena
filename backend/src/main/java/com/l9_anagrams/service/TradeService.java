@@ -70,6 +70,7 @@ public class TradeService {
 	private final NotificationService notificationService;
 	private final EntityManager entityManager;
 	private final ExpirationService expirationService;
+	private final NatalDeckService natalDeckService;
 
 	public TradeService(
 			TradeRepo tradeRepo,
@@ -80,7 +81,8 @@ public class TradeService {
 			NotificationSseRegistry sseRegistry,
 			NotificationService notificationService,
 			EntityManager entityManager,
-			ExpirationService expirationService) {
+			ExpirationService expirationService,
+			NatalDeckService natalDeckService) {
 		this.tradeRepo = tradeRepo;
 		this.playerRepo = playerRepo;
 		this.cardDefinitionRepo = cardDefinitionRepo;
@@ -90,6 +92,7 @@ public class TradeService {
 		this.notificationService = notificationService;
 		this.entityManager = entityManager;
 		this.expirationService = expirationService;
+		this.natalDeckService = natalDeckService;
 	}
 
 	// ------------------------------------------------------------------ elenchi
@@ -250,6 +253,9 @@ public class TradeService {
 		trade.setStatus(TradeStatus.COMPLETED);
 		trade.setRespondedAt(LocalDateTime.now());
 		tradeRepo.save(trade);
+		// Le carte ricevute possono completare il mazzo natale di uno dei due
+		natalDeckService.checkCompletion(me.getId());
+		natalDeckService.checkCompletion(proposer.getId());
 
 		sseRegistry.sendAfterCommit(proposer.getId(), EVENT_TRADE_STATUS_CHANGED,
 				new TradeEventDto(trade.getId(), TradeStatus.COMPLETED.name()));

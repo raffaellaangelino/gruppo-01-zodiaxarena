@@ -69,6 +69,7 @@ public class MissionService {
 	private final RewardPeriods periods;
 	private final RewardsProperties properties;
 	private final NotificationSseRegistry sseRegistry;
+	private final NatalDeckService natalDeckService;
 
 	public MissionService(
 			MissionDefinitionRepo missionRepo,
@@ -82,7 +83,8 @@ public class MissionService {
 			SunSignCalculator sunSignCalculator,
 			RewardPeriods periods,
 			RewardsProperties properties,
-			NotificationSseRegistry sseRegistry) {
+			NotificationSseRegistry sseRegistry,
+			NatalDeckService natalDeckService) {
 		this.missionRepo = missionRepo;
 		this.progressRepo = progressRepo;
 		this.creditRepo = creditRepo;
@@ -95,6 +97,7 @@ public class MissionService {
 		this.periods = periods;
 		this.properties = properties;
 		this.sseRegistry = sseRegistry;
+		this.natalDeckService = natalDeckService;
 	}
 
 	// ------------------------------------------------------------ Avanzamento
@@ -224,6 +227,8 @@ public class MissionService {
 		grant.setMatch(match);
 		grant.setGrantedAt(now);
 		grantRepo.save(grant);
+		// L'Ascendente ricevuto può completare il mazzo natale
+		natalDeckService.checkCompletion(player.getId());
 		return ascendant.getId();
 	}
 

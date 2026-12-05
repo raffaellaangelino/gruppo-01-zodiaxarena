@@ -87,4 +87,12 @@ public interface PlayerCardRepo extends JpaRepository<PlayerCard, Long> {
     @Query("select pc from PlayerCard pc where pc.id in :ids order by pc.id")
     List<PlayerCard> findAllByIdForUpdate(@Param("ids") Collection<Long> ids);
 
+    /**
+     * Coppie (pianeta, segno) delle carte possedute, di qualsiasi Casa; planetId è null per gli Ascendenti.
+     * Serve al mazzo natale.
+     */
+    @Query("select distinct new com.l9_anagrams.repo.OwnedPlanetSign(p.id, s.id) from PlayerCard pc "
+            + "join pc.cardDefinition cd left join cd.planet p join cd.sign s where pc.player.id = :playerId")
+    List<OwnedPlanetSign> findOwnedPlanetSigns(@Param("playerId") Long playerId);
+
 }

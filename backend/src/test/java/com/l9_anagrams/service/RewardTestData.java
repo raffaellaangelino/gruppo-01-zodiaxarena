@@ -27,7 +27,7 @@ final class RewardTestData {
 	/** Mercoledì 2 dicembre 2026, stagione del Sagittario (dal 22 novembre). */
 	static final Instant NOW = Instant.parse("2026-12-02T10:00:00Z");
 	static final RewardsProperties PROPERTIES = new RewardsProperties("UTC",
-			new RewardsProperties.Challenge(5, 2, 5, 1));
+			new RewardsProperties.Challenge(5, 2, 5, 1), 200);
 
 	private RewardTestData() {
 	}

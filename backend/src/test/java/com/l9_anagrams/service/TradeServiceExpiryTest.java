@@ -64,7 +64,7 @@ class TradeServiceExpiryTest {
 	private final TradeService tradeService = new TradeService(tradeRepo, playerRepo, cardDefinitionRepo,
 			friendshipRepo, new TradableCopiesCalculator(playerCardRepo, deckRepo),
 			mock(NotificationSseRegistry.class), mock(NotificationService.class), mock(EntityManager.class),
-			expirationService);
+			expirationService, mock(NatalDeckService.class));
 
 	private final Player me = player(ME);
 	private final Player friend = player(FRIEND);

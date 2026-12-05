@@ -5,5 +5,7 @@ public enum CreditReason {
 	/** Fine sfida: vittoria o sfida giocata (sconfitta/pareggio). */
 	CHALLENGE,
 	/** Missione completata. */
-	MISSION
+	MISSION,
+	/** Mazzo natale completato (una sola volta per giocatore). */
+	NATAL_DECK
 }
