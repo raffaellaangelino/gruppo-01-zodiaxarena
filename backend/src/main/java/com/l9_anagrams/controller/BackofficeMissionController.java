@@ -44,7 +44,7 @@ public class BackofficeMissionController {
 	@ApiResponses({
 			@ApiResponse(responseCode = "200", description = "Mission definitions", content = @Content(array = @ArraySchema(schema = @Schema(implementation = MissionDefinitionDto.class)))),
 			@ApiResponse(responseCode = "401", description = "Authentication required", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "403", description = "ADMIN role required", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
+			@ApiResponse(responseCode = "404", description = "Not found: returned to non-admin users, so the backoffice is not revealed", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
 	})
 	public ResponseEntity<List<MissionDefinitionDto>> list() {
 		return ResponseEntity.ok(backofficeService.list());
@@ -57,7 +57,7 @@ public class BackofficeMissionController {
 			@ApiResponse(responseCode = "201", description = "Mission created", content = @Content(schema = @Schema(implementation = MissionDefinitionDto.class))),
 			@ApiResponse(responseCode = "400", description = "Invalid fields or parameters for the type", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
 			@ApiResponse(responseCode = "401", description = "Authentication required", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "403", description = "ADMIN role required", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
+			@ApiResponse(responseCode = "404", description = "Not found: returned to non-admin users, so the backoffice is not revealed", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
 			@ApiResponse(responseCode = "409", description = "Mission code already exists", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
 	})
 	public ResponseEntity<MissionDefinitionDto> create(@Valid @RequestBody MissionCreateRequestDto request) {
@@ -71,8 +71,7 @@ public class BackofficeMissionController {
 			@ApiResponse(responseCode = "200", description = "Mission updated", content = @Content(schema = @Schema(implementation = MissionDefinitionDto.class))),
 			@ApiResponse(responseCode = "400", description = "validTo before validFrom", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
 			@ApiResponse(responseCode = "401", description = "Authentication required", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "403", description = "ADMIN role required", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "404", description = "Mission not found", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
+			@ApiResponse(responseCode = "404", description = "Mission not found; also returned to non-admin users, so the backoffice is not revealed", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
 	})
 	public ResponseEntity<MissionDefinitionDto> update(
 			@PathVariable("id") Long id,

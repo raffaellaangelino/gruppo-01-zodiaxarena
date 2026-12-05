@@ -62,6 +62,11 @@ services:
       - MAIL_FROM=${MAIL_FROM:-no-reply@zodiax.test}
       - FRONTEND_BASE_URL=${FRONTEND_BASE_URL:-http://localhost:8080}
       - PASSWORD_RESET_TTL=${PASSWORD_RESET_TTL:-PT30M}
+      # Primo admin (creato all'avvio solo se nel database non c'e' ancora un admin); vuote = disattivato
+      - ADMIN_BOOTSTRAP_EMAIL=${ADMIN_BOOTSTRAP_EMAIL:-}
+      - ADMIN_BOOTSTRAP_PASSWORD=${ADMIN_BOOTSTRAP_PASSWORD:-}
+      - ADMIN_BOOTSTRAP_NICKNAME=${ADMIN_BOOTSTRAP_NICKNAME:-}
+      - ADMIN_BOOTSTRAP_BIRTH_DATE=${ADMIN_BOOTSTRAP_BIRTH_DATE:-}
     ports:
       - "${BACKEND_PORT:-8081}:8081"
     healthcheck:

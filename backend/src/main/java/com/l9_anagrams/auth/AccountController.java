@@ -87,6 +87,6 @@ public class AccountController {
 		AuthSession session = authSessionService.start(principal);
 		return ResponseEntity.ok()
 				.headers(session.cookieHeaders())
-				.body(new AuthResponseDto(session.accessToken(), session.expiresIn()));
+				.body(new AuthResponseDto(session.accessToken(), session.expiresIn(), session.admin()));
 	}
 }

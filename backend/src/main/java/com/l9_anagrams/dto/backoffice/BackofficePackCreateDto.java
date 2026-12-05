@@ -16,11 +16,11 @@ public record BackofficePackCreateDto(
         @NotBlank @Size(max = 30) String code,
         @NotBlank @Size(max = 40) String name,
         @Size(max = 120) String role,
-        @Positive int price,
+        @NotNull @Positive Integer price,
         @NotNull PackPurchaseLimit purchaseLimit,
         Instant releasedAt,
-        boolean active,
-        @PositiveOrZero int sortOrder,
+        @NotNull Boolean active,
+        @NotNull @PositiveOrZero Integer sortOrder,
         @NotNull @Size(min = 1) List<@Valid BackofficePackSlotDto> slots,
         @NotNull List<@Valid BackofficePackStarOddsDto> starOdds) {
 }

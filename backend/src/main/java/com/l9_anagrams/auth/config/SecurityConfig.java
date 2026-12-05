@@ -1,7 +1,11 @@
 package com.l9_anagrams.auth.config;
 
 import java.io.IOException;
+import java.time.Clock;
 import java.util.Map;
+
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -18,17 +22,24 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
+import com.l9_anagrams.auth.csrf.OriginCheckFilter;
 import com.l9_anagrams.auth.jwt.JwtAuthFilter;
+import com.l9_anagrams.auth.ratelimit.NicknameRateLimitFilter;
 import com.l9_anagrams.exception.ApiErrorCode;
 import com.l9_anagrams.exception.ApiErrorResponse;
 
 import jakarta.servlet.DispatcherType;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import tools.jackson.databind.json.JsonMapper;
 
 @Configuration
 @EnableWebSecurity
+@EnableConfigurationProperties(WebSecurityProperties.class)
 public class SecurityConfig {
+	/** Area del backoffice: a chi non è admin risponde 404, come se non esistesse (contratto §15). */
+	public static final String BACKOFFICE_PREFIX = "/api/backoffice";
+
 	private static final JsonMapper ERROR_MAPPER = JsonMapper.builder().build();
 
 	private static final String[] PUBLIC_ENDPOINTS = {
@@ -60,9 +71,14 @@ public class SecurityConfig {
 
 	@Bean
 	@Profile("!securitydisabled")
-	public SecurityFilterChain secureChain(HttpSecurity http, JwtAuthFilter jwtFilter) throws Exception {
+	public SecurityFilterChain secureChain(
+			HttpSecurity http,
+			JwtAuthFilter jwtFilter,
+			WebSecurityProperties securityProperties,
+			ObjectProvider<Clock> clock) throws Exception {
 		return http
-				// TODO protezione CSRF con token: per ora bastano i cookie SameSite=Strict e le API solo JSON
+				// Il CsrfFilter di Spring (token) resta spento: la protezione CSRF è il controllo
+				// dell'origine di OriginCheckFilter, insieme ai cookie SameSite=Strict (B19)
 				.csrf(csrf -> csrf.disable())
 				.sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 				.authorizeHttpRequests(auth -> auth
@@ -70,16 +86,26 @@ public class SecurityConfig {
 						.requestMatchers(PUBLIC_ENDPOINTS).permitAll()
 						.requestMatchers(HEALTHCHECK_ENDPOINTS).permitAll()
 						.requestMatchers(SWAGGER_ENDPOINTS).permitAll()
-						.requestMatchers("/api/backoffice/**").hasRole("ADMIN")
+						.requestMatchers(BACKOFFICE_PREFIX + "/**").hasRole("ADMIN")
 						.anyRequest().authenticated())
 				.exceptionHandling(e -> e
 						.authenticationEntryPoint((request, response, exception) -> writeError(
 								response, HttpStatus.UNAUTHORIZED,
 								ApiErrorCode.UNAUTHORIZED,
 								"Authentication is required"))
-						.accessDeniedHandler((request, response, exception) -> writeError(
-								response, HttpStatus.FORBIDDEN, ApiErrorCode.FORBIDDEN,
-								"Access denied")))
+						.accessDeniedHandler((request, response, exception) -> {
+							if (isBackoffice(request)) {
+								writeNotFound(request, response);
+							} else {
+								writeError(response, HttpStatus.FORBIDDEN, ApiErrorCode.FORBIDDEN, "Access denied");
+							}
+						}))
+				.addFilterBefore(new NicknameRateLimitFilter(
+						securityProperties.nicknameRateLimit(),
+						securityProperties.nicknameRateWindow(),
+						clock.getIfAvailable(Clock::systemUTC)), UsernamePasswordAuthenticationFilter.class)
+				.addFilterBefore(new OriginCheckFilter(securityProperties.allowedOrigins()),
+						UsernamePasswordAuthenticationFilter.class)
 				.addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class)
 				.build();
 	}
@@ -93,7 +119,19 @@ public class SecurityConfig {
 		return http.build();
 	}
 
-	private static void writeError(
+	private static boolean isBackoffice(HttpServletRequest request) {
+		String uri = request.getRequestURI();
+		return uri.equals(BACKOFFICE_PREFIX) || uri.startsWith(BACKOFFICE_PREFIX + "/");
+	}
+
+	/** Lo stesso 404 di un percorso inesistente (vedi ApiErrorController): l'area non si rivela. */
+	private static void writeNotFound(HttpServletRequest request, HttpServletResponse response) throws IOException {
+		writeError(response, HttpStatus.NOT_FOUND, ApiErrorCode.RESOURCE_NOT_FOUND,
+				"No static resource " + request.getRequestURI().substring(1) + ".");
+	}
+
+	/** Errore nel formato comune (contratto §1.2), scritto direttamente dai filtri di sicurezza. */
+	public static void writeError(
 			HttpServletResponse response,
 			HttpStatus status,
 			ApiErrorCode code,

@@ -15,6 +15,7 @@ import com.l9_anagrams.entity.ChallengeDeckSnapshot;
 import com.l9_anagrams.entity.Planet;
 import com.l9_anagrams.entity.Player;
 import com.l9_anagrams.entity.Sign;
+import com.l9_anagrams.enums.CardType;
 import com.l9_anagrams.enums.God;
 import com.l9_anagrams.exception.ApiErrorCode;
 import com.l9_anagrams.exception.ApiException;
@@ -94,6 +95,24 @@ public class TrainingService {
 			{ "Venere", "Bilancia" },
 	};
 	private static final String ERMES_ASCENDANT_SIGN = "Bilancia";
+
+	/**
+	 * Vero se la carta fa parte del Cielo fisso di Ermes: disattivarla dal backoffice
+	 * renderebbe impossibile l'allenamento.
+	 */
+	public static boolean isErmesCard(CardDefinition card) {
+		String signName = card.getSign().getName();
+		if (card.getType() == CardType.ASCENDANT) {
+			return ERMES_ASCENDANT_SIGN.equals(signName);
+		}
+		String planetName = card.getPlanet() == null ? null : card.getPlanet().getName();
+		for (String[] pair : ERMES_CARDS) {
+			if (pair[0].equals(planetName) && pair[1].equals(signName)) {
+				return true;
+			}
+		}
+		return false;
+	}
 
 	private ChallengeDeckSnapshot fixedErmesDeck() {
 		ChallengeDeckSnapshot snapshot = new ChallengeDeckSnapshot();

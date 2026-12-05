@@ -6,8 +6,10 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -245,6 +247,12 @@ public class RegistrationServiceImpl implements RegistrationService {
 		}
 		counts.put(sunSign.getType(), 1);
 
+		// Solo coppie pianeta/segno con una carta attiva: il backoffice può disattivare le creature
+		Set<String> activePairs = cardDefinitionRepo.findByActiveTrue().stream()
+				.filter(card -> card.getType() == CardType.CREATURE)
+				.map(card -> pairKey(card.getPlanet(), card.getSign()))
+				.collect(Collectors.toSet());
+
 		List<Planet> remainingPlanets = new ArrayList<>(planets);
 		remainingPlanets.remove(sun);
 		java.util.Collections.shuffle(remainingPlanets);
@@ -253,7 +261,9 @@ public class RegistrationServiceImpl implements RegistrationService {
 		selected.add(new StarterCard(sun, sunSign));
 		for (int index = 0; index < remainingPlanets.size(); index++) {
 			int picksAfterThis = remainingPlanets.size() - index - 1;
+			Planet planet = remainingPlanets.get(index);
 			List<Sign> eligibleSigns = signs.stream()
+					.filter(sign -> activePairs.contains(pairKey(planet, sign)))
 					.filter(sign -> counts.get(sign.getType()) < 3)
 					.filter(sign -> canCompleteElementDistribution(counts, sign.getType(), picksAfterThis))
 					.toList();
@@ -263,7 +273,7 @@ public class RegistrationServiceImpl implements RegistrationService {
 
 			Sign sign = eligibleSigns.get(ThreadLocalRandom.current().nextInt(eligibleSigns.size()));
 			counts.compute(sign.getType(), (type, count) -> count + 1);
-			selected.add(new StarterCard(remainingPlanets.get(index), sign));
+			selected.add(new StarterCard(planet, sign));
 		}
 		return selected;
 	}
@@ -282,6 +292,10 @@ public class RegistrationServiceImpl implements RegistrationService {
 			remainingCapacity += 3 - count;
 		}
 		return missingElements <= picksRemaining && picksRemaining <= remainingCapacity;
+	}
+
+	private static String pairKey(Planet planet, Sign sign) {
+		return planet.getId() + ":" + sign.getId();
 	}
 
 	private record StarterCard(Planet planet, Sign sign) {

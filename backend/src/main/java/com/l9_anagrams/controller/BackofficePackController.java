@@ -46,7 +46,7 @@ public class BackofficePackController {
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Pack definitions", content = @Content(array = @ArraySchema(schema = @Schema(implementation = BackofficePackDto.class)))),
             @ApiResponse(responseCode = "401", description = "Authentication required", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
-            @ApiResponse(responseCode = "403", description = "ADMIN role required", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
+            @ApiResponse(responseCode = "404", description = "Not found: returned to non-admin users, so the backoffice is not revealed", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
     })
     public ResponseEntity<List<BackofficePackDto>> getAll() {
         return ResponseEntity.ok(service.getAll());
@@ -57,8 +57,7 @@ public class BackofficePackController {
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Pack definition", content = @Content(schema = @Schema(implementation = BackofficePackDto.class))),
             @ApiResponse(responseCode = "401", description = "Authentication required", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
-            @ApiResponse(responseCode = "403", description = "ADMIN role required", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
-            @ApiResponse(responseCode = "404", description = "Pack not found", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
+            @ApiResponse(responseCode = "404", description = "Pack not found; also returned to non-admin users, so the backoffice is not revealed", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
     })
     public ResponseEntity<BackofficePackDto> getById(@PathVariable Long id) {
         return ResponseEntity.ok(service.getById(id));
@@ -70,8 +69,8 @@ public class BackofficePackController {
             @ApiResponse(responseCode = "201", description = "Pack created", content = @Content(schema = @Schema(implementation = BackofficePackDto.class))),
             @ApiResponse(responseCode = "400", description = "Request validation failed", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
             @ApiResponse(responseCode = "401", description = "Authentication required", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
-            @ApiResponse(responseCode = "403", description = "ADMIN role required", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
-            @ApiResponse(responseCode = "409", description = "Duplicate code or invalid pack configuration", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
+            @ApiResponse(responseCode = "404", description = "Not found: returned to non-admin users, so the backoffice is not revealed", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
+            @ApiResponse(responseCode = "409", description = "PACK_CODE_TAKEN: code already used by another pack; INVALID_PACK_CONFIGURATION: duplicate slot numbers or rarities, star odds not summing to 1.0000 or without a STAR slot, or a drawable rarity without active cards", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
     })
     public ResponseEntity<BackofficePackDto> create(@Valid @RequestBody BackofficePackCreateDto request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(service.create(request));
@@ -83,9 +82,8 @@ public class BackofficePackController {
             @ApiResponse(responseCode = "200", description = "Pack updated", content = @Content(schema = @Schema(implementation = BackofficePackDto.class))),
             @ApiResponse(responseCode = "400", description = "Request validation failed", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
             @ApiResponse(responseCode = "401", description = "Authentication required", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
-            @ApiResponse(responseCode = "403", description = "ADMIN role required", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
-            @ApiResponse(responseCode = "404", description = "Pack not found", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
-            @ApiResponse(responseCode = "409", description = "Duplicate code or invalid pack configuration", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
+            @ApiResponse(responseCode = "404", description = "Pack not found; also returned to non-admin users, so the backoffice is not revealed", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
+            @ApiResponse(responseCode = "409", description = "PACK_CODE_TAKEN: code already used by another pack; INVALID_PACK_CONFIGURATION: duplicate slot numbers or rarities, star odds not summing to 1.0000 or without a STAR slot, or a drawable rarity without active cards", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
     })
     public ResponseEntity<BackofficePackDto> update(
             @PathVariable Long id,
@@ -98,8 +96,7 @@ public class BackofficePackController {
     @ApiResponses({
             @ApiResponse(responseCode = "204", description = "Pack retired"),
             @ApiResponse(responseCode = "401", description = "Authentication required", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
-            @ApiResponse(responseCode = "403", description = "ADMIN role required", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
-            @ApiResponse(responseCode = "404", description = "Pack not found", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
+            @ApiResponse(responseCode = "404", description = "Pack not found; also returned to non-admin users, so the backoffice is not revealed", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
     })
     public ResponseEntity<Void> retire(@PathVariable Long id) {
         service.retire(id);
@@ -111,8 +108,7 @@ public class BackofficePackController {
     @ApiResponses({
             @ApiResponse(responseCode = "204", description = "Pack deleted"),
             @ApiResponse(responseCode = "401", description = "Authentication required", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
-            @ApiResponse(responseCode = "403", description = "ADMIN role required", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
-            @ApiResponse(responseCode = "404", description = "Pack not found", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
+            @ApiResponse(responseCode = "404", description = "Pack not found; also returned to non-admin users, so the backoffice is not revealed", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
             @ApiResponse(responseCode = "409", description = "Physical delete blocked by opening history", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
     })
     public ResponseEntity<Void> delete(@PathVariable Long id) {
@@ -124,9 +120,9 @@ public class BackofficePackController {
     @Operation(summary = "Restore a retired pack")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Pack restored", content = @Content(schema = @Schema(implementation = BackofficePackDto.class))),
+            @ApiResponse(responseCode = "409", description = "INVALID_PACK_CONFIGURATION: a rarity the pack can draw has no active cards anymore", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
             @ApiResponse(responseCode = "401", description = "Authentication required", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
-            @ApiResponse(responseCode = "403", description = "ADMIN role required", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
-            @ApiResponse(responseCode = "404", description = "Pack not found", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
+            @ApiResponse(responseCode = "404", description = "Pack not found; also returned to non-admin users, so the backoffice is not revealed", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
     })
     public ResponseEntity<BackofficePackDto> restore(@PathVariable Long id) {
         return ResponseEntity.ok(service.restore(id));

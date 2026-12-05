@@ -60,6 +60,8 @@ import jakarta.servlet.http.Cookie;
 		AuthControllerTest.ProtectedTestController.class })
 class AuthControllerTest {
 
+	/** Origine ammessa di default (zodiax.security.allowed-origins): le richieste con cookie la devono dichiarare. */
+	private static final String FRONTEND_ORIGIN = "http://localhost:8080";
 	private static final String EMAIL = "player@example.com";
 	private static final String LOGIN_BODY = "{\"email\":\"" + EMAIL + "\",\"password\":\"Password1!\"}";
 	private static final String OLD_REFRESH = "old-refresh-token";
@@ -118,6 +120,7 @@ class AuthControllerTest {
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.token").isNotEmpty())
 				.andExpect(jsonPath("$.expiresIn").value(900))
+				.andExpect(jsonPath("$.admin").value(false))
 				.andExpect(header().stringValues(HttpHeaders.SET_COOKIE, hasItem(allOf(
 						containsString("za_access="), containsString("Path=/api;"), containsString("Max-Age=900"),
 						containsString("HttpOnly"), containsString("SameSite=Strict")))))
@@ -131,6 +134,37 @@ class AuthControllerTest {
 		String token = com.jayway.jsonpath.JsonPath.read(result.getResponse().getContentAsString(), "$.token");
 		assertEquals(EMAIL, jwtService.extractUsername(token));
 		assertEquals(token, result.getResponse().getCookie(AuthCookies.ACCESS_COOKIE).getValue());
+	}
+
+	@Test
+	void loginOfAnAdminSaysSoInBodyAndToken() throws Exception {
+		AppUserPrincipal admin = new AppUserPrincipal(
+				7L, EMAIL, "hash", List.of(new SimpleGrantedAuthority("ROLE_ADMIN")));
+		when(authenticationManager.authenticate(any()))
+				.thenReturn(new UsernamePasswordAuthenticationToken(admin, null, admin.getAuthorities()));
+
+		MvcResult result = mvc.perform(post("/api/auth/login")
+				.contentType(MediaType.APPLICATION_JSON)
+				.content(LOGIN_BODY))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.admin").value(true))
+				.andReturn();
+
+		String token = com.jayway.jsonpath.JsonPath.read(result.getResponse().getContentAsString(), "$.token");
+		String payload = new String(java.util.Base64.getUrlDecoder().decode(token.split("\\.")[1]),
+				java.nio.charset.StandardCharsets.UTF_8);
+		org.junit.jupiter.api.Assertions.assertTrue(payload.contains("\"admin\":true"), payload);
+	}
+
+	@Test
+	void refreshFromAnotherOriginIsRejectedBeforeTouchingTheToken() throws Exception {
+		mvc.perform(post("/api/auth/refresh")
+				.header(HttpHeaders.ORIGIN, "http://evil.example")
+				.cookie(new Cookie(AuthCookies.REFRESH_COOKIE, OLD_REFRESH)))
+				.andExpect(status().isForbidden())
+				.andExpect(jsonPath("$.code").value("CSRF_ORIGIN_REJECTED"));
+
+		verify(refreshTokenService, never()).rotate(anyString());
 	}
 
 	@Test
@@ -213,7 +247,7 @@ class AuthControllerTest {
 	void refreshWithValidTokenRotatesBothCookies() throws Exception {
 		when(refreshTokenService.rotate(OLD_REFRESH)).thenReturn(new Rotated(7L, EMAIL, NEW_REFRESH, "session-1"));
 
-		mvc.perform(post("/api/auth/refresh").cookie(new Cookie(AuthCookies.REFRESH_COOKIE, OLD_REFRESH)))
+		mvc.perform(post("/api/auth/refresh").header(HttpHeaders.ORIGIN, FRONTEND_ORIGIN).cookie(new Cookie(AuthCookies.REFRESH_COOKIE, OLD_REFRESH)))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.token").isNotEmpty())
 				.andExpect(jsonPath("$.expiresIn").value(900))
@@ -227,7 +261,7 @@ class AuthControllerTest {
 	void refreshWithRejectedTokenIs401AndClearsCookies() throws Exception {
 		when(refreshTokenService.rotate(OLD_REFRESH)).thenReturn(new Rejected());
 
-		mvc.perform(post("/api/auth/refresh").cookie(new Cookie(AuthCookies.REFRESH_COOKIE, OLD_REFRESH)))
+		mvc.perform(post("/api/auth/refresh").header(HttpHeaders.ORIGIN, FRONTEND_ORIGIN).cookie(new Cookie(AuthCookies.REFRESH_COOKIE, OLD_REFRESH)))
 				.andExpect(status().isUnauthorized())
 				.andExpect(jsonPath("$.code").value("UNAUTHORIZED"))
 				.andExpect(header().stringValues(HttpHeaders.SET_COOKIE, hasItem(allOf(
@@ -249,6 +283,7 @@ class AuthControllerTest {
 	@Test
 	void logoutRevokesTokenAndClearsCookiesEvenWithExpiredAccessToken() throws Exception {
 		mvc.perform(post("/api/auth/logout")
+				.header(HttpHeaders.ORIGIN, FRONTEND_ORIGIN)
 				.cookie(new Cookie(AuthCookies.REFRESH_COOKIE, OLD_REFRESH),
 						new Cookie(AuthCookies.ACCESS_COOKIE, "expired-or-invalid")))
 				.andExpect(status().isNoContent())
@@ -274,7 +309,7 @@ class AuthControllerTest {
 		when(refreshTokenService.revoke(OLD_REFRESH))
 				.thenReturn(Optional.of(new RefreshTokenService.RevokedSession(7L, "session-1")));
 
-		mvc.perform(post("/api/auth/logout").cookie(new Cookie(AuthCookies.REFRESH_COOKIE, OLD_REFRESH)))
+		mvc.perform(post("/api/auth/logout").header(HttpHeaders.ORIGIN, FRONTEND_ORIGIN).cookie(new Cookie(AuthCookies.REFRESH_COOKIE, OLD_REFRESH)))
 				.andExpect(status().isNoContent());
 
 		verify(sseRegistry).closeSession(7L, "session-1", NotificationSseRegistry.REASON_LOGOUT);

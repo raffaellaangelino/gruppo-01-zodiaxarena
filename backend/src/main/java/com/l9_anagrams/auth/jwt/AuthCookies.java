@@ -10,7 +10,7 @@ import com.l9_anagrams.auth.config.JwtProperties;
 /**
  * Cookie HttpOnly di autenticazione. za_access viaggia su tutte le API,
  * za_refresh solo verso /api/auth (refresh e logout).
- * TODO protezione CSRF con token: per ora bastano SameSite=Strict e API solo JSON.
+ * Protezione CSRF: SameSite=Strict e il controllo dell'origine di OriginCheckFilter.
  */
 @Component
 public class AuthCookies {

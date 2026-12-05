@@ -6,9 +6,10 @@ import com.l9_anagrams.enums.CardRarity;
 
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotNull;
 
 public record BackofficePackStarOddsDto(
         @NotNull CardRarity rarity,
-        @NotNull @DecimalMin("0.0000") @DecimalMax("1.0000") BigDecimal probability) {
+        @NotNull @DecimalMin("0.0000") @DecimalMax("1.0000") @Digits(integer = 1, fraction = 4) BigDecimal probability) {
 }

@@ -46,7 +46,7 @@ public class BackofficeCardController {
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Card definitions", content = @Content(array = @ArraySchema(schema = @Schema(implementation = BackofficeCardDto.class)))),
             @ApiResponse(responseCode = "401", description = "Authentication required", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
-            @ApiResponse(responseCode = "403", description = "ADMIN role required", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
+            @ApiResponse(responseCode = "404", description = "Not found: returned to non-admin users, so the backoffice is not revealed", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
     })
     public ResponseEntity<List<BackofficeCardDto>> getAll() {
         return ResponseEntity.ok(service.getAll());
@@ -57,8 +57,7 @@ public class BackofficeCardController {
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Card definition", content = @Content(schema = @Schema(implementation = BackofficeCardDto.class))),
             @ApiResponse(responseCode = "401", description = "Authentication required", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
-            @ApiResponse(responseCode = "403", description = "ADMIN role required", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
-            @ApiResponse(responseCode = "404", description = "Card definition not found", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
+            @ApiResponse(responseCode = "404", description = "Card definition not found; also returned to non-admin users, so the backoffice is not revealed", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
     })
     public ResponseEntity<BackofficeCardDto> getById(@PathVariable Long id) {
         return ResponseEntity.ok(service.getById(id));
@@ -70,9 +69,8 @@ public class BackofficeCardController {
             @ApiResponse(responseCode = "201", description = "Card definition created", content = @Content(schema = @Schema(implementation = BackofficeCardDto.class))),
             @ApiResponse(responseCode = "400", description = "Request validation failed", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
             @ApiResponse(responseCode = "401", description = "Authentication required", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
-            @ApiResponse(responseCode = "403", description = "ADMIN role required", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
-            @ApiResponse(responseCode = "404", description = "Sign or planet not found", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
-            @ApiResponse(responseCode = "409", description = "Duplicate or invalid card definition", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
+            @ApiResponse(responseCode = "404", description = "Sign or planet not found; also returned to non-admin users, so the backoffice is not revealed", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
+            @ApiResponse(responseCode = "409", description = "CARD_DEFINITION_ALREADY_EXISTS: another card has the same planet and sign (or the same ascendant sign); INVALID_CARD_DEFINITION: house/planet inconsistent with the type; CARD_REQUIRED_BY_GAME (update only): changing type, sign or planet of a card the game needs", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
     })
     public ResponseEntity<BackofficeCardDto> create(@Valid @RequestBody BackofficeCardCreateDto request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(service.create(request));
@@ -84,9 +82,8 @@ public class BackofficeCardController {
             @ApiResponse(responseCode = "200", description = "Card definition updated", content = @Content(schema = @Schema(implementation = BackofficeCardDto.class))),
             @ApiResponse(responseCode = "400", description = "Request validation failed", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
             @ApiResponse(responseCode = "401", description = "Authentication required", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
-            @ApiResponse(responseCode = "403", description = "ADMIN role required", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
-            @ApiResponse(responseCode = "404", description = "Card, sign or planet not found", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
-            @ApiResponse(responseCode = "409", description = "Duplicate or invalid card definition", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
+            @ApiResponse(responseCode = "404", description = "Card, sign or planet not found; also returned to non-admin users, so the backoffice is not revealed", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
+            @ApiResponse(responseCode = "409", description = "CARD_DEFINITION_ALREADY_EXISTS: another card has the same planet and sign (or the same ascendant sign); INVALID_CARD_DEFINITION: house/planet inconsistent with the type; CARD_REQUIRED_BY_GAME (update only): changing type, sign or planet of a card the game needs", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
     })
     public ResponseEntity<BackofficeCardDto> update(
             @PathVariable Long id,
@@ -95,12 +92,12 @@ public class BackofficeCardController {
     }
 
     @DeleteMapping("/{id}")
-    @Operation(summary = "Soft-delete a card definition", description = "Set active=false while preserving historical references.")
+    @Operation(summary = "Soft-delete a card definition", description = "Set active=false while preserving historical references. Inactive cards leave the public catalog, the packs and the welcome cards. Cards the game needs cannot be deactivated.")
     @ApiResponses({
             @ApiResponse(responseCode = "204", description = "Card definition deactivated"),
+            @ApiResponse(responseCode = "409", description = "CARD_REQUIRED_BY_GAME: Sun card, card of Ermes' training deck, last active ascendant, or last active card of a rarity that a pack on sale can draw", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
             @ApiResponse(responseCode = "401", description = "Authentication required", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
-            @ApiResponse(responseCode = "403", description = "ADMIN role required", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
-            @ApiResponse(responseCode = "404", description = "Card definition not found", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
+            @ApiResponse(responseCode = "404", description = "Card definition not found; also returned to non-admin users, so the backoffice is not revealed", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
     })
     public ResponseEntity<Void> softDelete(@PathVariable Long id) {
         service.softDelete(id);
@@ -112,8 +109,7 @@ public class BackofficeCardController {
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Card definition restored", content = @Content(schema = @Schema(implementation = BackofficeCardDto.class))),
             @ApiResponse(responseCode = "401", description = "Authentication required", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
-            @ApiResponse(responseCode = "403", description = "ADMIN role required", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
-            @ApiResponse(responseCode = "404", description = "Card definition not found", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
+            @ApiResponse(responseCode = "404", description = "Card definition not found; also returned to non-admin users, so the backoffice is not revealed", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
     })
     public ResponseEntity<BackofficeCardDto> restore(@PathVariable Long id) {
         return ResponseEntity.ok(service.restore(id));

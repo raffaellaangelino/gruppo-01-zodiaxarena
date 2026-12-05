@@ -56,7 +56,7 @@ public class RegistrationController {
 		AuthSession session = authSessionService.start(user);
 		return ResponseEntity.status(HttpStatus.CREATED)
 				.headers(session.cookieHeaders())
-				.body(new RegistrationResponseDto(session.accessToken(), session.expiresIn(),
+				.body(new RegistrationResponseDto(session.accessToken(), session.expiresIn(), session.admin(),
 						result.player(), result.proposedFaction()));
 	}
 }

@@ -87,7 +87,7 @@ class ShopServiceTest {
 		player.setPityCounter(3);
 		when(playerRepo.findByForUpdate(PLAYER_ID)).thenReturn(Optional.of(player));
 		when(packDefinitionRepo.findByCodeAndActiveTrue("COSTELLAZIONE")).thenReturn(Optional.of(costellazione));
-		when(cardDefinitionRepo.findAll()).thenReturn(allCards(PackTestData.launchCatalog()));
+		when(cardDefinitionRepo.findByActiveTrue()).thenReturn(allCards(PackTestData.launchCatalog()));
 		when(playerCardRepo.findOwnedCardDefinitionIds(PLAYER_ID)).thenReturn(List.of());
 		when(playerCardRepo.saveAll(any())).thenAnswer(invocation -> invocation.getArgument(0));
 		// Il "DB" delle aperture: findBy... restituisce quella salvata con save
@@ -166,7 +166,7 @@ class ShopServiceTest {
 		List<CardDefinition> catalog = new ArrayList<>();
 		catalog.addAll(creatures(PlanetTier.COMMON, 1, ids));
 		catalog.addAll(creatures(PlanetTier.RARE, 1, ids));
-		when(cardDefinitionRepo.findAll()).thenReturn(catalog);
+		when(cardDefinitionRepo.findByActiveTrue()).thenReturn(catalog);
 		PackDefinition alwaysRare = pack("COSTELLAZIONE", 100, COSTELLAZIONE, odds("1", "0", "0", "0"));
 		when(packDefinitionRepo.findByCodeAndActiveTrue("COSTELLAZIONE")).thenReturn(Optional.of(alwaysRare));
 

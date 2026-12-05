@@ -39,7 +39,7 @@ public class AuthSessionService {
 	}
 
 	/** Sessione emessa: token e expiresIn per il body, cookie da mettere nell'header Set-Cookie. */
-	public record AuthSession(String accessToken, long expiresIn, HttpHeaders cookieHeaders) {
+	public record AuthSession(String accessToken, long expiresIn, boolean admin, HttpHeaders cookieHeaders) {
 	}
 
 	/** Login: pulisce i refresh token scaduti o revocati dell'utente e apre una nuova sessione. */
@@ -79,7 +79,7 @@ public class AuthSessionService {
 
 	private AuthSession session(UserDetails user, String refreshToken, String sessionId) {
 		String accessToken = jwtService.generateToken(user, sessionId);
-		return new AuthSession(accessToken, jwtService.accessTtlSeconds(),
+		return new AuthSession(accessToken, jwtService.accessTtlSeconds(), JwtService.isAdmin(user),
 				headers(cookies.access(accessToken), cookies.refresh(refreshToken)));
 	}
 

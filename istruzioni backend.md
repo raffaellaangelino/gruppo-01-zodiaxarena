@@ -41,6 +41,13 @@ L'account di test precedente (`mail@example.com`) è stato rimosso.
 ## Contratto Backoffice
 
 Gli endpoint sotto `/api/backoffice/**` richiedono autenticazione JWT con ruolo `ADMIN`.
+Chi non è admin riceve **404** (lo stesso di un percorso inesistente), così l'area non si rivela; chi non è autenticato riceve 401.
+Login, register e refresh rispondono con il campo `"admin": true|false` (e il claim `admin` nel JWT): serve solo a mostrare le schermate, il ruolo lo controlla sempre il server.
+
+### Primo admin
+
+Creato all'avvio del backend dalle variabili `ADMIN_BOOTSTRAP_EMAIL`, `ADMIN_BOOTSTRAP_PASSWORD`, `ADMIN_BOOTSTRAP_NICKNAME`, `ADMIN_BOOTSTRAP_BIRTH_DATE` (in `.env`), **solo se nel database non esiste ancora nessun admin**: ai riavvii successivi non fa nulla e lo scrive nel log. Con le variabili vuote è disattivato. Gli altri admin si creano con `POST /api/backoffice/admin-users`.
+Dopo il primo accesso conviene cambiare la password; prima della consegna le credenziali vanno tolte da `.env` (che è tracciato da git) e ruotate.
 
 | Area | Endpoint | Metodo | Risultato |
 |---|---|---|---|
@@ -62,10 +69,16 @@ Gli endpoint sotto `/api/backoffice/**` richiedono autenticazione JWT con ruolo 
 ### Sicurezza
 
 - `401 UNAUTHORIZED`: token mancante, invalido o scaduto.
-- `403 FORBIDDEN`: utente autenticato senza ruolo `ADMIN`.
-- `404 RESOURCE_NOT_FOUND`: risorsa o profilo player non trovato.
-- `409 CONFLICT`: configurazione duplicata, dati incoerenti o eliminazione bloccata dallo storico.
-- `400 VALIDATION_ERROR`: corpo o parametri non validi.
+- `404 RESOURCE_NOT_FOUND`: risorsa non trovata, **oppure utente autenticato senza ruolo `ADMIN`**.
+- `409`: `CARD_DEFINITION_ALREADY_EXISTS`, `INVALID_CARD_DEFINITION`, `CARD_REQUIRED_BY_GAME` (carte), `PACK_CODE_TAKEN`, `INVALID_PACK_CONFIGURATION` (pacchetti), `CONFLICT` (eliminazione bloccata dallo storico).
+- `400 VALIDATION_ERROR`: corpo o parametri non validi (con `fieldErrors`). Nei pacchetti `price`, `active` e `sortOrder` sono obbligatori e le probabilità hanno al massimo 4 decimali.
+- Ogni operazione che cambia catalogo, pacchetti, missioni o admin scrive una riga sul logger `AUDIT` (`docker compose logs backend | grep AUDIT`).
+
+### Configurazioni non valide
+
+- Un pacchetto non si salva (né si ripristina) se una rarità che può far uscire (slot fissi, o Stella con probabilità > 0) non ha carte attive.
+- Una carta non si disattiva (e non si cambia tipo, segno o pianeta) se serve al gioco: carte del Sole (prima carta di ogni account), Cielo di Ermes (allenamento), ultimo Ascendente attivo, ultima carta attiva di una rarità che un pacchetto in vendita può far uscire.
+- La registrazione sceglie le carte iniziali solo tra quelle attive.
 
 ### Regole di conservazione
 
@@ -73,6 +86,11 @@ Gli endpoint sotto `/api/backoffice/**` richiedono autenticazione JWT con ruolo 
 - Le carte inattive non devono comparire nel catalogo pubblico o essere selezionate come nuove carte operative.
 - I pacchetti ritirati non vengono eliminati: restano disponibili nella cronologia e nelle aperture già effettuate.
 - Modifiche ai pacchetti si applicano alle configurazioni future; gli `PackOpening` già creati restano immutati.
+
+## Sicurezza delle richieste (B19)
+
+- **CSRF, controllo dell'origine.** Le richieste che modificano dati (POST, PUT, PATCH, DELETE sotto `/api`) inviate con i cookie di sessione (`za_access`, `za_refresh`: anche refresh e logout) devono avere l'header `Origin` (o, in mancanza, `Referer`) di un'origine ammessa; con un'origine diversa rispondono `403 CSRF_ORIGIN_REJECTED`. Le richieste con `Authorization: Bearer` non sono controllate. Origini ammesse: `ALLOWED_ORIGINS` (default `FRONTEND_BASE_URL`, `http://localhost:5173`, `http://localhost:8081`). Il browser manda già `Origin`: il frontend non deve cambiare nulla.
+- **Rate limit su `GET /api/auth/nickname-available`.** Al massimo 30 richieste al minuto per IP (`NICKNAME_RATE_LIMIT`, `NICKNAME_RATE_WINDOW`), poi `429 TOO_MANY_REQUESTS` con l'header `Retry-After` (secondi). IP del client: `X-Real-IP` (che nginx sovrascrive sempre con l'indirizzo reale) se la richiesta arriva da un indirizzo interno, altrimenti l'indirizzo della connessione; `X-Forwarded-For` non si usa perché il client lo può falsificare. In produzione la porta del backend non va esposta: solo nginx. I contatori sono in memoria (una sola istanza del backend).
 
 ### Sfide nel backoffice
 

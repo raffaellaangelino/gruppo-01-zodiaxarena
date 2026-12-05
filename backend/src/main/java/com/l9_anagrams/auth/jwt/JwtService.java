@@ -20,6 +20,9 @@ import io.jsonwebtoken.security.Keys;
 public class JwtService {
 	/** Claim con l'identificativo della sessione (RefreshToken.sessionId). */
 	public static final String SESSION_CLAIM = "sid";
+	/** Claim informativo per il client: il server legge sempre il ruolo dal database. */
+	public static final String ADMIN_CLAIM = "admin";
+	public static final String ADMIN_AUTHORITY = "ROLE_ADMIN";
 
 	private final SecretKey key;
 	private final Duration accessTtl;
@@ -38,12 +41,18 @@ public class JwtService {
 		Date now = new Date();
 		var builder = Jwts.builder()
 				.subject(user.getUsername())
+				.claim(ADMIN_CLAIM, isAdmin(user))
 				.issuedAt(now)
 				.expiration(new Date(now.getTime() + accessTtl.toMillis()));
 		if (sessionId != null) {
 			builder.claim(SESSION_CLAIM, sessionId);
 		}
 		return builder.signWith(key).compact();
+	}
+
+	/** Vero se l'utente ha il ruolo ADMIN. */
+	public static boolean isAdmin(UserDetails user) {
+		return user.getAuthorities().stream().anyMatch(a -> ADMIN_AUTHORITY.equals(a.getAuthority()));
 	}
 
 	/** Secondi di validità dell'access token: il campo "expiresIn" delle risposte di autenticazione. */

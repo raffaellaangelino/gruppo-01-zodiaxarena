@@ -32,7 +32,7 @@ import com.l9_anagrams.repo.MissionDefinitionRepo;
 class MissionBackofficeServiceTest {
 
 	private final MissionDefinitionRepo missionRepo = mock(MissionDefinitionRepo.class);
-	private final MissionBackofficeService service = new MissionBackofficeService(missionRepo);
+	private final MissionBackofficeService service = new MissionBackofficeService(missionRepo, new BackofficeAuditLogger());
 
 	@Test
 	void createsAValidMission() {

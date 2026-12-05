@@ -28,9 +28,11 @@ import com.l9_anagrams.repo.MissionDefinitionRepo;
 @Service
 public class MissionBackofficeService {
 	private final MissionDefinitionRepo missionRepo;
+	private final BackofficeAuditLogger audit;
 
-	public MissionBackofficeService(MissionDefinitionRepo missionRepo) {
+	public MissionBackofficeService(MissionDefinitionRepo missionRepo, BackofficeAuditLogger audit) {
 		this.missionRepo = missionRepo;
+		this.audit = audit;
 	}
 
 	@Transactional(readOnly = true)
@@ -60,7 +62,11 @@ public class MissionBackofficeService {
 		mission.setValidFrom(request.validFrom());
 		mission.setValidTo(request.validTo());
 		mission.setSortOrder(request.sortOrder() == null ? 0 : request.sortOrder());
-		return MissionDefinitionDto.from(missionRepo.save(mission));
+		MissionDefinition saved = missionRepo.save(mission);
+		audit.record(BackofficeAuditLogger.Action.CREATE, BackofficeAuditLogger.Entity.MISSION, saved.getId(),
+				"code=%s type=%s target=%d reward=%d active=%s".formatted(
+						saved.getCode(), saved.getType(), saved.getTarget(), saved.getReward(), saved.isActive()));
+		return MissionDefinitionDto.from(saved);
 	}
 
 	@Transactional
@@ -79,7 +85,10 @@ public class MissionBackofficeService {
 		Map<String, List<String>> errors = new LinkedHashMap<>();
 		checkDates(mission.getValidFrom(), mission.getValidTo(), errors);
 		throwIfAny(errors);
-		return MissionDefinitionDto.from(missionRepo.save(mission));
+		MissionDefinition saved = missionRepo.save(mission);
+		audit.record(BackofficeAuditLogger.Action.UPDATE, BackofficeAuditLogger.Entity.MISSION, id,
+				"active=%s validFrom=%s validTo=%s".formatted(saved.isActive(), saved.getValidFrom(), saved.getValidTo()));
+		return MissionDefinitionDto.from(saved);
 	}
 
 	/** Parametri coerenti con il tipo: quelli richiesti presenti e validi, gli altri assenti. */

@@ -76,7 +76,7 @@ public class AuthController {
 		AuthSession session = authSessionService.login((AppUserPrincipal) auth.getPrincipal());
 		return ResponseEntity.ok()
 				.headers(session.cookieHeaders())
-				.body(new AuthResponseDto(session.accessToken(), session.expiresIn()));
+				.body(new AuthResponseDto(session.accessToken(), session.expiresIn(), session.admin()));
 	}
 
 	@PostMapping("/refresh")
@@ -93,7 +93,7 @@ public class AuthController {
 		return authSessionService.refresh(refreshToken)
 				.<ResponseEntity<?>>map(session -> ResponseEntity.ok()
 						.headers(session.cookieHeaders())
-						.body(new AuthResponseDto(session.accessToken(), session.expiresIn())))
+						.body(new AuthResponseDto(session.accessToken(), session.expiresIn(), session.admin())))
 				.orElseGet(() -> ResponseEntity.status(HttpStatus.UNAUTHORIZED)
 						.headers(authSessionService.clearedCookieHeaders())
 						.body(new ApiErrorResponse(HttpStatus.UNAUTHORIZED.value(), ApiErrorCode.UNAUTHORIZED.name(),
@@ -126,7 +126,7 @@ public class AuthController {
 		return registrationService.preview(request.birthDate());
 	}
 
-	// TODO: apply rate limiting to this public availability endpoint.
+	// Limite di richieste per IP: NicknameRateLimitFilter (429 TOO_MANY_REQUESTS)
 	@GetMapping("/nickname-available")
 	@Operation(summary = "Check nickname availability", description = "Check nickname format and whether it is already taken.")
 	@ApiResponses({
