@@ -7,8 +7,11 @@ import { refreshNotifications } from '@/features/notifications/queries'
 import { playerSummaryQuery } from '@/features/player/queries'
 import { refreshTrades } from '@/features/trades/queries'
 
-/** Percorso dello stream (contratto API §13.3): uno solo per tutti gli eventi del giocatore. */
-export const EVENTS_PATH = '/challenges/events'
+/**
+ * Percorso dello stream (contratto API §13.3): uno solo per tutti gli eventi del giocatore. È
+ * l'alias nuovo di `/challenges/events`, che resta attivo: stesso stream.
+ */
+export const EVENTS_PATH = '/events'
 
 /** Riscarica una parte dei dati. */
 export type Refresher = (queryClient: QueryClient) => Promise<unknown>
@@ -30,12 +33,23 @@ const missions: Refresher = (queryClient) =>
  * HTTP prova a rinnovarlo e, se non può, torna all'accesso. Chi ha fatto il cambio ha già una
  * sessione nuova e non si accorge di nulla.
  */
-const sessionCheck: Refresher = (queryClient) =>
+export const sessionCheck: Refresher = (queryClient) =>
+  queryClient.invalidateQueries({ queryKey: playerSummaryQuery.queryKey })
+
+/** Amico che ti ha rimosso: gli amici e gli scambi, che si fanno solo tra amici. */
+const friendRemoved: Refresher = (queryClient) =>
+  Promise.all([refreshFriends(queryClient), refreshTrades(queryClient)])
+
+/** Mazzo natale completato: il saldo nella barra (i crediti del premio). */
+const balance: Refresher = (queryClient) =>
   queryClient.invalidateQueries({ queryKey: playerSummaryQuery.queryKey })
 
 /**
  * Cosa riscaricare per ogni evento del backend. L'evento dice solo che qualcosa è cambiato:
- * i dati veri arrivano dalle solite API, che restano la fonte. Gli eventi sconosciuti si ignorano.
+ * i dati veri arrivano dalle solite API, che restano la fonte. Gli eventi sconosciuti si ignorano:
+ * anche `READY` (stream aperto) e i nomi vecchi delle amicizie (`friend-request-*`), che il
+ * backend manda ancora insieme ai nuovi per il periodo di passaggio. Ascoltandoli entrambi si
+ * riscaricherebbe due volte.
  */
 export const REFRESHERS: Readonly<Record<string, Refresher>> = {
   CHALLENGE_RECEIVED: challenges,
@@ -44,13 +58,15 @@ export const REFRESHERS: Readonly<Record<string, Refresher>> = {
   MATCH_FAILED: challenges,
   TRADE_RECEIVED: refreshTrades,
   TRADE_STATUS_CHANGED: refreshTrades,
-  'friend-request-received': refreshFriends,
-  'friend-request-accepted': refreshFriends,
-  'friend-request-declined': refreshFriends,
-  'friend-request-withdrawn': refreshFriends,
+  FRIEND_REQUEST_RECEIVED: refreshFriends,
+  FRIEND_REQUEST_ACCEPTED: refreshFriends,
+  FRIEND_REQUEST_DECLINED: refreshFriends,
+  FRIEND_REQUEST_WITHDRAWN: refreshFriends,
+  FRIEND_REMOVED: friendRemoved,
   NOTIFICATION_CREATED: refreshNotifications,
   MISSION_COMPLETED: missions,
   SESSION_REVOKED: sessionCheck,
+  NATAL_DECK_COMPLETED: balance,
 }
 
 /** Tutte le parti, una volta sola: dopo che lo stream è caduto, quello che si è perso. */

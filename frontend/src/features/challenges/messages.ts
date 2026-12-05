@@ -45,6 +45,12 @@ export const CHALLENGES_COPY = {
   /** @param nickname Chi l'ha ritirata. */
   gone: (nickname: string) =>
     `La sfida di ${nickname} non c'è più: l'ha ritirata prima che rispondessi.`,
+  /** @param nickname Chi l'aveva lanciata. */
+  expiredReceived: (nickname: string) =>
+    `La sfida di ${nickname} è scaduta: sono passati 7 giorni senza risposta.`,
+  /** @param nickname A chi era stata lanciata. */
+  expiredSent: (nickname: string) =>
+    `La sfida è già scaduta: ${nickname} non ha risposto in 7 giorni.`,
   actionFailed: "Non siamo riusciti a completare l'azione. Controlla la connessione e riprova.",
 } as const
 
@@ -107,6 +113,7 @@ export const ACCEPT_COPY = {
   fixSky: 'Correggi il Cielo',
   failures: {
     notPending: 'Questa sfida non è più in attesa: forse è stata ritirata o è già stata giocata.',
+    expired: 'Questa sfida è scaduta: sono passati 7 giorni senza risposta.',
     deckInvalid: 'Il tuo Cielo non è valido: correggilo per accettare la sfida.',
     engine: 'Le Moire non hanno potuto filare la partita. La sfida è ancora valida: riprova.',
     network: 'Non riusciamo a raggiungere il server. Controlla la connessione e riprova.',

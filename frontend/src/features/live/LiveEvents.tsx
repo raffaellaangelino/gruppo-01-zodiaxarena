@@ -11,15 +11,31 @@ const RETRY_MS = [1_000, 2_000, 5_000, 10_000, 30_000]
 /** Uno stream rimasto aperto almeno così a lungo era sano: il prossimo tentativo riparte da 1 s. */
 const HEALTHY_MS = 60_000
 
-/** Uno stream che non è fallito entro questo tempo si considera aperto (vedi `run`). */
+/**
+ * Uno stream che non è fallito entro questo tempo si considera aperto (vedi `run`). Il backend
+ * ora risponde subito con `READY`; l'attesa resta come rete di sicurezza.
+ */
 const OPEN_AFTER_MS = 1_500
 
 /**
- * Pausa tra l'evento e il ricaricamento. Il backend manda l'evento prima di aver salvato
- * (contratto API §13.3): chiedendo subito si rischia di leggere i dati di prima. Raccoglie
- * anche più eventi vicini in un solo ricaricamento.
+ * Pausa tra l'evento e il ricaricamento: raccoglie più eventi vicini (per esempio una partita
+ * che cambia sfide, missioni e notifiche insieme) in un solo ricaricamento. Il backend manda
+ * gli eventi dopo il salvataggio, tranne `MATCH_FAILED` (contratto API §13.3).
  */
 const SETTLE_MS = 400
+
+/** Motivo di `SESSION_REVOKED` quando questa sessione è uscita (logout da un'altra scheda). */
+const LOGOUT_REASON = 'LOGOUT'
+
+/** Il motivo di `SESSION_REVOKED`, oppure `null` se il contenuto non si legge. */
+function revokeReason(data: string): string | null {
+  try {
+    const reason: unknown = (JSON.parse(data) as { reason?: unknown }).reason
+    return typeof reason === 'string' ? reason : null
+  } catch {
+    return null
+  }
+}
 
 /** Attende, salvo annullamento. */
 function wait(ms: number, signal: AbortSignal): Promise<void> {
@@ -37,6 +53,11 @@ function wait(ms: number, signal: AbortSignal): Promise<void> {
  * a ogni evento, riscarica solo le liste coinvolte: avvisi, contatori e pagine si aggiornano
  * subito, senza riguardare tutto ogni 30 secondi. Se lo stream cade lo riapre da solo e
  * riscarica quello che si è perso; intanto torna il controllo ogni 30 secondi (`liveStatus`).
+ *
+ * Dopo `SESSION_REVOKED` con motivo `LOGOUT` (questa sessione è uscita, per esempio da un'altra
+ * scheda) lo stream non si riapre: l'evento fa già una richiesta che, con la sessione chiusa,
+ * riporta all'accesso. Con gli altri motivi (cambio di password o di email) si riapre come
+ * sempre: se la sessione di questa scheda è ancora valida, lo stream riparte.
  *
  * Non disegna nulla. Va nel guscio delle pagine interne, con `key` sull'account: un altro
  * account apre il suo stream.
@@ -63,6 +84,7 @@ export function LiveEvents() {
     const run = async () => {
       let attempt = 0
       let dropped = false
+      let loggedOut = false
       while (!signal.aborted) {
         const openedAt = Date.now()
         setLive(true)
@@ -84,6 +106,9 @@ export function LiveEvents() {
           const response = await opening
           await readEventStream(response, (event) => {
             attempt = 0
+            if (event.name === 'SESSION_REVOKED' && revokeReason(event.data) === LOGOUT_REASON) {
+              loggedOut = true
+            }
             const refresh = REFRESHERS[event.name]
             if (refresh) schedule([refresh])
           })
@@ -97,6 +122,7 @@ export function LiveEvents() {
         }
         if (signal.aborted) return
         setLive(false)
+        if (loggedOut) return
         dropped = true
         if (Date.now() - openedAt >= HEALTHY_MS) attempt = 0
         await wait(RETRY_MS[Math.min(attempt, RETRY_MS.length - 1)], signal)

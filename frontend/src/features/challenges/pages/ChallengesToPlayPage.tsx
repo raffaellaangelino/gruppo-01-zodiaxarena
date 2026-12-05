@@ -30,7 +30,7 @@ export function ChallengesToPlayPage() {
 
   const received = toPlay.filter((c) => c.status === 'PENDING')
   const replays = toPlay.filter((c) => c.status === 'PLAYED').filter(hasMatch)
-  const gone = decline.failure === 'gone' ? decline.failed : null
+  const gone = decline.failure === 'gone' || decline.failure === 'expired' ? decline.failed : null
 
   if (received.length === 0 && replays.length === 0 && !gone) {
     return <ChallengesEmptyState {...CHALLENGES_COPY.emptyToPlay} withAction />
@@ -44,7 +44,7 @@ export function ChallengesToPlayPage() {
             {CHALLENGES_COPY.waiting}
           </LineTitle>
         </div>
-        {gone && <GoneNotice challenge={gone} />}
+        {gone && <GoneNotice challenge={gone} expired={decline.failure === 'expired'} />}
         {received.map((challenge) => (
           <ReceivedChallengeTile
             key={challenge.id}

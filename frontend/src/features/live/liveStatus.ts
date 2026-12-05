@@ -2,9 +2,8 @@
 const POLL_MS = 30_000
 
 /**
- * Con lo stream aperto basta un controllo di sicurezza, per ciò che il backend non segnala
- * ancora (un amico che ti rimuove) e per un evento arrivato prima del salvataggio (contratto API
- * §13.3). Quando il backend le sistema, si può togliere.
+ * Con lo stream aperto basta un controllo di sicurezza, per un evento perso (lo stream tiene gli
+ * eventi solo in memoria, contratto API §13.3). Ogni 2 minuti costa poco e copre i casi rari.
  */
 const SAFETY_MS = 120_000
 

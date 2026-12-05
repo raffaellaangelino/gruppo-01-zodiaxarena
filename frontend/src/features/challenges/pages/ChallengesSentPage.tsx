@@ -22,6 +22,8 @@ export function ChallengesSentPage() {
 
   const errorFor = (challenge: Challenge) => {
     if (withdraw.failed?.id !== challenge.id) return undefined
+    if (withdraw.failure === 'expired')
+      return CHALLENGES_COPY.expiredSent(challenge.opponent.nickname)
     return withdraw.failure === 'gone'
       ? `${challenge.opponent.nickname} ha già risposto: la sfida non è più in attesa.`
       : CHALLENGES_COPY.actionFailed
