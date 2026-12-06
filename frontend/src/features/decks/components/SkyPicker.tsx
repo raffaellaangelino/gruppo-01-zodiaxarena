@@ -7,13 +7,23 @@ import { TilePanel } from '@/components/panels/TilePanel'
 import { GoldLink } from '@/components/ui/GoldButton'
 import { SelectField } from '@/components/ui/SelectField'
 import { Switch } from '@/components/ui/Switch'
-import type { Element, PlanetCode } from '@/domain/game'
-import { ELEMENT_LABELS, PLANET_LABELS, SIGN_GLYPHS } from '@/domain/labels'
+import type { Element, Faction, PlanetCode } from '@/domain/game'
+import { ELEMENT_LABELS, GOD_LABELS, PLANET_LABELS, SIGN_GLYPHS } from '@/domain/labels'
 import type { CardDefinition } from '@/features/cards/types'
 import type { OwnedCard } from '@/features/collection/types'
 import { StatPills } from '@/features/decks/components/StatPills'
 import { SKY_COPY } from '@/features/decks/messages'
-import { ELEMENT_RANGE, SKY_ELEMENTS, elementCounts, type SkySlots } from '@/features/decks/sky'
+import { useDeckCandidates } from '@/features/decks/queries'
+import {
+  ELEMENT_RANGE,
+  SKY_ELEMENTS,
+  bonusSources,
+  elementCounts,
+  readBalance,
+  skyValue,
+  type SkySlots,
+} from '@/features/decks/sky'
+import type { EffectiveStatsDto } from '@/features/decks/dto'
 import type { DeckSlot } from '@/features/decks/types'
 import type { Catalog } from '@/features/cards/queries'
 
@@ -25,6 +35,10 @@ type SortKey = 'catalog' | 'atk' | 'def'
 export interface SkyPickerProps {
   slot: DeckSlot | null
   slots: SkySlots
+  /** Il Cielo salvato: su questo il backend calcola i candidati; `null` per un Cielo nuovo. */
+  saved: { id: number; slots: SkySlots } | null
+  /** La tua Fazione, per dire da dove viene il bonus del Dio. */
+  faction: Faction | null
   catalog: Catalog
   owned: ReadonlyMap<number, OwnedCard>
   /** Filtro d'elemento iniziale (quando lo apre un avviso "Nessuna carta d'Acqua"). */
@@ -40,12 +54,22 @@ export interface SkyPickerProps {
 /**
  * Selettore di carta per una casella (S07, tavola Collezione-Cielo, colonna destra): solo le carte
  * di quel pianeta (o gli Ascendenti), possedute per prime; con "Mostra anche quelle che non hai"
- * le mancanti si vedono ma non si scelgono. Per ogni carta ATK e DEF stampati e, se la scelta
- * sbilancia gli elementi, la conseguenza ("Con questa carta: Fuoco 4/3"). La scelta resta libera.
+ * le mancanti si vedono ma non si scelgono. Per ogni carta ATK e DEF stampati e, dal backend, i
+ * valori nel tuo Cielo con da dove vengono i bonus; se la scelta sbilancia gli elementi, la
+ * conseguenza ("Con questa carta: Fuoco 4/3"). La scelta resta libera.
+ *
+ * I candidati del backend (`GET /api/decks/{id}/candidates`) sono calcolati sul Cielo salvato:
+ * - i valori nel Cielo valgono finché l'Ascendente è quello salvato (Dio, elemento e Casa non
+ *   dipendono dalle altre carte); se è cambiato si sapranno dopo il salvataggio;
+ * - equilibrio dopo la scelta e Ascendente che potenzia valgono se le altre caselle sono quelle
+ *   salvate; altrimenti si contano le carte della bozza (contare non è una regola);
+ * - un Cielo nuovo non ha ancora candidati: si contano le carte, senza valori nel Cielo.
  */
 export function SkyPicker({
   slot,
   slots,
+  saved,
+  faction,
   catalog,
   owned,
   initialElement = null,
@@ -57,6 +81,20 @@ export function SkyPicker({
   const [showMissing, setShowMissing] = useState(false)
 
   const isAscendant = slot === 'ASCENDANT'
+  const candidates = useDeckCandidates(saved?.id ?? null, slot)
+  const byCandidate = useMemo(
+    () => new Map((candidates.data ?? []).map((c) => [c.cardId, c])),
+    [candidates.data],
+  )
+  // Su cosa il backend ha calcolato: le altre caselle e l'Ascendente sono quelli salvati?
+  const othersSaved =
+    saved !== null &&
+    (Object.keys(slots) as DeckSlot[]).every((s) => s === slot || slots[s] === saved.slots[s])
+  const ascendantSaved = saved !== null && slots.ASCENDANT === saved.slots.ASCENDANT
+  const statsFor = (cardId: number) =>
+    ascendantSaved ? byCandidate.get(cardId)?.effectiveStats : undefined
+  const ascendantName =
+    slots.ASCENDANT !== null ? (catalog.byId.get(slots.ASCENDANT)?.name ?? null) : null
   const slotName =
     slot === null ? '' : isAscendant ? "l'Ascendente" : PLANET_LABELS[slot as PlanetCode]
   // "Scegli il Sole", "Scegli la Luna" (tavola); gli altri pianeti senza articolo.
@@ -67,10 +105,17 @@ export function SkyPicker({
     const ofSlot = catalog.cards.filter((c) =>
       isAscendant ? c.type === 'ASCENDANT' : c.planet === slot,
     )
-    const score = (c: CardDefinition) =>
-      sort === 'atk'
+    // Ordinando per ATK o DEF contano i valori nel Cielo, se ci sono; se no quelli stampati
+    const score = (c: CardDefinition) => {
+      const stats = ascendantSaved ? byCandidate.get(c.id)?.effectiveStats : undefined
+      if (stats) {
+        const parts = sort === 'atk' ? stats.atk : stats.def
+        return parts.reduce((t, p) => t + (p.delta ?? 10), 0)
+      }
+      return sort === 'atk'
         ? c.signStats.atk + (c.planetStats?.atk ?? 0)
         : c.signStats.def + (c.planetStats?.def ?? 0)
+    }
     return ofSlot
       .filter((c) => element === 'ALL' || c.element === element)
       .filter((c) => showMissing || owned.has(c.id))
@@ -79,7 +124,7 @@ export function SkyPicker({
         if (own !== 0) return own
         return sort === 'catalog' ? a.id - b.id : score(b) - score(a)
       })
-  }, [slot, isAscendant, catalog, element, sort, showMissing, owned])
+  }, [slot, isAscendant, catalog, element, sort, showMissing, owned, byCandidate, ascendantSaved])
 
   if (slot === null) {
     return (
@@ -94,10 +139,16 @@ export function SkyPicker({
   )
   const before = elementCounts(slots, catalog)
 
-  /** Come cambia l'equilibrio con questa carta: solo gli elementi che finiscono fuori da 1–3. */
+  /**
+   * Come cambia l'equilibrio con questa carta: solo gli elementi che finiscono fuori da 1–3. Dal
+   * backend se ha calcolato su questo Cielo, altrimenti contando le carte della bozza.
+   */
   const consequence = (card: CardDefinition) => {
     if (isAscendant) return null
-    const after = elementCounts({ ...slots, [slot]: card.id }, catalog)
+    const fromServer = othersSaved ? byCandidate.get(card.id)?.balanceAfter : undefined
+    const after = fromServer
+      ? readBalance(fromServer)
+      : elementCounts({ ...slots, [slot]: card.id }, catalog)
     const off = SKY_ELEMENTS.filter(
       (el) =>
         after[el] !== before[el] &&
@@ -114,8 +165,16 @@ export function SkyPicker({
     )
   }
 
-  /** Per un Ascendente: le carte del Cielo con il suo segno (come l'engine). */
-  const ascendantTargets = (card: CardDefinition) =>
+  /**
+   * Per un Ascendente: le carte del Cielo che potenzia. Dal backend (`boosts`) se ha calcolato su
+   * questo Cielo, altrimenti quelle della bozza con il suo segno (come l'engine).
+   */
+  const ascendantTargets = (card: CardDefinition) => {
+    const boosts = othersSaved ? byCandidate.get(card.id)?.boosts : undefined
+    if (boosts) return boosts.map((id) => catalog.byId.get(id)?.name ?? '').filter(Boolean)
+    return localTargets(card)
+  }
+  const localTargets = (card: CardDefinition) =>
     (Object.entries(slots) as [DeckSlot, number | null][])
       .filter(([s, id]) => s !== 'ASCENDANT' && id !== null)
       .map(([, id]) => catalog.byId.get(id as number))
@@ -160,6 +219,12 @@ export function SkyPicker({
         <Switch checked={showMissing} onChange={setShowMissing} className="self-start">
           {COPY.showMissing}
         </Switch>
+        {!isAscendant && saved !== null && !ascendantSaved && (
+          <p className="text-text-muted type-meta">{COPY.afterSave}</p>
+        )}
+        {!isAscendant && ascendantSaved && candidates.isError && (
+          <p className="text-text-muted type-meta">{COPY.skyUnavailable}</p>
+        )}
 
         {!ownsAny && !showMissing ? (
           <div className="flex flex-col items-start gap-3 py-2">
@@ -223,9 +288,15 @@ export function SkyPicker({
                           {SKY_COPY.slot.ascendantTargets(ascendantTargets(card))}
                         </span>
                       ) : (
-                        <span className="flex flex-wrap items-center gap-2 text-text-muted type-meta">
-                          {COPY.printed} <StatPills card={card} />
-                        </span>
+                        <InSky
+                          card={card}
+                          stats={statsFor(card.id)}
+                          names={{
+                            god: faction ? GOD_LABELS[faction.god].name : null,
+                            ascendant: ascendantName,
+                            element: ELEMENT_LABELS[card.element],
+                          }}
+                        />
                       )}
                       {mine && note && (
                         <span className="flex items-center gap-1.5 text-warning type-meta-strong">
@@ -267,5 +338,37 @@ function PickerFrame({
     <TilePanel as="div" aria-label={label} className="h-full">
       {children}
     </TilePanel>
+  )
+}
+
+/**
+ * ATK e DEF di una carta nel selettore: quelli stampati e, se il backend li ha calcolati, quelli
+ * nel tuo Cielo ("nel tuo Cielo 15/17") con da dove vengono i bonus (tavola Collezione-Cielo).
+ */
+function InSky({
+  card,
+  stats,
+  names,
+}: {
+  card: CardDefinition
+  stats: EffectiveStatsDto | undefined
+  names: { god: string | null; ascendant: string | null; element: string }
+}) {
+  const sources = stats ? bonusSources(stats, names) : ''
+  return (
+    <>
+      <span className="flex flex-wrap items-center gap-2 text-text-muted type-meta">
+        {COPY.printed} <StatPills card={card} />
+        {stats && (
+          <span>
+            {COPY.inYourSky}{' '}
+            <b className="text-text tabular-nums">
+              {skyValue(stats.atk)} / {skyValue(stats.def)}
+            </b>
+          </span>
+        )}
+      </span>
+      {sources && <span className="text-text-muted type-meta">{sources}</span>}
+    </>
   )
 }

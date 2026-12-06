@@ -103,6 +103,10 @@ export const SKY_COPY = {
     showMissing: 'Mostra anche quelle che non hai',
     inSky: 'Nel Cielo',
     printed: 'Stampati',
+    inYourSky: 'nel tuo Cielo',
+    /** Hai cambiato l'Ascendente: i bonus nel Cielo dipendono da lui. */
+    afterSave: "Hai cambiato l'Ascendente: i valori nel tuo Cielo si vedono dopo il salvataggio.",
+    skyUnavailable: 'I valori nel tuo Cielo non sono disponibili adesso.',
     missing: 'Non la possiedi: si ottiene da pacchetti o scambi',
     /** @param counts "Fuoco 4/3 · Acqua 0/1". */
     consequence: (counts: string) => `Con questa carta: ${counts}`,
