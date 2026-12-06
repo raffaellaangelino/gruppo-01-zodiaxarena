@@ -40,3 +40,52 @@ export async function recycleCopies(
 ): Promise<RecycleResult> {
   return request<RecycleResult>('/collection/recycle', { method: 'POST', body: { items } })
 }
+
+/** Il dettaglio di una carta (`GET /api/cards/{id}/detail`, B16): le parti calcolate dal backend. */
+export interface CardDetailDto {
+  element: {
+    /** L'elemento che batte e quello da cui è battuto. */
+    beats: string
+    beatenBy: string
+    /** Codice dell'abilità dell'elemento (`FIRE_ATK_1`, `WATER_DEF_1`, …). */
+    ability: string
+  }
+  owned: {
+    quantity: number
+    inDeck: boolean
+    /** Copie riciclabili adesso: mai l'ultima, mai una copia nel Cielo. */
+    recyclableCopies: number
+    recycleValueEach: number
+  }
+  howToObtain: {
+    /** Pacchetti in vendita che possono farla uscire, in ordine di vetrina. */
+    packs: string[]
+    /** Probabilità che una Stella sia della rarità della carta (la più alta tra i pacchetti). */
+    starOdds: number | null
+  }
+}
+
+/**
+ * Il dettaglio di una carta: ciclo degli elementi, abilità, copie e riciclo, come ottenerla.
+ *
+ * @param cardId Carta del catalogo.
+ * @param signal Per annullare la richiesta.
+ * @returns Il dettaglio (la carta stessa resta quella del catalogo).
+ */
+export async function fetchCardDetail(
+  cardId: number,
+  signal?: AbortSignal,
+): Promise<CardDetailDto> {
+  return request<CardDetailDto>(`/cards/${cardId}/detail`, { signal })
+}
+
+/**
+ * Segna delle carte come viste: `POST /api/collection/seen` (B15), toglie il segno "Nuova".
+ * Idempotente; carte non tue o già viste si ignorano.
+ *
+ * @param cardIds Carte viste.
+ */
+export async function markCardsSeen(cardIds: number[]): Promise<void> {
+  if (shouldUseMocks()) return
+  await request<void>('/collection/seen', { method: 'POST', body: { cardIds } })
+}

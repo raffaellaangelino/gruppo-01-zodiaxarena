@@ -1,7 +1,19 @@
-import { queryOptions, useMutation, useQueryClient, useSuspenseQuery } from '@tanstack/react-query'
+import {
+  queryOptions,
+  useMutation,
+  useQuery,
+  useQueryClient,
+  useSuspenseQuery,
+} from '@tanstack/react-query'
 import { useMemo } from 'react'
 import { useCatalog } from '@/features/cards/queries'
-import { fetchCollection, recycleCopies } from '@/features/collection/api'
+import { shouldUseMocks } from '@/config/env'
+import {
+  fetchCardDetail,
+  fetchCollection,
+  markCardsSeen,
+  recycleCopies,
+} from '@/features/collection/api'
 import { playerSummaryQuery } from '@/features/player/queries'
 import { toEntries } from '@/features/collection/album'
 import type { Collection, CollectionEntry } from '@/features/collection/types'
@@ -56,4 +68,44 @@ export function useRecycle() {
       void queryClient.invalidateQueries({ queryKey: HOME_KEY })
     },
   })
+}
+
+/**
+ * Il dettaglio di una carta dal backend, senza fermare la finestra: finché non arriva (o se non
+ * risponde) si vede quello che dà il catalogo.
+ *
+ * @param cardId Carta aperta.
+ * @returns La richiesta.
+ */
+export function useCardDetail(cardId: number) {
+  return useQuery({
+    queryKey: ['cards', 'detail', cardId],
+    queryFn: ({ signal }) => fetchCardDetail(cardId, signal),
+    enabled: !shouldUseMocks(),
+    retry: false,
+    staleTime: 30_000,
+  })
+}
+
+/**
+ * Togliere "Nuova" a una carta appena vista: lo si dice al backend e la collezione in memoria
+ * si aggiorna subito, senza riscaricarla. Se la chiamata non riesce la carta resta "Nuova":
+ * nessun danno, si segnerà la prossima volta.
+ *
+ * @returns La funzione da chiamare con la carta.
+ */
+export function useMarkSeen() {
+  const queryClient = useQueryClient()
+  const mutation = useMutation({
+    mutationFn: (cardId: number) => markCardsSeen([cardId]),
+    onSuccess: (_, cardId) =>
+      queryClient.setQueryData(collectionQuery.queryKey, (collection) => {
+        const card = collection?.owned.get(cardId)
+        if (!collection || !card) return collection
+        const owned = new Map(collection.owned)
+        owned.set(cardId, { ...card, isNew: false })
+        return { ...collection, owned }
+      }),
+  })
+  return mutation.mutate
 }
