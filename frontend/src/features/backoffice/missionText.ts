@@ -1,4 +1,5 @@
 import type { Element } from '@/domain/game'
+import { ELEMENT_LABELS } from '@/domain/labels'
 import type { MissionPeriod, MissionType } from '@/features/backoffice/api'
 import { plural } from '@/lib/plural'
 
@@ -97,4 +98,32 @@ export function suggestedTitle(type: MissionType, p: MissionParams): string {
 export function suggestedCode(period: MissionPeriod, type: MissionType, target: number): string {
   const prefix = { DAILY: 'D', WEEKLY: 'W', SPECIAL_WEEKLY: 'S', MONTHLY: 'M' }[period]
   return `${prefix}_${type}${target > 0 ? `_${target}` : ''}`
+}
+
+/** `AAAA-MM-GG` → `GG/MM/AAAA`. */
+const showDate = (iso: string) => iso.split('-').reverse().join('/')
+
+/**
+ * Il periodo di validità in parole: «sempre», «dal 01/12/2026», «fino al 31/12/2026», «dal … al …».
+ *
+ * @param from Inizio (`AAAA-MM-GG`) o `null`.
+ * @param to Fine o `null`.
+ */
+export function missionRange(from: string | null, to: string | null): string {
+  if (from && to) return `dal ${showDate(from)} al ${showDate(to)}`
+  if (from) return `dal ${showDate(from)}`
+  if (to) return `fino al ${showDate(to)}`
+  return 'sempre'
+}
+
+/** Il parametro del tipo in parole ("10 round", "almeno 8 PV", "Acqua"), o `null`. */
+export function missionParameterText(m: {
+  maxRounds: number | null
+  minPv: number | null
+  element: Element | null
+}): string | null {
+  if (m.maxRounds !== null) return `${m.maxRounds} round`
+  if (m.minPv !== null) return `almeno ${m.minPv} PV`
+  if (m.element !== null) return ELEMENT_LABELS[m.element]
+  return null
 }

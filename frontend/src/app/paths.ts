@@ -6,7 +6,11 @@ export const PATHS = {
   backofficeCard: '/admin/carte/:cardId',
   backofficeNewCard: '/admin/carte/nuova',
   backofficePacks: '/admin/pacchetti',
+  backofficePack: '/admin/pacchetti/:packId',
+  backofficeNewPack: '/admin/pacchetti/nuovo',
   backofficeMissions: '/admin/missioni',
+  backofficeMission: '/admin/missioni/:missionId',
+  backofficeNewMission: '/admin/missioni/nuova',
   backofficeAdmins: '/admin/amministratori',
   home: '/',
   login: '/accedi',
@@ -156,4 +160,24 @@ export function playerProfilePath(nickname: string): string {
  */
 export function backofficeCardPath(cardId: number): string {
   return PATHS.backofficeCard.replace(':cardId', String(cardId))
+}
+
+/**
+ * Un pacchetto nel backoffice.
+ *
+ * @param packId Pacchetto.
+ * @returns Il percorso.
+ */
+export function backofficePackPath(packId: number): string {
+  return PATHS.backofficePack.replace(':packId', String(packId))
+}
+
+/**
+ * Una missione nel backoffice.
+ *
+ * @param missionId Missione.
+ * @returns Il percorso.
+ */
+export function backofficeMissionPath(missionId: number): string {
+  return PATHS.backofficeMission.replace(':missionId', String(missionId))
 }

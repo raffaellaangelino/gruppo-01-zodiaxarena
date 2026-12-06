@@ -1,8 +1,8 @@
-import { useState, type FormEvent } from 'react'
+import { useState } from 'react'
+import { PATHS } from '@/app/paths'
 import { useMutation } from '@tanstack/react-query'
 import { TilePanel } from '@/components/panels/TilePanel'
 import { FormAlert } from '@/components/ui/FormAlert'
-import { GoldButton } from '@/components/ui/GoldButton'
 import { Icon } from '@/components/ui/Icon'
 import { PasswordField } from '@/components/ui/PasswordField'
 import { SecondaryButton } from '@/components/ui/SecondaryButton'
@@ -10,6 +10,14 @@ import { TextField } from '@/components/ui/TextField'
 import type { GodCode } from '@/domain/game'
 import { GOD_LABELS } from '@/domain/labels'
 import { createAdminUser, type AdminUserCreated } from '@/features/backoffice/api'
+import {
+  AdminHeader,
+  AsideTitle,
+  EditPage,
+  FormSection,
+  SaveBar,
+} from '@/features/backoffice/components/AdminLayout'
+import { useUnsavedChanges } from '@/features/backoffice/components/unsavedGuardContext'
 import { BACKOFFICE_COPY } from '@/features/backoffice/messages'
 import { BirthDateFields } from '@/features/registration/components/BirthDateFields'
 import { useNicknameCheck } from '@/features/registration/hooks/useNicknameCheck'
@@ -35,23 +43,35 @@ const COPY = BACKOFFICE_COPY.admins
 /**
  * Backoffice · Nuovo amministratore (`POST /api/backoffice/admin-users`). Nessuna tavola: un modulo
  * con gli stessi campi e controlli della registrazione (email, nickname con il controllo «libero»,
- * password con le sue regole, data di nascita), e dopo il riepilogo di chi è stato creato. Il backend
+ * password con le sue regole, data di nascita), nelle sezioni Account e Giocatore dello schema comune,
+ * con la barra «Crea l'amministratore» in fondo; dopo, il riepilogo di chi è stato creato. Il backend
  * non ha un elenco degli amministratori: la pagina crea e basta.
  */
 export function BackofficeAdminsPage() {
   const [created, setCreated] = useState<AdminUserCreated | null>(null)
   const [round, setRound] = useState(0)
-  return (
-    <main className="mx-auto flex w-full max-w-[48rem] flex-col px-4 pt-5 pb-10 md:pt-[calc(var(--shell-top)+1.5rem)]">
-      <title>{`${COPY.title} · Backoffice · Zodiax Arena`}</title>
-      <h1 className="text-text type-h1-m xl:type-h1">{COPY.title}</h1>
-      <p className="mt-2 text-text-soft type-body">{COPY.text}</p>
-      <p className="mt-1 flex items-start gap-2 text-text-muted type-meta">
-        <Icon name="info" size={16} className="mt-0.5 shrink-0 text-gold" />
-        {COPY.note}
-      </p>
-      {created ? (
-        <TilePanel className="mt-6">
+  const header = (
+    <AdminHeader
+      crumbs={[{ label: COPY.listTitle }, { label: COPY.title }]}
+      title={COPY.title}
+      description={COPY.text}
+    />
+  )
+  const aside = (
+    <>
+      <AsideTitle>{COPY.listTitle}</AsideTitle>
+      <TilePanel>
+        <p className="flex items-start gap-2 px-5 py-4 text-text-soft type-meta">
+          <Icon name="info" size={16} className="mt-0.5 shrink-0 text-gold" />
+          {COPY.note}
+        </p>
+      </TilePanel>
+    </>
+  )
+  if (created)
+    return (
+      <EditPage title={COPY.title} header={header} aside={aside}>
+        <TilePanel>
           <div className="flex flex-col items-start gap-3 px-6 py-6">
             <output className="flex items-center gap-2 text-success type-body-strong">
               <Icon name="conferma" size={18} />
@@ -76,11 +96,13 @@ export function BackofficeAdminsPage() {
             </SecondaryButton>
           </div>
         </TilePanel>
-      ) : (
-        // La chiave svuota il modulo per un nuovo amministratore
-        <AdminForm key={round} onCreated={setCreated} />
-      )}
-    </main>
+      </EditPage>
+    )
+  return (
+    <EditPage title={COPY.title} header={header} aside={aside}>
+      {/* La chiave svuota il modulo per un nuovo amministratore */}
+      <AdminForm key={round} onCreated={setCreated} />
+    </EditPage>
   )
 }
 
@@ -145,8 +167,7 @@ function AdminForm({ onCreated }: { onCreated: (admin: AdminUserCreated) => void
         ? COPY.server
         : null
 
-  const submit = (event: FormEvent) => {
-    event.preventDefault()
+  const submit = () => {
     setTouched(true)
     if (!ready || !('date' in date)) return
     create.mutate(
@@ -163,28 +184,33 @@ function AdminForm({ onCreated }: { onCreated: (admin: AdminUserCreated) => void
     )
   }
 
+  const filled = email !== '' || nickname !== '' || password !== '' || birth.day !== ''
+  const go = useUnsavedChanges(filled && !create.isSuccess)
+
   return (
-    <TilePanel className="mt-6">
-      <form noValidate onSubmit={submit} className="flex flex-col gap-5 px-4 py-6 md:px-6">
-        {failure && <FormAlert>{failure}</FormAlert>}
-        <TextField
-          label={COPY.email}
-          type="email"
-          autoComplete="off"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          error={emailError}
-        />
-        <TextField
-          label={COPY.nickname}
-          autoComplete="off"
-          value={nickname}
-          maxLength={16}
-          onChange={(e) => setNickname(e.target.value)}
-          error={nickError}
-          hint={nickError ? undefined : nickHint}
-          valid={status === 'available' && !nickTaken}
-        />
+    <>
+      {failure && <FormAlert>{failure}</FormAlert>}
+      <FormSection title={COPY.account} description={COPY.accountText}>
+        <div className="grid items-start gap-x-5 gap-y-5 md:grid-cols-2">
+          <TextField
+            label={COPY.email}
+            type="email"
+            autoComplete="off"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            error={emailError}
+          />
+          <TextField
+            label={COPY.nickname}
+            autoComplete="off"
+            value={nickname}
+            maxLength={16}
+            onChange={(e) => setNickname(e.target.value)}
+            error={nickError}
+            hint={nickError ? undefined : nickHint}
+            valid={status === 'available' && !nickTaken}
+          />
+        </div>
         <PasswordField
           label={COPY.password}
           autoComplete="new-password"
@@ -194,18 +220,26 @@ function AdminForm({ onCreated }: { onCreated: (admin: AdminUserCreated) => void
           hint={`${PASSWORD_RULES}. ${COPY.passwordHint}`}
           valid={passwordOk}
         />
+      </FormSection>
+      <FormSection title={COPY.playerSection} description={COPY.playerText}>
         <BirthDateFields
           value={birth}
           onChange={(part, value) => setBirth((b) => ({ ...b, [part]: value }))}
           error={dateError}
           hint={COPY.birthHint}
         />
-        <div className="flex justify-end">
-          <GoldButton type="submit" busy={create.isPending} className="w-72">
-            {COPY.create}
-          </GoldButton>
-        </div>
-      </form>
-    </TilePanel>
+      </FormSection>
+      <SaveBar
+        visible
+        isNew
+        // Prima del primo tentativo niente rosso: gli errori compaiono sotto i campi
+        problem={touched && !ready ? COPY.missing : null}
+        saving={create.isPending}
+        canSave
+        saveLabel={COPY.create}
+        onSave={submit}
+        onCancel={() => go(PATHS.backoffice)}
+      />
+    </>
   )
 }
