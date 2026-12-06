@@ -9,7 +9,7 @@ import type { CardDefinition } from '@/features/cards/types'
 export function StatPills({ card }: { card: CardDefinition }) {
   const { atk, def } = printedStats(card)
   const pill =
-    'inline-flex h-6 items-center gap-1 rounded-pill px-2 font-display text-[0.875rem] font-black text-text tabular-nums'
+    'inline-flex h-6 items-center gap-1 rounded-pill px-2 whitespace-nowrap font-display text-[0.875rem] font-black text-text tabular-nums'
   return (
     <span className="flex items-center gap-1.5">
       <span className={`${pill} bg-atk-card`}>
