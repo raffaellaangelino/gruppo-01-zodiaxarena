@@ -14,6 +14,13 @@ export const CHALLENGES_COPY = {
   yourSky: 'Il tuo Cielo',
   /** @param nickname Avversario. */
   hiddenDeck: (nickname: string) => `Il mazzo e la Fazione di ${nickname} si scoprono nel Rotolo.`,
+  /** Una volta sola, in cima alle sfide ricevute. */
+  hiddenDeckAll: 'Il mazzo e la Fazione di chi ti sfida si scoprono nel Rotolo.',
+  receivedSection: 'Sfide ricevute',
+  /** @param n Rotoli da guardare. */
+  replaysWaiting: (n: number) =>
+    n === 1 ? 'Hai 1 Rotolo da guardare' : `Hai ${n} Rotoli da guardare`,
+  inHistory: 'nello Storico',
   /** @param count Regole non rispettate. */
   deckProblems: (count: number) =>
     `Il tuo Cielo ha ${plural(count, 'problema', 'problemi')}: correggilo per accettare`,
