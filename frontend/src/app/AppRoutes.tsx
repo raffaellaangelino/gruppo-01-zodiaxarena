@@ -43,6 +43,7 @@ import { BackofficeShell } from '@/features/backoffice/components/BackofficeShel
 import { BackofficeCardPage } from '@/features/backoffice/pages/BackofficeCardPage'
 import { BackofficeCardsPage } from '@/features/backoffice/pages/BackofficeCardsPage'
 import { BackofficePacksPage } from '@/features/backoffice/pages/BackofficePacksPage'
+import { BackofficeMissionsPage } from '@/features/backoffice/pages/BackofficeMissionsPage'
 import { AUTH_ENABLED } from '@/config/env'
 
 /** Sezioni non ancora costruite: tengono il posto finché arriva la loro issue. */
@@ -108,6 +109,7 @@ export function AppRoutes() {
               <Route path={PATHS.backofficeNewCard} element={<BackofficeCardPage />} />
               <Route path={PATHS.backofficeCard} element={<BackofficeCardPage />} />
               <Route path={PATHS.backofficePacks} element={<BackofficePacksPage />} />
+              <Route path={PATHS.backofficeMissions} element={<BackofficeMissionsPage />} />
             </Route>
             <Route element={<AppShell />}>
               <Route path={PATHS.home} element={<HomePage />} />

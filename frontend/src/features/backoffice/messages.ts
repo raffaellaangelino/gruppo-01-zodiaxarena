@@ -5,9 +5,9 @@ export const BACKOFFICE_COPY = {
   pill: 'Backoffice',
   admin: 'admin',
   backToGame: 'Torna al gioco',
-  tabs: { cards: 'Carte', ascendants: 'Ascendenti', packs: 'Pacchetti' },
+  tabs: { cards: 'Carte', ascendants: 'Ascendenti', packs: 'Pacchetti', missions: 'Missioni' },
   menu: 'Backoffice',
-  menuDetail: 'Carte, Ascendenti e pacchetti',
+  menuDetail: 'Carte, pacchetti e missioni',
   catalog: {
     title: 'Catalogo',
     ascendantsTitle: 'Ascendenti',
@@ -147,7 +147,73 @@ export const BACKOFFICE_COPY = {
     removed: 'Pacchetto eliminato',
     retiredNote: 'Ritirato: non è nel Negozio.',
   },
+  missions: {
+    title: 'Missioni',
+    /** @param total Missioni. @param active Attive. */
+    summary: (total: number, active: number) => `${total} missioni · ${active} attive`,
+    rule: 'Le missioni non si cancellano: si spengono. Tipo, obiettivo e ricompensa non si cambiano dopo la creazione.',
+    newMission: 'Nuova missione',
+    empty: 'Nessuna missione in questo periodo.',
+    active: 'Attiva',
+    on: 'Missione accesa',
+    off: 'Missione spenta',
+    target: 'Obiettivo',
+    always: 'sempre',
+    /** @param from Dal. @param to Al. */
+    range: (from: string | null, to: string | null) =>
+      from && to ? `dal ${from} al ${to}` : from ? `dal ${from}` : to ? `fino al ${to}` : 'sempre',
+    dates: 'Date',
+    datesTitle: (title: string) => `Date: ${title}`,
+    datesText: 'Fuori da queste date la missione non compare ai giocatori. Vuote: sempre.',
+    from: 'Dal',
+    to: 'Al',
+    toBeforeFrom: 'La fine non può essere prima dell’inizio.',
+    datesSaved: 'Date salvate',
+    cancel: 'Annulla',
+    save: 'Salva',
+    create: 'Crea la missione',
+    created: 'Missione creata',
+    newTitle: 'Nuova missione',
+    newText:
+      'Tipo, obiettivo e ricompensa non si cambiano dopo: per cambiarli si spegne la missione e se ne crea un’altra.',
+    period: 'Periodo',
+    type: 'Tipo',
+    typeHint: 'Che cosa la fa avanzare',
+    maxRounds: 'Round al massimo',
+    minPv: 'PV rimasti almeno',
+    element: 'Elemento nel Cielo',
+    choose: 'Scegli',
+    targetLabel: 'Obiettivo',
+    targetHint: 'Quante volte',
+    reward: 'Ricompensa in crediti',
+    missionTitle: 'Titolo',
+    titleHint: 'Lo vedono i giocatori. Si compila da solo dal tipo e dai numeri; puoi cambiarlo.',
+    code: 'Codice',
+    codeHint: 'Maiuscole, numeri e _, unico. Si propone da solo.',
+    order: 'Posizione nel periodo',
+    startActive: 'Attiva subito',
+    required: 'Scegli periodo e tipo, scrivi obiettivo, titolo e codice.',
+  },
 } as const
+
+/**
+ * Il messaggio di un errore del backoffice sulle missioni, in italiano.
+ *
+ * @param error L'errore.
+ * @returns Il testo.
+ */
+export function missionErrorMessage(error: unknown): string {
+  if (!(error instanceof ApiError)) return 'Qualcosa non ha funzionato. Riprova tra poco.'
+  if (error.isNetworkError) return 'Il server non risponde: riprova tra poco.'
+  if (error.code === 'CONFLICT') return 'Esiste già una missione con questo codice.'
+  if (error.status === 400) {
+    const fields = Object.keys(error.fieldErrors)
+    if (fields.includes('validTo')) return 'La fine non può essere prima dell’inizio.'
+    if (fields.includes('code')) return 'Il codice può avere solo maiuscole, numeri e _.'
+    return 'Controlla i campi: qualcosa non va bene per questo tipo di missione.'
+  }
+  return 'Qualcosa non ha funzionato. Riprova tra poco.'
+}
 
 /**
  * Il messaggio di un errore del backoffice sui pacchetti, in italiano.
