@@ -28,6 +28,11 @@ export const SKY_COPY = {
   valid: 'Valido',
   /** @param n Problemi. */
   problems: (n: number) => plural(n, 'problema', 'problemi'),
+  /** Il primo controllo del Cielo è in corso. */
+  checking: 'Controllo…',
+  /** L'engine non risponde: nessun esito inventato. */
+  checkUnavailableShort: 'Controllo non disponibile',
+  checkUnavailable: 'Non riusciamo a controllare il Cielo adesso: riprova tra poco.',
   notValidForChallenges: 'Non valido per le sfide',
   unsaved: 'Modifiche non salvate',
   saved: 'Salvato',
@@ -52,6 +57,11 @@ export const SKY_COPY = {
       names.length > 0
         ? `+1 ATK a: ${names.join(', ')}`
         : 'Nessuna carta di questo segno nel Cielo',
+    /** @param atk Bonus ATK. @param def Bonus DEF. */
+    bonus: (atk: number, def: number) =>
+      `${[atk > 0 ? `+${atk} ATK` : '', def > 0 ? `+${def} DEF` : ''].filter(Boolean).join(' · ')} nel tuo Cielo`,
+    /** I bonus del Cielo per una carta appena cambiata si sanno dopo il salvataggio. */
+    afterSave: 'Bonus del Cielo dopo il salvataggio',
   },
   balance: {
     title: 'Equilibrio degli elementi · da 1 a 3 per elemento',

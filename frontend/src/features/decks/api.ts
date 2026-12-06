@@ -61,3 +61,30 @@ export async function deleteDeck(id: number): Promise<void> {
   if (shouldUseMocks()) return mockResponse(undefined)
   await request<void>(`/decks/${id}`, { method: 'DELETE' })
 }
+
+/** Esito del controllo di un Cielo (`POST /api/decks/validate`): come `GET`, senza salvare. */
+export interface DeckValidationDto {
+  valid: boolean
+  problems: DeckDto['problems']
+  elementBalance: Record<string, number>
+}
+
+/**
+ * Controlla un Cielo senza salvarlo: `POST /api/decks/validate` (§5.4). Stessa richiesta del
+ * salvataggio; le regole le applica l'engine, il frontend non ricalcola la validità.
+ *
+ * @param body Nome e caselle del Cielo com'è adesso.
+ * @param signal Per annullare (ogni cambio annulla il controllo precedente).
+ * @returns Valido o no, i problemi (anche V1, Fazione mancante) e l'equilibrio degli elementi.
+ * @throws {import('@/lib/http').ApiError} 503 `ENGINE_UNAVAILABLE` se l'engine non risponde.
+ */
+export async function validateDeck(
+  body: DeckSaveBody,
+  signal?: AbortSignal,
+): Promise<DeckValidationDto> {
+  if (shouldUseMocks()) {
+    const { valid, problems, elementBalance } = saveDeckMock(0, body)
+    return mockResponse({ valid, problems, elementBalance }, signal)
+  }
+  return request<DeckValidationDto>('/decks/validate', { method: 'POST', body, signal })
+}
