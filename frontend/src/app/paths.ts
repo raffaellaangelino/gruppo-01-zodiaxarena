@@ -68,6 +68,17 @@ export function tradeProposalPath(tradeId: number): string {
 }
 
 /**
+ * Il tuo Cielo con una carta già messa nella sua casella, da salvare (da "Usa nel Cielo" nel
+ * dettaglio della carta).
+ *
+ * @param cardId Carta del catalogo da usare.
+ * @returns Il percorso.
+ */
+export function skyWithCardPath(cardId: number): string {
+  return `${PATHS.deck}?carta=${cardId}`
+}
+
+/**
  * Nuovo scambio (tavolo dello scambio), con il giocatore già scelto se si arriva da "Proponi".
  *
  * @param playerId Con chi scambiare.

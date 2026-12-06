@@ -1,6 +1,8 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useSearchParams } from 'react-router'
 import { PorticoBackdrop } from '@/components/layout/PorticoBackdrop'
 import { Dialog } from '@/components/overlay/Dialog'
+import { useToast } from '@/components/overlay/toast'
 import { MEDIA } from '@/config/breakpoints'
 import { GoldButton } from '@/components/ui/GoldButton'
 import { Icon } from '@/components/ui/Icon'
@@ -9,9 +11,10 @@ import { SecondaryButton } from '@/components/ui/SecondaryButton'
 import { TertiaryButton } from '@/components/ui/TertiaryButton'
 import type { Element, Faction, PlanetCode } from '@/domain/game'
 import { PLANET_LABELS } from '@/domain/labels'
-import { useCatalog } from '@/features/cards/queries'
+import { useCatalog, type Catalog } from '@/features/cards/queries'
 import { CollectionHeader } from '@/features/collection/components/CollectionHeader'
 import { useCollection } from '@/features/collection/queries'
+import type { OwnedCard } from '@/features/collection/types'
 import { DeckSwitcher } from '@/features/decks/components/DeckSwitcher'
 import { ElementBalance } from '@/features/decks/components/ElementBalance'
 import { FactionBand } from '@/features/decks/components/FactionBand'
@@ -69,6 +72,20 @@ export function SkyPage() {
   const { faction, deckIds } = usePlayerSummary()
   const decks = useDeckList()
   const [view, setView] = useState<SkyView | null>(null)
+  // "Usa nel Cielo" dal dettaglio di una carta: la carta entra nel Cielo con cui giochi, da salvare.
+  // Si legge una volta e si toglie dall'indirizzo, così ricaricando non si rimette.
+  const [params, setParams] = useSearchParams()
+  const [incoming] = useState(() => Number(params.get('carta')) || null)
+  useEffect(() => {
+    if (params.has('carta'))
+      setParams(
+        (p) => {
+          p.delete('carta')
+          return p
+        },
+        { replace: true },
+      )
+  }, [params, setParams])
   const active = decks.items.find((d) => d.id === deckIds[0])?.id
   const fallback = active ?? decks.items[0]?.id ?? null
   // Un Cielo scelto che non c'è più (eliminato) lascia il posto a quello attivo
@@ -128,7 +145,14 @@ export function SkyPage() {
           }
         />
       ) : (
-        <SavedSky key={current.id} deckId={current.id} faction={faction} switcher={switcher} />
+        <SavedSky
+          key={current.id}
+          deckId={current.id}
+          faction={faction}
+          switcher={switcher}
+          // Solo il Cielo aperto all'ingresso: cambiando Cielo la carta non ci va
+          incoming={view === null ? incoming : null}
+        />
       )}
 
       {deleting && (
@@ -185,10 +209,13 @@ function SavedSky({
   deckId,
   faction,
   switcher,
+  incoming,
 }: {
   deckId: number
   faction: Faction | null
   switcher: SwitcherRender
+  /** Carta da mettere nella sua casella all'apertura ("Usa nel Cielo"). */
+  incoming: number | null
 }) {
   const saved = useDeckToEdit(deckId)
   const save = useSaveDeck(deckId)
@@ -197,6 +224,7 @@ function SavedSky({
       saved={saved}
       faction={faction}
       switcher={switcher}
+      incoming={incoming}
       mutation={save}
       onSave={(body, done) => save.mutate(body, { onSuccess: done })}
     />
@@ -271,6 +299,7 @@ function SkyEditor({
   onSave,
   isDraft = false,
   onDiscard,
+  incoming = null,
 }: {
   saved: EditableSky
   faction: Faction | null
@@ -279,15 +308,35 @@ function SkyEditor({
   onSave: (body: { name: string; slots: SkySlots }, done: () => void) => void
   isDraft?: boolean
   onDiscard?: () => void
+  /** Carta da mettere nella sua casella all'apertura ("Usa nel Cielo"): resta da salvare. */
+  incoming?: number | null
 }) {
   const catalog = useCatalog()
   const { owned } = useCollection()
-  const [name, setName] = useState(saved.name)
-  const [slots, setSlots] = useState<SkySlots>(saved.slots)
-  const [editingName, setEditingName] = useState(false)
-  const [selected, setSelected] = useState<DeckSlot | null>(null)
-  const [pickerElement, setPickerElement] = useState<Element | null>(null)
   const isDesktop = useMediaQuery(MEDIA.desktop)
+  const [placed] = useState(() => placeCard(saved.slots, incoming, catalog, owned))
+  const [name, setName] = useState(saved.name)
+  const [slots, setSlots] = useState<SkySlots>(placed?.slots ?? saved.slots)
+  const [editingName, setEditingName] = useState(false)
+  // Su desktop si apre la casella della carta appena messa; su telefono il selettore è una
+  // finestra e si apre solo toccando
+  const [selected, setSelected] = useState<DeckSlot | null>(
+    placed && isDesktop ? placed.slot : null,
+  )
+  const [pickerElement, setPickerElement] = useState<Element | null>(null)
+
+  // La carta è entrata nel Cielo ma non è salvata: lo dice un avviso, una volta
+  const toast = useToast()
+  const announced = useRef(false)
+  useEffect(() => {
+    if (!placed || announced.current) return
+    announced.current = true
+    toast({
+      tone: 'info',
+      title: COPY.placedTitle(placed.card),
+      text: placed.replaced ? COPY.placedInstead(placed.replaced) : COPY.placedEmpty,
+    })
+  }, [placed, toast])
   // Su desktop la colonna di destra non resta vuota: senza una scelta è aperto il Sole, come nella
   // tavola Collezione-Cielo. Su telefono e tablet la finestra si apre solo toccando una casella.
   const active = selected ?? (isDesktop ? 'SOLE' : null)
@@ -560,4 +609,33 @@ function CheckBadge({
       {view.text}
     </span>
   )
+}
+
+/**
+ * Mette una carta nella sua casella ("Usa nel Cielo"): la casella del suo pianeta, o l'Ascendente.
+ * Niente se la carta non c'è, non è tua o è già lì.
+ *
+ * @param slots Le caselle del Cielo salvato.
+ * @param cardId La carta da usare.
+ * @param catalog Il catalogo.
+ * @param owned Le carte possedute.
+ * @returns Le caselle nuove, la casella, il nome della carta e di quella che c'era; `null` se niente cambia.
+ */
+function placeCard(
+  slots: SkySlots,
+  cardId: number | null,
+  catalog: Catalog,
+  owned: ReadonlyMap<number, OwnedCard>,
+): { slots: SkySlots; slot: DeckSlot; card: string; replaced: string | null } | null {
+  const card = cardId !== null ? catalog.byId.get(cardId) : undefined
+  if (!card || !owned.has(card.id)) return null
+  const slot: DeckSlot | null = card.type === 'ASCENDANT' ? 'ASCENDANT' : card.planet
+  if (!slot || slots[slot] === card.id) return null
+  const before = slots[slot]
+  return {
+    slots: { ...slots, [slot]: card.id },
+    slot,
+    card: card.name,
+    replaced: before !== null ? (catalog.byId.get(before)?.name ?? null) : null,
+  }
 }

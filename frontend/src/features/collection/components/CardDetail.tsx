@@ -1,6 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
+import { skyWithCardPath } from '@/app/paths'
 import { GameCard } from '@/components/game/GameCard'
+import { GoldLink } from '@/components/ui/GoldButton'
 import { Icon } from '@/components/ui/Icon'
 import { TertiaryButton } from '@/components/ui/TertiaryButton'
 import { Medallion } from '@/components/ui/Medallion'
@@ -18,12 +20,26 @@ import type { Element, SignCode } from '@/domain/game'
 import { printedStats } from '@/features/cards/stats'
 import { COLLECTION_COPY } from '@/features/collection/messages'
 import { useCardDetail, useMarkSeen } from '@/features/collection/queries'
+import { useMyDeck } from '@/features/decks/queries'
+import type { PlanetCode } from '@/domain/game'
 import { SHOP_KEY } from '@/features/shop/queries'
 import type { ShopCatalog } from '@/features/shop/types'
 import { request } from '@/lib/http'
 import type { CollectionEntry } from '@/features/collection/types'
 
 const COPY = COLLECTION_COPY.detail
+
+/** Le caselle del Cielo con l'articolo, per la frase "Nel Cielo Abisso il Sole è…". */
+const SLOT_WITH_ARTICLE: Record<PlanetCode | 'ASCENDANT', string> = {
+  SOLE: 'il Sole',
+  LUNA: 'la Luna',
+  MARTE: 'Marte',
+  GIOVE: 'Giove',
+  SATURNO: 'Saturno',
+  MERCURIO: 'Mercurio',
+  VENERE: 'Venere',
+  ASCENDANT: "l'Ascendente",
+}
 
 /** Colore della rarità nel sopratitolo (versione leggibile come testo, dai token). */
 const TIER_TEXT = {
@@ -104,8 +120,9 @@ export interface CardDetailProps {
  * Dettaglio di una carta (X01, tavola Collezione-Dettaglio): la carta grande con precedente e
  * successiva nell'ordine della lista, le statistiche spiegate (il giocatore non deve fare conti),
  * pianeta, segno con il ciclo degli elementi e casa (o l'effetto dell'Ascendente), quante ne ha
- * e come ottenerla. Ricicla apre "Ricicla i doppioni" con questa carta; Usa nel Cielo e Proponi in
- * scambio arriveranno.
+ * e come ottenerla. Sotto, chi occupa la sua casella nel Cielo con cui giochi e le azioni: Usa nel
+ * Cielo (porta al Cielo con la carta già nella casella, da salvare) e Ricicla (apre "Ricicla i
+ * doppioni" con questa carta). Proponi in scambio arriverà.
  *
  * Ciclo degli elementi, abilità, copie riciclabili e come ottenerla vengono dal backend
  * (`GET /api/cards/{id}/detail`); finché non arrivano (o se non risponde) restano i valori del
@@ -155,6 +172,27 @@ export function CardDetail({ entry, index, total, onPrevious, onNext, recycle }:
         value: detail.owned.recycleValueEach,
       }
     : recycle
+
+  // Il Cielo con cui giochi: chi occupa la casella di questa carta. "Usa nel Cielo" porta al Cielo
+  // con la carta già nella casella, da salvare: niente cambia senza che il giocatore lo veda.
+  const sky = useMyDeck()
+  const slot = card.type === 'ASCENDANT' ? 'ASCENDANT' : card.planet
+  const holder = sky.deck?.cards.find((c) =>
+    slot === 'ASCENDANT' ? c.type === 'ASCENDANT' : c.type !== 'ASCENDANT' && c.planet === slot,
+  )
+  const inActiveSky = holder?.id === card.id
+  const skyLine = !sky.deck
+    ? inDeck && COPY.inDeck
+    : inActiveSky
+      ? COPY.inActiveSky(sky.deck.name)
+      : slot && quantity > 0
+        ? holder
+          ? COPY.slotHolder(sky.deck.name, SLOT_WITH_ARTICLE[slot], holder.name)
+          : COPY.slotEmpty(sky.deck.name, SLOT_WITH_ARTICLE[slot])
+        : inDeck && COPY.inOtherSky
+  // Il Cielo non si è potuto leggere: il pulsante resta, la pagina del Cielo dirà com'è
+  const canUseInSky = quantity > 0 && slot !== null && !inActiveSky && !sky.loading
+  const canRecycle = !!recyclable && recyclable.copies > 0
 
   return (
     <div className="grid gap-8 px-5 py-8 md:grid-cols-[minmax(0,17rem)_1fr] md:items-start md:px-12 md:py-10">
@@ -242,19 +280,19 @@ export function CardDetail({ entry, index, total, onPrevious, onNext, recycle }:
           )}
         </div>
 
-        <p className="flex flex-wrap items-center gap-x-2 border-t border-line-thin pt-4 text-text-soft type-meta">
-          <Icon name="collezione" size={16} className="text-gold" />
-          <span>{quantity > 0 ? COPY.owned(quantity) : COPY.missing}</span>
-          {inDeck && <span>{COPY.inDeck}</span>}
-          {isNew && <span>{COPY.isNew}</span>}
-          {recyclable && recyclable.copies > 0 && (
-            <span className="ml-auto">
-              <TertiaryButton icon="ricicla" onClick={recyclable.onRecycle}>
-                Ricicla +{recyclable.value}
-              </TertiaryButton>
-            </span>
+        <div className="flex flex-col gap-1.5 border-t border-line-thin pt-4 text-text-soft type-meta">
+          <p className="flex flex-wrap items-center gap-x-2">
+            <Icon name="collezione" size={16} className="text-gold" />
+            <span>{quantity > 0 ? COPY.owned(quantity) : COPY.missing}</span>
+            {isNew && <span>{COPY.isNew}</span>}
+          </p>
+          {skyLine && (
+            <p className="flex flex-wrap items-center gap-x-2">
+              <Icon name="mazzo" size={16} className="text-gold" />
+              <span>{skyLine}</span>
+            </p>
           )}
-        </p>
+        </div>
 
         {detail && (
           <p className="flex flex-wrap items-baseline gap-x-2 text-text-soft type-meta">
@@ -276,6 +314,23 @@ export function CardDetail({ entry, index, total, onPrevious, onNext, recycle }:
               </span>
             )}
           </p>
+        )}
+
+        {(canUseInSky || canRecycle) && (
+          <div className="flex flex-wrap items-center gap-3 border-t border-line-thin pt-4">
+            {canUseInSky && (
+              <GoldLink to={skyWithCardPath(card.id)} className="w-52 max-sm:flex-1">
+                {COPY.useInSky}
+              </GoldLink>
+            )}
+            {canRecycle && recyclable && (
+              <span className="ml-auto">
+                <TertiaryButton icon="ricicla" onClick={recyclable.onRecycle}>
+                  Ricicla +{recyclable.value}
+                </TertiaryButton>
+              </span>
+            )}
+          </div>
         )}
       </div>
     </div>

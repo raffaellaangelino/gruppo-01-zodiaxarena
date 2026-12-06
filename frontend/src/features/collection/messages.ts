@@ -56,6 +56,15 @@ export const COLLECTION_COPY = {
     owned: (n: number) => (n > 1 ? `Ne hai ${n}.` : "Ce l'hai."),
     missing: "Non ce l'hai ancora.",
     inDeck: 'È nel tuo Cielo.',
+    /** @param deck Nome del Cielo con cui giochi. */
+    inActiveSky: (deck: string) => `È nel Cielo ${deck}, quello con cui giochi.`,
+    inOtherSky: 'È in un altro tuo Cielo.',
+    /** @param deck Nome del Cielo. @param slot La casella con l'articolo ("il Sole"). @param card Chi la occupa. */
+    slotHolder: (deck: string, slot: string, card: string) =>
+      `Nel Cielo ${deck} ${slot} è ${card}.`,
+    /** @param deck Nome del Cielo. @param slot La casella con l'articolo ("il Sole"). */
+    slotEmpty: (deck: string, slot: string) => `Nel Cielo ${deck} manca ${slot}.`,
+    useInSky: 'Usa nel Cielo',
     isNew: "Nuova: non l'avevi ancora vista.",
     howToObtain: 'Come ottenerla',
     /** @param packs Nomi dei pacchetti. */
