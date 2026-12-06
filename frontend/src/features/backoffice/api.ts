@@ -1,4 +1,4 @@
-import type { CardType } from '@/domain/game'
+import type { CardType, Element } from '@/domain/game'
 import { toCardDefinition, type CardDefinitionDto } from '@/features/cards/dto'
 import type { CardDefinition } from '@/features/cards/types'
 import type { SlotType, StarTier } from '@/features/shop/types'
@@ -200,4 +200,85 @@ export async function restoreBackofficePack(id: number): Promise<void> {
  */
 export async function deleteBackofficePack(id: number): Promise<void> {
   await request<unknown>(`/backoffice/packs/${id}`, { method: 'DELETE' })
+}
+
+/** Periodi delle missioni (`MissionPeriod`). */
+export type MissionPeriod = 'DAILY' | 'WEEKLY' | 'SPECIAL_WEEKLY' | 'MONTHLY'
+
+/** Tipi di missione (`MissionType`): cosa conta l'avanzamento. */
+export type MissionType =
+  | 'PLAY_CHALLENGES'
+  | 'WIN_CHALLENGES'
+  | 'WIN_AS_CHALLENGED'
+  | 'DISTINCT_OPPONENTS'
+  | 'WIN_BY_KO'
+  | 'WIN_WITHIN_ROUNDS'
+  | 'WIN_WITH_MARGIN'
+  | 'DEFEAT_CREATURES'
+  | 'DEAL_PV_DAMAGE'
+  | 'WIN_WITH_ELEMENT'
+  | 'WIN_WITH_SEASON_ELEMENT'
+  | 'WATCH_REPLAYS'
+
+/** Una missione come la manda il backoffice (`MissionDefinitionDto`). */
+export interface BackofficeMission {
+  id: number
+  code: string
+  /** Il testo che vedono i giocatori. */
+  title: string
+  period: MissionPeriod
+  type: MissionType
+  /** Solo per `WIN_WITHIN_ROUNDS`. */
+  maxRounds: number | null
+  /** Solo per `WIN_WITH_MARGIN`: PV rimasti almeno. */
+  minPv: number | null
+  /** Solo per `WIN_WITH_ELEMENT`. */
+  element: Element | null
+  target: number
+  reward: number
+  active: boolean
+  /** `AAAA-MM-GG`; `null` = nessun limite. */
+  validFrom: string | null
+  validTo: string | null
+  sortOrder: number
+}
+
+/** Dati di una missione nuova (`MissionCreateRequestDto`). */
+export type BackofficeMissionInput = Omit<BackofficeMission, 'id'>
+
+/** Cosa si può cambiare dopo (`MissionUpdateRequestDto`): un campo assente resta com'è. */
+export interface BackofficeMissionPatch {
+  active?: boolean
+  validFrom?: string | null
+  validTo?: string | null
+}
+
+/**
+ * Tutte le missioni, attive e spente: `GET /api/backoffice/missions`.
+ *
+ * @throws {ApiError} 404 se il giocatore non è admin.
+ */
+export function fetchBackofficeMissions(signal?: AbortSignal): Promise<BackofficeMission[]> {
+  return request<BackofficeMission[]>('/backoffice/missions', { signal })
+}
+
+/**
+ * Crea una missione: `POST /api/backoffice/missions`. Tipo, obiettivo e ricompensa poi non cambiano.
+ *
+ * @throws {ApiError} 400 `VALIDATION_ERROR` (parametri del tipo, date), 409 `CONFLICT` (codice già usato).
+ */
+export function createBackofficeMission(input: BackofficeMissionInput): Promise<BackofficeMission> {
+  return request<BackofficeMission>('/backoffice/missions', { method: 'POST', body: input })
+}
+
+/**
+ * Accende o spegne una missione o ne cambia le date: `PATCH /api/backoffice/missions/{id}`.
+ *
+ * @throws {ApiError} 400 se la fine è prima dell'inizio.
+ */
+export function updateBackofficeMission(
+  id: number,
+  patch: BackofficeMissionPatch,
+): Promise<BackofficeMission> {
+  return request<BackofficeMission>(`/backoffice/missions/${id}`, { method: 'PATCH', body: patch })
 }

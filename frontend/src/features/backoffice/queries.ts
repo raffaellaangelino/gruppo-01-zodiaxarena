@@ -1,22 +1,28 @@
 import { queryOptions, useMutation, useQueryClient, useSuspenseQuery } from '@tanstack/react-query'
 import {
   createBackofficeCard,
+  createBackofficeMission,
   deactivateBackofficeCard,
   deleteBackofficePack,
   fetchBackofficeCards,
+  fetchBackofficeMissions,
   fetchBackofficePacks,
   restoreBackofficeCard,
   restoreBackofficePack,
   retireBackofficePack,
   saveBackofficePack,
   updateBackofficeCard,
+  updateBackofficeMission,
   type BackofficeCardInput,
   type BackofficeCatalog,
+  type BackofficeMission,
+  type BackofficeMissionPatch,
   type BackofficePack,
   type BackofficePackInput,
 } from '@/features/backoffice/api'
 import { catalogQuery } from '@/features/cards/queries'
 import { HOME_KEY } from '@/features/home/keys'
+import { MISSIONS_KEY } from '@/features/missions/queries'
 import { SHOP_KEY } from '@/features/shop/queries'
 
 /** Chiave delle carte del backoffice. */
@@ -94,5 +100,43 @@ export function useBackofficePackActions() {
     retire: useMutation({ mutationFn: retireBackofficePack, onSuccess: refresh }),
     restore: useMutation({ mutationFn: restoreBackofficePack, onSuccess: refresh }),
     remove: useMutation({ mutationFn: deleteBackofficePack, onSuccess: refresh }),
+  }
+}
+
+/** Chiave delle missioni del backoffice. */
+export const BACKOFFICE_MISSIONS_KEY = ['backoffice', 'missions'] as const
+
+/** Richiesta delle missioni del backoffice (attive e spente). */
+export const backofficeMissionsQuery = queryOptions({
+  queryKey: BACKOFFICE_MISSIONS_KEY,
+  queryFn: ({ signal }) => fetchBackofficeMissions(signal),
+})
+
+/** Le missioni del backoffice, già pronte. */
+export function useBackofficeMissions(): BackofficeMission[] {
+  return useSuspenseQuery(backofficeMissionsQuery).data
+}
+
+/**
+ * Creare una missione, accenderla o spegnerla, cambiarne le date. Dopo, si riscaricano le missioni
+ * del backoffice, quelle del giocatore e la Home (missioni del giorno).
+ *
+ * @returns Le mutazioni.
+ */
+export function useBackofficeMissionActions() {
+  const queryClient = useQueryClient()
+  const refresh = () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: BACKOFFICE_MISSIONS_KEY }),
+      queryClient.invalidateQueries({ queryKey: MISSIONS_KEY }),
+      queryClient.invalidateQueries({ queryKey: HOME_KEY }),
+    ])
+  return {
+    create: useMutation({ mutationFn: createBackofficeMission, onSuccess: refresh }),
+    update: useMutation({
+      mutationFn: ({ id, patch }: { id: number; patch: BackofficeMissionPatch }) =>
+        updateBackofficeMission(id, patch),
+      onSuccess: refresh,
+    }),
   }
 }
