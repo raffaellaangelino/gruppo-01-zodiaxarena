@@ -41,7 +41,8 @@ export const PATHS = {
   groups: '/gruppi',
   faction: '/fazione',
   profile: '/profilo',
-  playerProfile: '/profilo/giocatore/:playerId',
+  /** Modello del percorso: per un link usare {@link playerProfilePath}. */
+  playerProfile: '/giocatore/:nickname',
   settings: '/impostazioni',
   notifications: '/notifiche',
 } as const
@@ -117,4 +118,14 @@ export function matchVerdictPath(matchId: number): string {
 export function packOpeningPath(openingId: number, packCode?: string): string {
   const base = `/negozio/apertura/${openingId}`
   return packCode ? `${base}?pacchetto=${encodeURIComponent(packCode)}` : base
+}
+
+/**
+ * Profilo pubblico di un giocatore (S17, `/giocatore/:nickname`).
+ *
+ * @param nickname Nickname del giocatore.
+ * @returns Il percorso.
+ */
+export function playerProfilePath(nickname: string): string {
+  return `/giocatore/${encodeURIComponent(nickname)}`
 }

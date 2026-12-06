@@ -1,5 +1,12 @@
-import { queryOptions, useSuspenseQuery } from '@tanstack/react-query'
+import { queryOptions, useMutation, useQueryClient, useSuspenseQuery } from '@tanstack/react-query'
 import { fetchPlayerSummary } from '@/features/player/api'
+import {
+  fetchMyProfile,
+  fetchPublicProfile,
+  saveShowcase,
+  type PublicProfile,
+} from '@/features/player/profile'
+import { ApiError } from '@/lib/http'
 import { pollInterval } from '@/features/live/liveStatus'
 
 /**
@@ -22,4 +29,47 @@ export const playerSummaryQuery = queryOptions({
  */
 export function usePlayerSummary() {
   return useSuspenseQuery(playerSummaryQuery).data
+}
+
+/** Il tuo profilo: si riscarica ogni volta che la pagina si apre (statistiche, vetrina). */
+export const myProfileQuery = queryOptions({
+  queryKey: ['player', 'profile'],
+  queryFn: ({ signal }) => fetchMyProfile(signal),
+})
+
+/**
+ * Il profilo pubblico di un giocatore. Un nickname che non esiste dà `null` (404): la pagina
+ * lo dice, non è un errore da riprovare.
+ *
+ * @param nickname Nickname, senza distinguere le maiuscole.
+ * @returns Le opzioni della richiesta.
+ */
+export const publicProfileQuery = (nickname: string) =>
+  queryOptions({
+    queryKey: ['players', 'profile', nickname.toLowerCase()],
+    queryFn: async ({ signal }): Promise<PublicProfile | null> => {
+      try {
+        return await fetchPublicProfile(nickname, signal)
+      } catch (error) {
+        if (error instanceof ApiError && error.status === 404) return null
+        throw error
+      }
+    },
+  })
+
+/**
+ * Salvataggio della vetrina: a salvataggio riuscito il profilo in memoria prende le carte
+ * salvate, senza riscaricarlo.
+ *
+ * @returns La mutazione: `mutate(cardIds)`.
+ */
+export function useSaveShowcase() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: saveShowcase,
+    onSuccess: (showcase) =>
+      queryClient.setQueryData(myProfileQuery.queryKey, (profile) =>
+        profile ? { ...profile, showcase } : profile,
+      ),
+  })
 }

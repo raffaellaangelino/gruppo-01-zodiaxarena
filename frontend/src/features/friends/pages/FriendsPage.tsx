@@ -27,6 +27,7 @@ import type { TradeTableState } from '@/features/trades/components/TradeRow'
 import { useTrades } from '@/features/trades/queries'
 import { tradePartners } from '@/features/trades/tradable'
 import { daysAgoLabel } from '@/lib/dates'
+import { PlayerName } from '@/features/player/components/PlayerName'
 
 /** Dove si vede l'esito negativo di un'azione: nel pannello in cui è partita. */
 const PANEL_OF: Record<FriendAction, 'friends' | 'requests' | 'search'> = {
@@ -57,7 +58,7 @@ function PlayerRow({
     <li className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line-soft py-3 first:border-t-0">
       <PlayerAvatar player={player} size={44} />
       <span className="flex min-w-32 flex-1 flex-col">
-        <span className="truncate text-text type-body-strong">{player.nickname}</span>
+        <PlayerName nickname={player.nickname} />
         {note && <span className="text-text-muted type-meta">{note}</span>}
       </span>
       <span
