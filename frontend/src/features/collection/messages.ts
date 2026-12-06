@@ -65,6 +65,26 @@ export const COLLECTION_COPY = {
     /** @param deck Nome del Cielo. @param slot La casella con l'articolo ("il Sole"). */
     slotEmpty: (deck: string, slot: string) => `Nel Cielo ${deck} manca ${slot}.`,
     useInSky: 'Usa nel Cielo',
+    proposeInTrade: 'Proponi in scambio',
+    /** Perché una carta tua non si può scambiare (come sul tavolo dello scambio). */
+    notTradable: {
+      starter: 'Non si scambia: è il Sole del primo cielo.',
+      inDeck: 'Non si scambia finché è in un tuo Cielo.',
+      other: 'Questa carta ora non si può scambiare.',
+    },
+    propose: {
+      /** @param card Nome della carta. */
+      title: (card: string) => `Proponi ${card}`,
+      text: 'Gli scambi si fanno tra amici: scegli a chi proporla. Cosa chiedere in cambio lo scegli sul tavolo.',
+      loading: 'Carichiamo i tuoi amici…',
+      failed: 'Non riusciamo a caricare i tuoi amici.',
+      retry: 'Riprova',
+      noFriends: 'Non hai ancora amici: aggiungine uno e torna qui.',
+      findFriends: 'Trova amici',
+      propose: 'Proponi',
+      /** @param card Carta. @param friend Amico. */
+      proposeTo: (card: string, friend: string) => `Proponi ${card} a ${friend}`,
+    },
     isNew: "Nuova: non l'avevi ancora vista.",
     howToObtain: 'Come ottenerla',
     /** @param packs Nomi dei pacchetti. */

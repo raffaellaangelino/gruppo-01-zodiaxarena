@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { skyWithCardPath } from '@/app/paths'
 import { GameCard } from '@/components/game/GameCard'
 import { GoldLink } from '@/components/ui/GoldButton'
+import { SecondaryButton } from '@/components/ui/SecondaryButton'
 import { Icon } from '@/components/ui/Icon'
 import { TertiaryButton } from '@/components/ui/TertiaryButton'
 import { Medallion } from '@/components/ui/Medallion'
@@ -19,6 +20,7 @@ import { ELEMENT_BEATS } from '@/domain/rules'
 import type { Element, SignCode } from '@/domain/game'
 import { printedStats } from '@/features/cards/stats'
 import { COLLECTION_COPY } from '@/features/collection/messages'
+import { TradeFriendPicker } from '@/features/collection/components/TradeFriendPicker'
 import { useCardDetail, useMarkSeen } from '@/features/collection/queries'
 import { useMyDeck } from '@/features/decks/queries'
 import type { PlanetCode } from '@/domain/game'
@@ -121,8 +123,9 @@ export interface CardDetailProps {
  * successiva nell'ordine della lista, le statistiche spiegate (il giocatore non deve fare conti),
  * pianeta, segno con il ciclo degli elementi e casa (o l'effetto dell'Ascendente), quante ne ha
  * e come ottenerla. Sotto, chi occupa la sua casella nel Cielo con cui giochi e le azioni: Usa nel
- * Cielo (porta al Cielo con la carta già nella casella, da salvare) e Ricicla (apre "Ricicla i
- * doppioni" con questa carta). Proponi in scambio arriverà.
+ * Cielo (porta al Cielo con la carta già nella casella, da salvare) e Proponi in scambio (sceglie l'amico
+ * nella stessa finestra, poi il tavolo con la carta sul lato DAI) e Ricicla (apre "Ricicla i
+ * doppioni" con questa carta).
  *
  * Ciclo degli elementi, abilità, copie riciclabili e come ottenerla vengono dal backend
  * (`GET /api/cards/{id}/detail`); finché non arrivano (o se non risponde) restano i valori del
@@ -193,6 +196,21 @@ export function CardDetail({ entry, index, total, onPrevious, onNext, recycle }:
   // Il Cielo non si è potuto leggere: il pulsante resta, la pagina del Cielo dirà com'è
   const canUseInSky = quantity > 0 && slot !== null && !inActiveSky && !sky.loading
   const canRecycle = !!recyclable && recyclable.copies > 0
+
+  // "Proponi in scambio": solo con copie scambiabili; se la carta è tua ma bloccata, il motivo
+  const canPropose = (owned?.tradableCopies ?? 0) > 0
+  const notTradable =
+    owned && !canPropose
+      ? owned.starter && card.planet === 'SOLE'
+        ? COPY.notTradable.starter
+        : inDeck
+          ? COPY.notTradable.inDeck
+          : COPY.notTradable.other
+      : null
+  // Scelta dell'amico nella stessa finestra; passando a un'altra carta si torna al dettaglio
+  const [proposing, setProposing] = useState<number | null>(null)
+  if (proposing === card.id)
+    return <TradeFriendPicker card={card} onBack={() => setProposing(null)} />
 
   return (
     <div className="grid gap-8 px-5 py-8 md:grid-cols-[minmax(0,17rem)_1fr] md:items-start md:px-12 md:py-10">
@@ -316,12 +334,24 @@ export function CardDetail({ entry, index, total, onPrevious, onNext, recycle }:
           </p>
         )}
 
-        {(canUseInSky || canRecycle) && (
+        {(canUseInSky || canPropose || notTradable || canRecycle) && (
           <div className="flex flex-wrap items-center gap-3 border-t border-line-thin pt-4">
             {canUseInSky && (
               <GoldLink to={skyWithCardPath(card.id)} className="w-52 max-sm:flex-1">
                 {COPY.useInSky}
               </GoldLink>
+            )}
+            {canPropose ? (
+              <SecondaryButton onClick={() => setProposing(card.id)} className="w-60 max-sm:flex-1">
+                {COPY.proposeInTrade}
+              </SecondaryButton>
+            ) : (
+              notTradable && (
+                <span className="flex items-center gap-1.5 text-text-muted type-meta">
+                  <Icon name="non-scambiabile" size={16} className="shrink-0" />
+                  {notTradable}
+                </span>
+              )
             )}
             {canRecycle && recyclable && (
               <span className="ml-auto">
