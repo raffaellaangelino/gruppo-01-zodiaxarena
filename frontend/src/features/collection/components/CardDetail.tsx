@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { GameCard } from '@/components/game/GameCard'
 import { Icon } from '@/components/ui/Icon'
 import { TertiaryButton } from '@/components/ui/TertiaryButton'
@@ -16,6 +17,10 @@ import { ELEMENT_BEATS } from '@/domain/rules'
 import type { Element, SignCode } from '@/domain/game'
 import { printedStats } from '@/features/cards/stats'
 import { COLLECTION_COPY } from '@/features/collection/messages'
+import { useCardDetail, useMarkSeen } from '@/features/collection/queries'
+import { SHOP_KEY } from '@/features/shop/queries'
+import type { ShopCatalog } from '@/features/shop/types'
+import { request } from '@/lib/http'
 import type { CollectionEntry } from '@/features/collection/types'
 
 const COPY = COLLECTION_COPY.detail
@@ -29,7 +34,19 @@ const TIER_TEXT = {
   ASCENDANT: 'text-tier-ascendente-text',
 } as const
 
-/** Chi batte questo elemento: il ciclo letto al contrario. */
+/** L'abilità dell'elemento dal suo codice nel backend. */
+const ABILITY_ELEMENT: Record<string, Element> = {
+  FIRE_ATK_1: 'FIRE',
+  WATER_DEF_1: 'WATER',
+  EARTH_PV_DAMAGE_MINUS_1: 'EARTH',
+  AIR_RANDOM_STATS: 'AIR',
+}
+
+/** Un elemento del backend, se è uno dei quattro. */
+const asElement = (code: string | undefined): Element | null =>
+  code && code in ELEMENT_LABELS ? (code as Element) : null
+
+/** Chi batte questo elemento (riserva se il dettaglio non arriva): il ciclo letto al contrario. */
 const beatenBy = (element: Element): Element =>
   (Object.keys(ELEMENT_BEATS) as Element[]).find((e) => ELEMENT_BEATS[e] === element) ?? element
 
@@ -86,8 +103,14 @@ export interface CardDetailProps {
 /**
  * Dettaglio di una carta (X01, tavola Collezione-Dettaglio): la carta grande con precedente e
  * successiva nell'ordine della lista, le statistiche spiegate (il giocatore non deve fare conti),
- * pianeta, segno con il ciclo degli elementi e casa (o l'effetto dell'Ascendente), e quante ne ha.
- * Ricicla apre "Ricicla i doppioni" con questa carta; Usa nel Cielo e Proponi in scambio arriveranno.
+ * pianeta, segno con il ciclo degli elementi e casa (o l'effetto dell'Ascendente), quante ne ha
+ * e come ottenerla. Ricicla apre "Ricicla i doppioni" con questa carta; Usa nel Cielo e Proponi in
+ * scambio arriveranno.
+ *
+ * Ciclo degli elementi, abilità, copie riciclabili e come ottenerla vengono dal backend
+ * (`GET /api/cards/{id}/detail`); finché non arrivano (o se non risponde) restano i valori del
+ * catalogo. Aprire una carta "Nuova" la segna come vista (`POST /api/collection/seen`): il segno
+ * resta finché la finestra è aperta, poi sparisce dall'album.
  */
 export function CardDetail({ entry, index, total, onPrevious, onNext, recycle }: CardDetailProps) {
   const { card, owned, number } = entry
@@ -99,6 +122,40 @@ export function CardDetail({ entry, index, total, onPrevious, onNext, recycle }:
   // Statistiche spiegate come sulla carta stampata (i bonus in campo li applica l'engine).
   const stats = printedStats(card)
 
+  const detail = useCardDetail(card.id).data
+  // I nomi dei pacchetti: dal Negozio, se è già in memoria o appena arriva
+  const packs = useQuery({
+    queryKey: [...SHOP_KEY, 'packs'],
+    queryFn: ({ signal }) => request<ShopCatalog>('/shop/packs', { signal }),
+    enabled: detail !== undefined,
+    staleTime: 60_000,
+  }).data?.packs
+  const packName = (code: string) => packs?.find((p) => p.code === code)?.name ?? code
+
+  // "Nuova": si segna vista all'apertura, ma il segno resta finché la finestra è aperta
+  const markSeen = useMarkSeen()
+  const [seenNow] = useState(() => new Set<number>())
+  const isNew = (owned?.isNew ?? false) || seenNow.has(card.id)
+  useEffect(() => {
+    // Una volta sola per carta, anche se la finestra si ridisegna prima che l'album si aggiorni
+    if (!owned?.isNew || seenNow.has(card.id)) return
+    seenNow.add(card.id)
+    markSeen(card.id)
+  }, [card.id, owned?.isNew, markSeen, seenNow])
+
+  const beats = asElement(detail?.element.beats) ?? ELEMENT_BEATS[element]
+  const beaten = asElement(detail?.element.beatenBy) ?? beatenBy(element)
+  const abilityOf = (detail && ABILITY_ELEMENT[detail.element.ability]) ?? element
+  const quantity = detail ? detail.owned.quantity : (owned?.quantity ?? 0)
+  const inDeck = detail ? detail.owned.inDeck : (owned?.inDeck ?? false)
+  const recyclable = detail
+    ? recycle && {
+        ...recycle,
+        copies: detail.owned.recyclableCopies,
+        value: detail.owned.recycleValueEach,
+      }
+    : recycle
+
   return (
     <div className="grid gap-8 px-5 py-8 md:grid-cols-[minmax(0,17rem)_1fr] md:items-start md:px-12 md:py-10">
       <div className="flex flex-col items-center gap-4">
@@ -109,7 +166,7 @@ export function CardDetail({ entry, index, total, onPrevious, onNext, recycle }:
           missing={!owned}
           missingLabel={number}
           aura={card.tier}
-          isNew={owned?.isNew ?? false}
+          isNew={isNew}
           copies={owned?.quantity ?? 1}
           className="max-w-[17rem]"
         />
@@ -169,8 +226,8 @@ export function CardDetail({ entry, index, total, onPrevious, onNext, recycle }:
             </Block>
           )}
           <Block title={COPY.sign} name={`${signName} · ${ELEMENT_LABELS[element]}`}>
-            Batte {ELEMENT_WITH_ARTICLE[ELEMENT_BEATS[element]]}, perde contro{' '}
-            {ELEMENT_WITH_ARTICLE[beatenBy(element)]}. {ELEMENT_ABILITY[element]}
+            Batte {ELEMENT_WITH_ARTICLE[beats]}, perde contro {ELEMENT_WITH_ARTICLE[beaten]}.{' '}
+            {ELEMENT_ABILITY[abilityOf]}
           </Block>
           {card.type === 'CREATURE' && card.house && (
             <Block title={COPY.house} name={`Casa ${card.house}`}>
@@ -187,17 +244,39 @@ export function CardDetail({ entry, index, total, onPrevious, onNext, recycle }:
 
         <p className="flex flex-wrap items-center gap-x-2 border-t border-line-thin pt-4 text-text-soft type-meta">
           <Icon name="collezione" size={16} className="text-gold" />
-          <span>{owned ? COPY.owned(owned.quantity) : COPY.missing}</span>
-          {owned?.inDeck && <span>{COPY.inDeck}</span>}
-          {owned?.isNew && <span>{COPY.isNew}</span>}
-          {recycle && recycle.copies > 0 && (
+          <span>{quantity > 0 ? COPY.owned(quantity) : COPY.missing}</span>
+          {inDeck && <span>{COPY.inDeck}</span>}
+          {isNew && <span>{COPY.isNew}</span>}
+          {recyclable && recyclable.copies > 0 && (
             <span className="ml-auto">
-              <TertiaryButton icon="ricicla" onClick={recycle.onRecycle}>
-                Ricicla +{recycle.value}
+              <TertiaryButton icon="ricicla" onClick={recyclable.onRecycle}>
+                Ricicla +{recyclable.value}
               </TertiaryButton>
             </span>
           )}
         </p>
+
+        {detail && (
+          <p className="flex flex-wrap items-baseline gap-x-2 text-text-soft type-meta">
+            <Icon name="pacchetto" size={16} className="shrink-0 self-center text-gold" />
+            <span className="type-eyebrow tracking-[0.12em] text-gold uppercase">
+              {COPY.howToObtain}
+            </span>
+            {detail.howToObtain.packs.length === 0 ? (
+              <span>{COPY.notInPacks}</span>
+            ) : (
+              <span>
+                {COPY.inPacks(detail.howToObtain.packs.map(packName).join(', '))}
+                {detail.howToObtain.starOdds !== null &&
+                  ` (${COPY.starOdds(
+                    card.tier === 'ASCENDANT' ? 'un Ascendente' : TIER_LABELS[card.tier],
+                    Math.round(detail.howToObtain.starOdds * 100),
+                  )})`}
+                , {COPY.orTrades}
+              </span>
+            )}
+          </p>
+        )}
       </div>
     </div>
   )

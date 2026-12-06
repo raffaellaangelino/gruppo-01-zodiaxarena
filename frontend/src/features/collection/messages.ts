@@ -57,5 +57,12 @@ export const COLLECTION_COPY = {
     missing: "Non ce l'hai ancora.",
     inDeck: 'È nel tuo Cielo.',
     isNew: "Nuova: non l'avevi ancora vista.",
+    howToObtain: 'Come ottenerla',
+    /** @param packs Nomi dei pacchetti. */
+    inPacks: (packs: string) => `Nei pacchetti ${packs}`,
+    /** @param tier Rarità. @param n Volte su 100. */
+    starOdds: (tier: string, n: number) => `la Stella è ${tier} ${n} volte su 100`,
+    notInPacks: 'Non si trova più nei pacchetti: puoi averla con gli scambi.',
+    orTrades: 'oppure con gli scambi.',
   },
 } as const
