@@ -32,6 +32,7 @@ import { TradesReceivedPage } from '@/features/trades/pages/TradesReceivedPage'
 import { TradesSentPage } from '@/features/trades/pages/TradesSentPage'
 import { TradesClosedPage } from '@/features/trades/pages/TradesClosedPage'
 import { NewTradePage } from '@/features/trades/pages/NewTradePage'
+import { PublicProfilePage } from '@/features/player/pages/PublicProfilePage'
 import { ProfilePage } from '@/features/player/pages/ProfilePage'
 import { FactionPage as ProfileFactionPage } from '@/features/player/pages/FactionPage'
 import { MissionsPage } from '@/features/missions/pages/MissionsPage'
@@ -122,8 +123,7 @@ export function AppRoutes() {
                 <Route key={path} path={path} element={<SectionPlaceholder title={title} />} />
               ))}
               <Route path={PATHS.profile} element={<ProfilePage />} />
-              {/* Il profilo pubblico aspetta il suo endpoint (§10.4): per ora porta agli Amici */}
-              <Route path={PATHS.playerProfile} element={<Navigate to={PATHS.friends} replace />} />
+              <Route path={PATHS.playerProfile} element={<PublicProfilePage />} />
               <Route path={PATHS.faction} element={<ProfileFactionPage />} />
             </Route>
           </Route>

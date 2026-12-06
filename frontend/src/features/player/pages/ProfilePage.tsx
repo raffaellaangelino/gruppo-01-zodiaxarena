@@ -1,8 +1,9 @@
+import { useState } from 'react'
+import { useSuspenseQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { PATHS } from '@/app/paths'
 import { CardFan } from '@/components/game/CardFan'
 import { ElementEmblem } from '@/components/game/ElementEmblem'
-import { GameCard } from '@/components/game/GameCard'
 import { PlayerAvatar } from '@/components/game/PlayerAvatar'
 import { PorticoBackdrop } from '@/components/layout/PorticoBackdrop'
 import { TilePanel } from '@/components/panels/TilePanel'
@@ -17,12 +18,19 @@ import { CollectionProgress } from '@/features/collection/components/CollectionP
 import { useCollectionEntries } from '@/features/collection/queries'
 import { cardThumb } from '@/features/cards/thumb'
 import { useMyDeck } from '@/features/decks/queries'
-import { GOD_PORTRAITS } from '@/features/onboarding/godPortraits'
 import { FRIENDS_COPY, friendsSinceLabel } from '@/features/friends/messages'
 import { useFriendRequests, useFriends } from '@/features/friends/queries'
+import { useCatalog } from '@/features/cards/queries'
+import { FactionPanel } from '@/features/player/components/FactionPanel'
 import { ProfileHeader } from '@/features/player/components/ProfileHeader'
-import { usePlayerSummary } from '@/features/player/queries'
+import { ProfileStats } from '@/features/player/components/ProfileStats'
+import { Showcase } from '@/features/player/components/Showcase'
+import { ShowcaseDialog } from '@/features/player/components/ShowcaseDialog'
+import { PROFILE_COPY } from '@/features/player/messages'
+import { SHOWCASE_MAX } from '@/features/player/profile'
+import { myProfileQuery, usePlayerSummary } from '@/features/player/queries'
 import { useTrades } from '@/features/trades/queries'
+import { PlayerName } from '@/features/player/components/PlayerName'
 
 /** Rarità dalla più preziosa, per la vetrina. */
 const TIER_RANK: Record<Tier, number> = { ASCENDANT: 0, LEGENDARY: 1, EPIC: 2, RARE: 3, COMMON: 4 }
@@ -40,10 +48,10 @@ function PanelLink({ to, children }: { to: string; children: string }) {
 }
 
 /**
- * Il tuo profilo (tavola Profilo): chi sei (Fazione e regno, segno), il tuo Cielo, l'avanzamento
- * della Collezione e la vetrina con le tue carte più rare; a destra la Fazione, cosa ti aspetta
- * oggi e i giocatori recenti. Solo dati veri: statistiche delle partite e data di iscrizione
- * arriveranno con il loro endpoint (contratto §10.3).
+ * Il tuo profilo (tavola Profilo): chi sei (Fazione e regno, segno, da quando), le statistiche
+ * delle partite, il tuo Cielo, l'avanzamento della Collezione e la vetrina che scegli tu (fino a
+ * 6 carte; finché non scegli, le più rare); a destra la Fazione, cosa ti aspetta oggi e gli
+ * amici. Statistiche, data e vetrina da `GET /api/players/me/profile` (contratto §10.3).
  */
 export function ProfilePage() {
   const player = usePlayerSummary()
@@ -54,10 +62,18 @@ export function ProfilePage() {
   const friends = useFriends()
   const requests = useFriendRequests('RECEIVED').length
 
-  const showcase = entries
+  const profile = useSuspenseQuery(myProfileQuery).data
+  const { byId } = useCatalog()
+  const [editing, setEditing] = useState(false)
+  // Le tue carte, le più rare prima: fra queste si sceglie la vetrina
+  const owned = entries
     .filter((e) => e.owned)
     .sort((a, b) => TIER_RANK[a.card.tier] - TIER_RANK[b.card.tier] || a.order - b.order)
-    .slice(0, 6)
+    .map((e) => e.card)
+  const chosen = profile.showcase
+  // Finché non la scegli, la vetrina mostra le tue 6 carte più rare
+  const showcase =
+    chosen.length > 0 ? chosen.flatMap((id) => byId.get(id) ?? []) : owned.slice(0, SHOWCASE_MAX)
   const faction = player.faction
   const realm = faction ? GOD_REALMS[faction.god] : null
   const benefiting = faction
@@ -100,12 +116,18 @@ export function ProfilePage() {
                   </span>
                   Segno: {SIGN_LABELS[player.sign]}
                 </span>
+                {profile.joinedAt && <span>{PROFILE_COPY.joined(profile.joinedAt)}</span>}
               </p>
             </div>
           </div>
 
+          <ProfileStats
+            stats={profile.stats}
+            className="border-t border-line-soft pt-5 [@media(max-height:46rem)]:pt-3"
+          />
+
           {/* Il tuo Cielo e la Collezione */}
-          <div className="flex flex-col gap-4 border-y border-line-soft py-5">
+          <div className="flex flex-col gap-4 border-y border-line-soft py-5 [@media(max-height:46rem)]:gap-2 [@media(max-height:46rem)]:py-3">
             <div className="flex flex-wrap items-center gap-4">
               {deck && <CardFan cards={deck.cards.map(cardThumb)} cardWidth={34} step={14} />}
               <span className="flex min-w-0 flex-1 flex-col">
@@ -127,68 +149,20 @@ export function ProfilePage() {
             </div>
           </div>
 
-          {/* Vetrina */}
-          <section aria-labelledby="vetrina" className="flex flex-col gap-3">
-            <div id="vetrina" className="flex">
-              <LineTitle textClassName="type-h2">Vetrina</LineTitle>
-            </div>
-            <p className="text-text-muted type-meta">Le tue carte più rare.</p>
-            {showcase.length === 0 ? (
-              <p className="text-text-soft type-body">
-                La vetrina si riempie con le carte che trovi nei pacchetti e negli scambi.
-              </p>
-            ) : (
-              <ul className="grid grid-cols-3 gap-3 sm:grid-cols-6">
-                {showcase.map((e) => (
-                  <li key={e.card.id}>
-                    <GameCard
-                      size="fluid"
-                      imageUrl={e.card.imageUrl}
-                      label={e.card.name}
-                      aura={e.card.tier}
-                    />
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
+          {/* Vetrina: quella scelta, oppure le più rare finché non scegli */}
+          <Showcase
+            cards={showcase}
+            note={chosen.length === 0 && showcase.length > 0 ? PROFILE_COPY.rarest : undefined}
+            onEdit={owned.length > 0 ? () => setEditing(true) : undefined}
+            emptyText={PROFILE_COPY.emptyOwn}
+          />
+          {editing && (
+            <ShowcaseDialog owned={owned} current={chosen} onClose={() => setEditing(false)} />
+          )}
         </div>
 
-        <div className="flex flex-col gap-5 [@media(max-height:50rem)]:gap-3">
-          {faction && realm && (
-            <TilePanel aria-label="Fazione">
-              <div className="flex flex-col gap-3 px-6 pt-5 pb-5 [@media(max-height:50rem)]:gap-2 [@media(max-height:50rem)]:pt-4 [@media(max-height:50rem)]:pb-4">
-                <LineTitle stretch>Fazione</LineTitle>
-                <div
-                  className="relative flex h-28 items-end overflow-hidden rounded-[3px] bg-medallion-core bg-size-[112%_auto] bg-position-[50%_24%] bg-no-repeat [@media(max-height:50rem)]:h-16"
-                  style={{ backgroundImage: `url(${GOD_PORTRAITS[faction.god]})` }}
-                >
-                  <span
-                    aria-hidden="true"
-                    className="absolute inset-0 bg-linear-to-t from-surface/95 to-surface/0"
-                  />
-                  <span className="relative flex items-center gap-3 p-3">
-                    <Medallion size={48}>
-                      <ElementEmblem element={faction.element} size={40} />
-                    </Medallion>
-                    <span className="font-display text-[1.125rem] font-bold text-text">
-                      {GOD_LABELS[faction.god].name} · {realm.realm}
-                    </span>
-                  </span>
-                </div>
-                <p className="text-text type-body">
-                  <b className="text-gold-bright">{realm.power}:</b> {realm.effect}
-                </p>
-                <p className="text-text-muted type-meta">
-                  {benefiting} {benefiting === 1 ? 'creatura' : 'creature'} del tuo Cielo ne{' '}
-                  {benefiting === 1 ? 'beneficia' : 'beneficiano'}
-                </p>
-                <span className="flex justify-end border-t border-line-soft pt-3">
-                  <PanelLink to={PATHS.faction}>Le Fazioni</PanelLink>
-                </span>
-              </div>
-            </TilePanel>
-          )}
+        <div className="flex flex-col gap-5 [@media(max-height:46rem)]:gap-2 [@media(min-height:46.0625rem)_and_(max-height:50rem)]:gap-3">
+          {faction && <FactionPanel faction={faction} benefiting={benefiting} />}
 
           <TilePanel aria-label="Oggi">
             <ul className="flex flex-col px-6 pt-5 pb-3 [@media(max-height:50rem)]:pt-4 [@media(max-height:50rem)]:pb-2">
@@ -246,7 +220,7 @@ export function ProfilePage() {
                     >
                       <PlayerAvatar player={p} size={36} />
                       <span className="flex min-w-0 flex-1 flex-col">
-                        <span className="truncate text-text type-body-strong">{p.nickname}</span>
+                        <PlayerName nickname={p.nickname} />
                         <span className="text-text-muted type-meta">
                           {sign ? `${SIGN_LABELS[sign]} · ` : ''}
                           {friendsSinceLabel(since)}

@@ -6,6 +6,7 @@ import { HISTORY_COPY as COPY } from '@/features/challenges/messages'
 import type { MatchHistoryItem } from '@/features/matches/history'
 import type { MatchOutcome } from '@/features/matches/types'
 import { shortDateLabel } from '@/lib/dates'
+import { PlayerName } from '@/features/player/components/PlayerName'
 
 /** Colonne della tabella, uguali per l'intestazione e per le righe (da `md` in su). */
 export const HISTORY_COLUMNS =
@@ -56,7 +57,7 @@ export function HistoryRow({ item }: { item: MatchHistoryItem }) {
       <span className="w-14 text-text-muted type-meta md:w-auto">{when(item.playedAt)}</span>
       <span className="flex min-w-0 items-center gap-3">
         <PlayerAvatar player={opponent} size={36} />
-        <span className="truncate text-text type-body-strong">{opponent.nickname}</span>
+        <PlayerName nickname={opponent.nickname} />
       </span>
       {result && item.result ? (
         <span className={`flex items-center gap-1.5 type-meta-strong ${result.tone}`}>
