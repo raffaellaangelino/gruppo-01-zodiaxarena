@@ -8,9 +8,8 @@ import { useChallenges } from '@/features/challenges/queries'
 import { PageHeader } from '@/components/layout/PageHeader'
 
 /**
- * Cornice della sezione Sfide (tavole Sfide e Sfide-Inviate): titolo, schede "Da giocare" e
- * "Inviate", "Nuova sfida" a destra; sotto, la scheda aperta. Lo Storico arriva con il suo
- * endpoint (contratto API §8.1).
+ * Cornice della sezione Sfide (tavole Sfide, Sfide-Inviate e Sfide-Storico): titolo, schede
+ * "Da giocare", "Inviate" e "Storico", "Nuova sfida" a destra; sotto, la scheda aperta.
  */
 export function ChallengesLayout() {
   const toPlay = useChallenges('TO_PLAY')
@@ -28,6 +27,7 @@ export function ChallengesLayout() {
             tabs={[
               { to: PATHS.challenges, label: CHALLENGES_COPY.tabs.toPlay, count: pending },
               { to: PATHS.challengesSent, label: CHALLENGES_COPY.tabs.sent },
+              { to: PATHS.challengesHistory, label: CHALLENGES_COPY.tabs.history },
             ]}
           />
         }

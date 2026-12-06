@@ -20,6 +20,7 @@ export const PATHS = {
   deck: '/collezione/cielo',
   challenges: '/sfide',
   challengesSent: '/sfide/inviate',
+  challengesHistory: '/sfide/storico',
   newChallenge: '/sfide/nuova',
   /** Modello del percorso: per un link usare {@link playChallengePath}. */
   playChallenge: '/sfide/:challengeId/gioca',

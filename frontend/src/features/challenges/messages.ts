@@ -6,7 +6,7 @@ import type { Challenge } from '@/features/challenges/types'
 /** Testi della pagina Sfide (tavole Sfide, Sfide-Inviate, Sfide-Vuota, Sfide-Stati). */
 export const CHALLENGES_COPY = {
   title: 'Sfide',
-  tabs: { toPlay: 'Da giocare', sent: 'Inviate' },
+  tabs: { toPlay: 'Da giocare', sent: 'Inviate', history: 'Storico' },
   newChallenge: 'Nuova sfida',
   waiting: 'Ti aspettano',
   received: 'Ti ha sfidato',
@@ -201,3 +201,49 @@ export function sentStatusView(challenge: Challenge): SentStatusView {
       }
   }
 }
+
+/** Testi dello Storico (tavola Sfide-Storico). */
+export const HISTORY_COPY = {
+  title: 'Le tue partite',
+  columns: {
+    when: 'Quando',
+    opponent: 'Avversario',
+    outcome: 'Esito',
+    how: 'Come è finita',
+    hp: 'PV',
+  },
+  outcome: 'Esito',
+  allOutcomes: 'Tutti gli esiti',
+  outcomes: { WIN: 'Vittorie', LOSS: 'Sconfitte', DRAW: 'Pareggi' },
+  opponent: 'Avversario',
+  allOpponents: 'Tutti gli avversari',
+  result: { WIN: 'Vittoria', LOSS: 'Sconfitta', DRAW: 'Pareggio' },
+  unseen: 'Da vedere',
+  hidden: 'esito nascosto finché non la guardi',
+  /** Con un filtro per esito le partite da vedere non compaiono: le svelerebbe. */
+  hiddenByFilter: "Le partite da vedere non compaiono qui, per non svelarne l'esito.",
+  /** @param rounds Round giocati. */
+  ko: (rounds: number) => `KO al round ${rounds}`,
+  /** @param rounds Round giocati. */
+  decksExhausted: (rounds: number) => `Mazzi esauriti al round ${rounds}`,
+  /** @param rounds Round giocati. */
+  roundLimit: (rounds: number) => `Limite di ${rounds} round`,
+  watch: 'Guarda',
+  replay: 'Rotolo',
+  /** @param nickname Avversario. */
+  watchLabel: (nickname: string) => `Guarda la partita contro ${nickname}`,
+  /** @param nickname Avversario. */
+  replayLabel: (nickname: string) => `Riguarda il Rotolo contro ${nickname}`,
+  /** @param me I tuoi PV. @param them I suoi. */
+  hpLabel: (me: number, them: number) => `PV finali: tu ${me}, l'avversario ${them}`,
+  loadingMore: 'Carico altre partite…',
+  moreFailed: 'Non riusciamo a caricare altre partite.',
+  loading: 'Carico le partite…',
+  failed: 'Non riusciamo a caricare lo storico. Controlla la connessione e riprova.',
+  retry: 'Riprova',
+  empty: {
+    title: 'Nessuna partita giocata',
+    text: "Le partite che giochi restano qui, con l'esito e il Rotolo da riguardare.",
+  },
+  emptyFiltered: 'Nessuna partita con questi filtri.',
+} as const
