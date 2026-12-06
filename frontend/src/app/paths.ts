@@ -7,6 +7,7 @@ export const PATHS = {
   backofficeNewCard: '/admin/carte/nuova',
   backofficePacks: '/admin/pacchetti',
   backofficeMissions: '/admin/missioni',
+  backofficeAdmins: '/admin/amministratori',
   home: '/',
   login: '/accedi',
   register: '/registrati',
