@@ -27,6 +27,8 @@ export const PATHS = {
   /** Regolamento pubblico (S14): la Guida per chi non è ancora entrato, aperta dalla landing. */
   rules: '/regolamento',
   privacy: '/privacy',
+  /** La stessa informativa dentro il gioco (da Impostazioni). */
+  gamePrivacy: '/impostazioni/privacy',
   collection: '/collezione',
   deck: '/collezione/cielo',
   challenges: '/sfide',

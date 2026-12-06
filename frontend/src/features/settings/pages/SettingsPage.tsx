@@ -51,9 +51,9 @@ function Row({
 
 /**
  * Impostazioni (tavola Impostazioni): Account e Privacy in righe a filo, a destra il pannello
- * Uscita con Esci ed Elimina l'account. Email, password e nickname si cambiano in una finestra
- * (`AccountDialogs`); quello che il backend non permette ancora (scaricare i dati, eliminare
- * l'account) si legge "In arrivo", senza pulsanti che non fanno nulla. La tavola ha anche "Note
+ * Uscita con Esci. Email, password e nickname si cambiano in una finestra (`AccountDialogs`).
+ * Scaricare i dati ed eliminare l'account, nella tavola, non ci sono: il backend ha deciso di non
+ * farli (05/12), e un pulsante che non fa nulla non si mostra. La tavola ha anche "Note
  * del Rotolo", che il gioco non ha ancora: qui non c'è.
  */
 export function SettingsPage() {
@@ -111,16 +111,11 @@ export function SettingsPage() {
             </div>
             <ul className="mt-3">
               <Row
-                label="I tuoi dati"
-                value="Email, nickname, collezione e partite"
-                action={<Soon />}
-              />
-              <Row
                 label="Informativa"
                 value="Come trattiamo i tuoi dati"
                 action={
                   <Link
-                    to={PATHS.privacy}
+                    to={PATHS.gamePrivacy}
                     className="text-gold-bright no-underline type-meta-strong hover:underline"
                   >
                     Leggi ›
@@ -146,16 +141,6 @@ export function SettingsPage() {
             >
               Esci
             </SecondaryButton>
-            <span className="h-px bg-line-soft" />
-            <p className="text-text-soft type-meta">
-              Elimina per sempre account, collezione e Cielo.
-            </p>
-            <span className="flex flex-wrap items-center gap-3">
-              <TertiaryButton tone="risk" icon="elimina" disabled>
-                Elimina l&apos;account
-              </TertiaryButton>
-              <Soon />
-            </span>
           </div>
         </TilePanel>
       </div>

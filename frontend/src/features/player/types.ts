@@ -25,7 +25,7 @@ export interface PlayerSummary {
   unreadNotifications: number
   /** Cose da fare, contate sulla loro voce della barra. */
   pending: {
-    /** Sfide ricevute a cui rispondere. */
+    /** Sfide «Da giocare»: ricevute in attesa e giocate ricevute non ancora viste. */
     challenges: number
     /** Scambi ricevuti a cui rispondere. */
     trades: number

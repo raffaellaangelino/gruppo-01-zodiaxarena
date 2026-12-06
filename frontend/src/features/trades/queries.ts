@@ -3,6 +3,7 @@ import { fetchTheirTradableCards, fetchTrades } from '@/features/trades/api'
 import type { Trade, TradeBox } from '@/features/trades/types'
 import { collectionQuery } from '@/features/collection/queries'
 import { HOME_KEY } from '@/features/home/keys'
+import { playerSummaryQuery } from '@/features/player/queries'
 import { pollInterval } from '@/features/live/liveStatus'
 
 /** Chiave comune degli scambi: basta invalidarla per riscaricare tutte le liste. */
@@ -10,7 +11,8 @@ export const TRADES_KEY = ['trades'] as const
 
 /**
  * Riscarica ciò che dipende dagli scambi: le liste, la collezione (copie scambiabili, carte
- * ricevute o cedute) e la Home (scambi ricevuti in "Ti aspettano"). Da chiamare dopo ogni azione su uno scambio.
+ * ricevute o cedute), la Home (la prossima mossa) e il riepilogo del giocatore (il numero sulla
+ * voce Scambi). Da chiamare dopo ogni azione su uno scambio e a ogni evento `TRADE_*`.
  *
  * @param queryClient Cache delle richieste.
  */
@@ -19,6 +21,8 @@ export async function refreshTrades(queryClient: QueryClient): Promise<void> {
     queryClient.invalidateQueries({ queryKey: TRADES_KEY }),
     queryClient.invalidateQueries({ queryKey: collectionQuery.queryKey }),
     queryClient.invalidateQueries({ queryKey: HOME_KEY }),
+    // Il numero sulla voce Scambi della barra (`pending.trades` di /players/me)
+    queryClient.invalidateQueries({ queryKey: playerSummaryQuery.queryKey }),
   ])
 }
 

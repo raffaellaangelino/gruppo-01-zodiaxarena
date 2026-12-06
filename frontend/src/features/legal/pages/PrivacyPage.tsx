@@ -3,30 +3,15 @@ import { PATHS } from '@/app/paths'
 import { SecondaryButton } from '@/components/ui/SecondaryButton'
 import { PublicPage } from '@/features/landing/components/PublicPage'
 import { LegalNoticePanel } from '@/features/legal/components/LegalNoticePanel'
-
-/** Testo provvisorio: l'informativa la scrive il team con il consulente legale. */
-const PLACEHOLDER =
-  'Testo dell’informativa, a cura del team. Paragrafi brevi, una sola idea per paragrafo, termini spiegati la prima volta che compaiono.'
-
-const SECTIONS: { id: string; title: string; lead?: string }[] = [
-  { id: 'chi-tratta-i-dati', title: 'Chi tratta i tuoi dati' },
-  {
-    id: 'dati-raccolti',
-    title: 'Quali dati raccogliamo',
-    lead: 'Email, nickname, le tue carte, i tuoi Cieli, le partite e gli scambi.',
-  },
-  {
-    id: 'data-di-nascita',
-    title: 'La data di nascita',
-    lead: 'Ci serve per calcolare il tuo segno.',
-  },
-  { id: 'conservazione', title: 'Per quanto tempo' },
-  { id: 'diritti', title: 'I tuoi diritti' },
-  { id: 'contatti', title: 'Contatti' },
-]
+import {
+  PRIVACY_PLACEHOLDER,
+  PRIVACY_SECTIONS,
+  PRIVACY_UPDATED,
+} from '@/features/legal/privacyText'
 
 /**
- * Informativa privacy: una pagina di sola lettura, una colonna da 680 px come i testi della Guida.
+ * Informativa privacy pubblica (dalla landing e dall'iscrizione; nel gioco c'è `GamePrivacyPage`):
+ * una pagina di sola lettura, una colonna da 680 px come i testi della Guida.
  * In alto "Torna indietro" riporta dove eri (la landing, l'iscrizione) o, se la pagina è stata
  * aperta da un collegamento diretto, alla home. Sei sezioni brevi, nessun indice: si leggono in
  * un colpo d'occhio. Finché il testo legale non c'è, l'avviso lo dichiara.
@@ -51,13 +36,13 @@ export function PrivacyPage() {
         <header className="mt-10">
           <p className="type-eyebrow tracking-[0.14em] text-gold uppercase">Informativa</p>
           <h1 className="mt-2 text-text type-h1-m sm:type-h1">Privacy</h1>
-          <p className="mt-3 text-text-muted type-caption">Ultimo aggiornamento: da definire</p>
+          <p className="mt-3 text-text-muted type-caption">{PRIVACY_UPDATED}</p>
         </header>
 
         <LegalNoticePanel />
 
         <ol className="mt-10 flex flex-col gap-8">
-          {SECTIONS.map((section, i) => (
+          {PRIVACY_SECTIONS.map((section, i) => (
             <li key={section.id}>
               <section id={section.id} aria-labelledby={`${section.id}-t`}>
                 <h2
@@ -69,7 +54,7 @@ export function PrivacyPage() {
                 </h2>
                 <p className="mt-2 text-text-soft type-body">
                   {section.lead && <>{section.lead} </>}
-                  {PLACEHOLDER}
+                  {PRIVACY_PLACEHOLDER}
                 </p>
               </section>
             </li>

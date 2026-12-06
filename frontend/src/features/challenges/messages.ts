@@ -21,6 +21,8 @@ export const CHALLENGES_COPY = {
   replaysWaiting: (n: number) =>
     n === 1 ? 'Hai 1 Rotolo da guardare' : `Hai ${n} Rotoli da guardare`,
   inHistory: 'nello Storico',
+  /** Badge dello Storico, per gli screen reader. */
+  replaysToWatch: 'Rotoli da guardare',
   /** @param count Regole non rispettate. */
   deckProblems: (count: number) =>
     `Il tuo Cielo ha ${plural(count, 'problema', 'problemi')}: correggilo per accettare`,

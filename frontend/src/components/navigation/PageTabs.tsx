@@ -7,6 +7,8 @@ export interface PageTab {
   label: string
   /** Cose da fare in questa scheda (es. sfide da giocare): badge accanto al nome. */
   count?: number
+  /** Cosa conta il badge, per gli screen reader (predefinito: «da fare»). */
+  countLabel?: string
 }
 
 /** Proprietà di {@link PageTabs}. */
@@ -39,7 +41,9 @@ export function PageTabs({ tabs, label }: PageTabsProps) {
               {!!tab.count && (
                 <>
                   <Badge count={tab.count} />
-                  <span className="sr-only">, {tab.count} da fare</span>
+                  <span className="sr-only">
+                    , {tab.count} {tab.countLabel ?? 'da fare'}
+                  </span>
                 </>
               )}
               {isActive && (
