@@ -8,31 +8,54 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
+/**
+ * Un'abilità che reagisce agli eventi della partita. Ogni metodo ha un'implementazione vuota:
+ * si ridefiniscono solo gli eventi che servono.
+ *
+ * <p>
+ * In un round gli eventi arrivano in quest'ordine: {@code onRoundStart}, {@code onAttacking}
+ * (prima A, poi B), {@code onDamageTaken}, {@code onCardDefeated}, {@code onPvDamage}.
+ * {@code onEnteredPlay} arriva quando una carta viene pescata, {@code onMatchStart} una volta prima
+ * del mescolamento. Ogni modifica si registra con la sua origine, che finisce nel log.
+ * </p>
+ */
 public interface Ability {
+	/** Una volta, prima di mescolare i mazzi. */
 	default void onMatchStart(MatchStartContext event) {
 	}
 
+	/** Una carta entra in gioco: bonus fissi ad ATK e DEF, che valgono finché resta in gioco. */
 	default void onEnteredPlay(EnteredPlayContext event) {
 	}
 
+	/** Inizio di un round, con le due carte in gioco. Solo lettura. */
 	default void onRoundStart(RoundStartContext event) {
 	}
 
+	/** Una sola carta è stata sconfitta: si può ridurre il danno ai PV del suo giocatore. */
 	default void onPvDamage(PvDamageContext event) {
 	}
 
+	/** Una carta attacca: bonus ATK validi solo per questo attacco. */
 	default void onAttacking(AttackContext event) {
 	}
 
+	/** Una carta subisce l'attacco: si può ridurre il danno alla sua DEF. */
 	default void onDamageTaken(DamageTakenContext event) {
 	}
 
+	/** Una carta è arrivata a DEF 0 o meno ed esce dal gioco. Solo lettura. */
 	default void onCardDefeated(CardDefeatedContext event) {
 	}
 
+	/** @param seed il seed della partita, già scelto anche se non era nella richiesta */
 	record MatchStartContext(GameInput input, long seed) {
 	}
 
+	/**
+	 * Una carta che entra in gioco. Parte da ATK e DEF base (del segno o tirati per l'Aria); i bonus
+	 * del pianeta e delle abilità si aggiungono con {@link #addAttack} e {@link #addDefense}.
+	 */
 	final class EnteredPlayContext {
 		private final PlayerSide side;
 		private final Player player;
@@ -82,25 +105,30 @@ public interface Ability {
 			return defense;
 		}
 
+		/** I bonus ATK aggiunti, senza il valore base. La partita li ripete a ogni attacco. */
 		public List<Contribution> attackBonuses() {
 			return List.copyOf(attackBonuses);
 		}
 
+		/** I bonus DEF aggiunti, senza il valore base. */
 		public List<Contribution> defenseBonuses() {
 			return List.copyOf(defenseBonuses);
 		}
 
+		/** @param source l'origine nel log, ad esempio "Fuoco" o "planet Sole" */
 		public void addAttack(int amount, String source) {
 			attack += amount;
 			attackBonuses.add(new Contribution(amount, source));
 		}
 
+		/** @param source l'origine nel log, ad esempio "Casa I" */
 		public void addDefense(int amount, String source) {
 			defense += amount;
 			defenseBonuses.add(new Contribution(amount, source));
 		}
 	}
 
+	/** Lo stato all'inizio di un round: PV dei giocatori e carte in gioco. */
 	final class RoundStartContext {
 		private final int round;
 		private final int playerAPv;
@@ -137,6 +165,10 @@ public interface Ability {
 		}
 	}
 
+	/**
+	 * L'attacco di una carta. La partita aggiunge l'ATK base e i bonus di entrata in gioco, poi le
+	 * abilità aggiungono i loro con {@link #add}.
+	 */
 	final class AttackContext {
 		private final PlayerSide attackerSide;
 		private final Player attackerPlayer;
@@ -191,6 +223,7 @@ public interface Ability {
 			return List.copyOf(contributions);
 		}
 
+		/** Somma dei contributi, mai sotto 0: è il danno che riceve la DEF del difensore. */
 		public int total() {
 			int total = 0;
 			for (Contribution contribution : contributions) {
@@ -204,6 +237,7 @@ public interface Ability {
 		}
 	}
 
+	/** Il danno che una carta riceve dall'attacco avversario, prima che tocchi la sua DEF. */
 	final class DamageTakenContext {
 		private final PlayerSide side;
 		private final Card card;
@@ -230,6 +264,7 @@ public interface Ability {
 			return requestedDamage;
 		}
 
+		/** Il danno dopo le riduzioni, mai sotto 0. */
 		public int damage() {
 			return Math.max(0, damage);
 		}
@@ -238,6 +273,10 @@ public interface Ability {
 			return List.copyOf(reductions);
 		}
 
+		/**
+		 * Riduce il danno di {@code amount}, ma non sotto 0: un valore negativo non lo aumenta. Nel log
+		 * la riduzione compare con il segno meno, per quanto ha tolto davvero.
+		 */
 		public void reduceDamage(int amount, String source) {
 			int reduction = Math.min(Math.max(0, amount), Math.max(0, damage));
 			damage -= reduction;
@@ -245,6 +284,10 @@ public interface Ability {
 		}
 	}
 
+	/**
+	 * Il danno ai PV del giocatore la cui carta è stata sconfitta: l'ATK in eccesso sulla DEF che la
+	 * carta aveva prima dell'attacco. Non c'è se le due carte si sconfiggono a vicenda.
+	 */
 	final class PvDamageContext {
 		private final PlayerSide side;
 		private final Card defeatedCard;
@@ -271,6 +314,7 @@ public interface Ability {
 			return excessDamage;
 		}
 
+		/** Il danno dopo le riduzioni, mai sotto 0. La partita non toglie più dei PV rimasti. */
 		public int damage() {
 			return Math.max(0, damage);
 		}
@@ -279,6 +323,7 @@ public interface Ability {
 			return List.copyOf(reductions);
 		}
 
+		/** Come {@link DamageTakenContext#reduceDamage}: mai sotto 0, registrata con il segno meno. */
 		public void reduceDamage(int amount, String source) {
 			int reduction = Math.min(Math.max(0, amount), Math.max(0, damage));
 			damage -= reduction;
@@ -286,9 +331,16 @@ public interface Ability {
 		}
 	}
 
+	/** @param mutualDeath vero se anche l'altra carta è stata sconfitta nello stesso round */
 	record CardDefeatedContext(PlayerSide side, Card card, boolean mutualDeath, int round) {
 	}
 
+	/**
+	 * Una voce di ATK, DEF o danno nel log.
+	 *
+	 * @param amount quanto aggiunge; negativo per le riduzioni di danno
+	 * @param source da dove arriva, in testo libero per il log
+	 */
 	record Contribution(int amount, String source) {
 	}
 }

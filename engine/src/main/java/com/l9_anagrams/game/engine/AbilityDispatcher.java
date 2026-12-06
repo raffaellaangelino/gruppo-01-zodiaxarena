@@ -4,9 +4,14 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
+/**
+ * Inoltra ogni evento della partita a tutte le abilità registrate, nell'ordine di registrazione.
+ * L'ordine conta solo per il log: i contributi si sommano.
+ */
 public final class AbilityDispatcher {
 	private final List<Ability> abilities = new ArrayList<>();
 
+	/** @return lo stesso dispatcher, per registrare le abilità in catena */
 	public AbilityDispatcher register(Ability ability) {
 		abilities.add(Objects.requireNonNull(ability));
 		return this;

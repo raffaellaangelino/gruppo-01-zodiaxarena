@@ -35,6 +35,7 @@ public class DeckStatsCalculator {
 			new TaggedAbility(StatSource.ASCENDANT, new RuleAbilities.AscendantAbility()),
 			new TaggedAbility(StatSource.HOUSE_I, new RuleAbilities.HouseOneAbility()));
 
+	/** @return una voce per carta, nell'ordine della richiesta */
 	public DeckStatsResult calculate(DeckStatsInput input) {
 		boolean hasGod = input.god() != null;
 		// Player vuole sempre un Dio: senza Fazione se ne usa uno qualsiasi e si salta il suo bonus

@@ -36,6 +36,7 @@ public class DeckValidator {
 	public static final List<String> PLANETS = List.of(
 			"SOLE", "LUNA", "MARTE", "GIOVE", "SATURNO", "MERCURIO", "VENERE");
 
+	/** Non lancia eccezioni per un mazzo non valido: ogni regola violata diventa un problema. */
 	public DeckValidationResult validate(DeckInput deck) {
 		List<DeckProblem> problems = new ArrayList<>();
 

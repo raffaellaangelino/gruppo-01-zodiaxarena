@@ -11,6 +11,16 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
+/**
+ * Sicurezza dell'engine: risponde solo al backend, che si autentica con l'header X-API-KEY.
+ *
+ * <p>
+ * La chiave arriva da {@code security.api-key} oppure da {@code zodiax.api-key} (variabile
+ * API_KEY, la stessa che il backend usa come ENGINE_API_KEY). Senza sessioni e senza CSRF: non ci
+ * sono browser che chiamano l'engine. Con {@code security.enabled=false} è tutto aperto, solo per
+ * lo sviluppo e i test.
+ * </p>
+ */
 @Configuration
 @EnableWebSecurity
 public class SecurityConfig {
@@ -24,6 +34,7 @@ public class SecurityConfig {
 			"/error",
 	};
 
+	/** Configurazione predefinita: tutto protetto da X-API-KEY tranne {@link #PUBLIC_ENDPOINTS}. */
 	@Bean
 	@ConditionalOnProperty(name = "security.enabled", havingValue = "true", matchIfMissing = true)
 	public SecurityFilterChain enabledSecurityFilterChain(HttpSecurity http) {
@@ -39,6 +50,7 @@ public class SecurityConfig {
 
 	}
 
+	/** Tutto aperto, senza chiave: mai in produzione. */
 	@Bean
 	@ConditionalOnProperty(name = "security.enabled", havingValue = "false")
 	public SecurityFilterChain disabledSecurityFilterChain(HttpSecurity http) throws Exception {
