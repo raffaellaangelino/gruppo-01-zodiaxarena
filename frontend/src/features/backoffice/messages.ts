@@ -5,9 +5,9 @@ export const BACKOFFICE_COPY = {
   pill: 'Backoffice',
   admin: 'admin',
   backToGame: 'Torna al gioco',
-  tabs: { cards: 'Carte', ascendants: 'Ascendenti' },
+  tabs: { cards: 'Carte', ascendants: 'Ascendenti', packs: 'Pacchetti' },
   menu: 'Backoffice',
-  menuDetail: 'Carte e Ascendenti',
+  menuDetail: 'Carte, Ascendenti e pacchetti',
   catalog: {
     title: 'Catalogo',
     ascendantsTitle: 'Ascendenti',
@@ -86,7 +86,99 @@ export const BACKOFFICE_COPY = {
       missing: 'Scegli segno e pianeta e scrivi numero e file dell’illustrazione.',
     },
   },
+  packs: {
+    title: 'Pacchetti',
+    /** @param total Pacchetti. @param onSale In vendita. @param scheduled Programmati. */
+    summary: (total: number, onSale: number, scheduled: number) =>
+      `${total} pacchetti · ${onSale} in vendita` +
+      (scheduled > 0 ? `, ${scheduled} programmati` : ''),
+    list: 'Pacchetti',
+    newPack: 'Nuovo pacchetto',
+    newName: 'Nuovo pacchetto',
+    /** @param cards Carte. @param price Prezzo. */
+    line: (cards: number, price: number) => `${cards} carte · ${price} crediti`,
+    state: {
+      onSale: 'In vendita',
+      scheduled: 'Programmato',
+      retired: 'Ritirato',
+      draft: 'Da salvare',
+    },
+    unsaved: 'Modifiche non salvate',
+    fixToSave: 'Correggi gli errori per salvare',
+    cancel: 'Annulla',
+    save: 'Salva',
+    saved: 'Pacchetto salvato',
+    created: 'Pacchetto creato',
+    name: 'Nome',
+    code: 'Codice',
+    codeHint: 'Maiuscole, numeri e _, es. LUNA_PIENA. Non si cambia dopo la creazione.',
+    role: 'Descrizione nel Negozio',
+    roleHint: 'Una riga sotto il nome, es. «Un’Epica garantita».',
+    price: 'Prezzo in crediti',
+    limit: 'Limite d’acquisto',
+    limits: { NONE: 'Nessuno', ONCE_PER_LUNAR_CYCLE: 'Uno per ciclo lunare' },
+    release: 'In vendita dal',
+    releaseHint: 'Vuoto: subito',
+    order: 'Posizione nel Negozio',
+    orderHint: '1 = il primo da sinistra',
+    structure: 'Struttura fissa · carte per tipo',
+    /** @param n Carte. */
+    cards: (n: number) => (n === 1 ? '1 carta' : `${n} carte`),
+    starNote: 'le Stelle sono slot a probabilità',
+    star: 'La Stella · probabilità',
+    sumOk: 'Somma 100%',
+    /** @param sum Somma in punti. */
+    sumWrong: (sum: number) =>
+      sum < 100
+        ? `Somma ${sum}%: mancano ${+(100 - sum).toFixed(2)} punti`
+        : `Somma ${sum}%: ci sono ${+(sum - 100).toFixed(2)} punti in più`,
+    noStar: 'Senza Stelle non servono probabilità.',
+    preview: 'Anteprima nel Negozio',
+    required: 'Scrivi nome e codice, un prezzo maggiore di zero e almeno una carta.',
+    retire: 'Ritira dal Negozio',
+    retireText:
+      'Non si potrà più comprare. Le aperture già fatte restano nello storico; puoi rimetterlo in vendita quando vuoi.',
+    retired: 'Pacchetto ritirato',
+    restore: 'Rimetti in vendita',
+    restored: 'Pacchetto di nuovo in vendita',
+    remove: 'Elimina',
+    removeText:
+      'Si può eliminare solo un pacchetto che nessuno ha mai aperto. Non si torna indietro.',
+    removed: 'Pacchetto eliminato',
+    retiredNote: 'Ritirato: non è nel Negozio.',
+  },
 } as const
+
+/**
+ * Il messaggio di un errore del backoffice sui pacchetti, in italiano.
+ *
+ * @param error L'errore.
+ * @returns Il testo.
+ */
+export function packErrorMessage(error: unknown): string {
+  if (!(error instanceof ApiError)) return 'Qualcosa non ha funzionato. Riprova tra poco.'
+  if (error.isNetworkError) return 'Il server non risponde: riprova tra poco.'
+  const message = error.message
+  switch (error.code) {
+    case 'PACK_CODE_TAKEN':
+      return 'Esiste già un pacchetto con questo codice.'
+    case 'INVALID_PACK_CONFIGURATION': {
+      if (/sum to 1/i.test(message)) return 'Le probabilità della Stella devono fare 100%.'
+      if (/require a STAR slot/i.test(message))
+        return 'Le probabilità servono solo se il pacchetto ha almeno una Stella.'
+      const missing = /No active cards for rarity (\w+)/i.exec(message)
+      if (missing)
+        return 'Per una delle rarità del pacchetto non c’è nessuna carta nel catalogo: rimettine una o cambia la struttura.'
+      return 'La struttura del pacchetto non è valida.'
+    }
+    case 'CONFLICT':
+      return 'Qualcuno ha già aperto questo pacchetto: non si può eliminare, si può solo ritirare.'
+    default:
+      return error.status === 400
+        ? 'Controlla i campi: qualcosa non è valido.'
+        : 'Qualcosa non ha funzionato. Riprova tra poco.'
+  }
+}
 
 /**
  * Il messaggio per il giocatore di un errore del backoffice sulle carte. Il backend spiega in

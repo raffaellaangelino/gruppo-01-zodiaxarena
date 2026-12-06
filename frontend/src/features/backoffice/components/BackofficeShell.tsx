@@ -15,6 +15,7 @@ import '@/app/shell/navigation.css'
 const TABS = [
   { to: PATHS.backoffice, label: COPY.tabs.cards },
   { to: PATHS.backofficeAscendants, label: COPY.tabs.ascendants },
+  { to: PATHS.backofficePacks, label: COPY.tabs.packs },
 ] as const
 
 /** Lo spazio della barra: una sola, alta 64, a ogni larghezza (niente barra in basso). */
@@ -22,7 +23,7 @@ const SHELL_SPACE = { '--shell-top': 'var(--za-bar-h)', '--shell-bottom': '0px' 
 
 /**
  * Guscio del backoffice (D-031, tavole Backoffice-*): stessa testata del gioco con le voci
- * dell'area admin, la pillola BACKOFFICE, chi sei e «Torna al gioco». Sfondo piatto, senza scena:
+ * dell'area admin (Carte, Ascendenti, Pacchetti), la pillola BACKOFFICE, chi sei e «Torna al gioco». Sfondo piatto, senza scena:
  * è uno strumento. Chi non è admin torna alla Home, come per ogni indirizzo sconosciuto (il
  * backend risponde comunque 404 alle sue richieste).
  *
