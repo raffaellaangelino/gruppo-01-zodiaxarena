@@ -26,6 +26,8 @@ export interface BirthDateFieldsProps {
   onChange: (part: keyof BirthDateValues, value: string) => void
   /** Messaggio d'errore sotto i campi; senza, c'è l'indicazione sulla privacy. */
   error?: string
+  /** Indicazione sotto i campi quando non c'è errore (predefinita: quella sulla privacy dell'iscrizione). */
+  hint?: string
 }
 
 /**
@@ -33,7 +35,12 @@ export interface BirthDateFieldsProps {
  * formato da indovinare, e su telefono si sceglie con la ruota del sistema. I giorni seguono
  * il mese scelto; se il giorno non esiste più (31 aprile), torna da scegliere.
  */
-export function BirthDateFields({ value, onChange, error }: BirthDateFieldsProps) {
+export function BirthDateFields({
+  value,
+  onChange,
+  error,
+  hint = BIRTH_DATE_MESSAGES.hint,
+}: BirthDateFieldsProps) {
   const groupId = useId()
   const messageId = `${groupId}-messaggio`
 
@@ -89,7 +96,7 @@ export function BirthDateFields({ value, onChange, error }: BirthDateFieldsProps
         />
       </div>
       <FieldMessage id={messageId} tone={error ? 'error' : 'neutral'}>
-        {error ?? BIRTH_DATE_MESSAGES.hint}
+        {error ?? hint}
       </FieldMessage>
     </fieldset>
   )

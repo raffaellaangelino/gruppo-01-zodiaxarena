@@ -5,7 +5,15 @@
  * per questo le voci non sono focalizzabili e la tastiera la gestisce l'elenco.
  */
 /* oxlint-disable jsx-a11y/prefer-tag-over-role, jsx-a11y/click-events-have-key-events, jsx-a11y/interactive-supports-focus */
-import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent,
+} from 'react'
 import { createPortal } from 'react-dom'
 import { TilePanel } from '@/components/panels/TilePanel'
 import { Icon } from '@/components/ui/Icon'
@@ -93,7 +101,12 @@ function ListSelect({
   const list = useRef<HTMLDivElement>(null)
   const popup = useRef<HTMLDivElement>(null)
   // Dove si apre l'elenco: sopra la pagina, agganciato al campo (verso l'alto se sotto non c'è posto)
-  const [place, setPlace] = useState<{ style: CSSProperties; up: boolean } | null>(null)
+  const [place, setPlace] = useState<{
+    style: CSSProperties
+    up: boolean
+    /** Dentro una finestra modale l'elenco sta nella finestra: il resto della pagina è inerte. */
+    host: Element
+  } | null>(null)
   const chosenIndex = options.findIndex((o) => o.value === value)
   const chosen = chosenIndex >= 0 ? options[chosenIndex].label : null
 
@@ -105,8 +118,10 @@ function ListSelect({
       const up = below < height + 16 && r.top > below
       setPlace({
         up,
+        host: root.current?.closest('dialog') ?? document.body,
         style: {
           position: 'fixed',
+          inset: 'auto',
           left: r.left,
           minWidth: r.width,
           zIndex: 90,
@@ -149,6 +164,13 @@ function ListSelect({
       window.removeEventListener('resize', onResize)
     }
   }, [open])
+
+  // L'elenco è un popover: sta nel livello più alto, sopra la pagina e sopra le finestre modali,
+  // e si posiziona rispetto allo schermo anche dentro una finestra
+  useLayoutEffect(() => {
+    const el = popup.current
+    if (pop.mounted && el && !el.matches(':popover-open')) el.showPopover()
+  }, [pop.mounted, place])
 
   useEffect(() => {
     if (!open) return
@@ -246,7 +268,12 @@ function ListSelect({
       {pop.mounted &&
         place &&
         createPortal(
-          <div ref={popup} style={place.style} className={filter ? 'w-max' : ''}>
+          <div
+            ref={popup}
+            popover="manual"
+            style={place.style}
+            className={`m-0 overflow-visible border-0 bg-transparent p-0 ${filter ? 'w-max' : ''}`}
+          >
             <TilePanel
               solid
               as="div"
@@ -286,7 +313,7 @@ function ListSelect({
               </div>
             </TilePanel>
           </div>,
-          document.body,
+          place.host,
         )}
     </div>
   )

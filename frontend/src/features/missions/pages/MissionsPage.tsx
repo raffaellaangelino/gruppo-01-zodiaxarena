@@ -10,7 +10,9 @@ import { Icon } from '@/components/ui/Icon'
 import { LineTitle } from '@/components/ui/LineTitle'
 import { ELEMENT_LABELS, SIGN_GLYPHS, SIGN_LABELS } from '@/domain/labels'
 import { SIGN_ELEMENT, toSignCode } from '@/domain/rules'
-import type { Mission, MissionProgress, SpecialMission } from '@/features/missions/api'
+import type { Mission, SpecialMission } from '@/features/missions/api'
+import { NatalDeckPanel } from '@/features/missions/components/NatalDeckPanel'
+import { ProgressLine } from '@/features/missions/components/ProgressLine'
 import { lastDayLabel, MISSIONS_COPY as COPY, renewsLabel } from '@/features/missions/messages'
 import { useMissions } from '@/features/missions/queries'
 
@@ -25,24 +27,6 @@ function Renews({ prefix, when }: { prefix: string; when: string }) {
       <span>
         <span className="max-sm:sr-only">{prefix} </span>
         {when}
-      </span>
-    </span>
-  )
-}
-
-/** Filo d'oro che si riempie, con il conto "6/10". */
-function ProgressLine({ title, progress }: { title: string; progress: MissionProgress }) {
-  const { done, total } = progress
-  return (
-    <span className="flex min-w-0 items-center gap-3">
-      <progress
-        aria-label={COPY.progress(title, done, total)}
-        value={Math.min(done, total)}
-        max={total}
-        className="h-1 min-w-0 flex-1 appearance-none overflow-hidden rounded-full bg-text-muted/25 [&::-moz-progress-bar]:bg-gold [&::-webkit-progress-bar]:bg-text-muted/25 [&::-webkit-progress-value]:rounded-full [&::-webkit-progress-value]:bg-gold"
-      />
-      <span aria-hidden="true" className="w-11 text-right text-text-soft tabular-nums type-meta">
-        {Math.min(done, total)}/{total}
       </span>
     </span>
   )
@@ -158,7 +142,7 @@ function SpecialPanel({ special, now }: { special: SpecialMission; now: number }
  * Missioni (tavola Missioni, X04): cosa fare oggi, in settimana e nel mese, quanto vale, quanto
  * manca. Dati del backend (`GET /api/missions`); i crediti arrivano da soli, non c'è niente da
  * riscuotere. A sinistra le missioni del giorno e della settimana (liste che scorrono: il backend
- * può aggiungerne), a destra la sfida speciale, l'evento del mese e come si contano: avanzano solo
+ * può aggiungerne) e il mazzo natale (una volta sola, largo: carte e stato affiancati), a destra la sfida speciale, l'evento del mese e come si contano: avanzano solo
  * le sfide premiate, e la pagina lo dice, altrimenti tre sfide con lo stesso amico che valgono 1
  * sembrerebbero un errore. "Nuova sfida" in testata: è l'unico modo per avanzare. La pagina è
  * ferma su desktop; si aggiorna da sola dopo ogni sfida, ogni Rotolo visto e ogni missione
@@ -195,7 +179,7 @@ export function MissionsPage() {
           <span>{COPY.rulesText}</span>
         </p>
       </PageHeader>
-      <div className="mt-6 grid min-h-0 flex-1 gap-8 pb-4 xl:grid-cols-[minmax(0,1fr)_25rem] xl:pb-8">
+      <div className="mt-6 grid min-h-0 flex-1 grid-cols-1 gap-8 pb-4 xl:grid-cols-[minmax(0,1fr)_25rem] xl:pb-8">
         <div className="flex min-h-0 flex-col gap-6 xl:h-full">
           <ScrollPanel
             title={COPY.daily}
@@ -217,6 +201,7 @@ export function MissionsPage() {
               weekly.items.map((m) => <MissionRow key={m.id} mission={m} />)
             )}
           </ScrollPanel>
+          <NatalDeckPanel />
         </div>
 
         <div className="flex min-h-0 flex-col gap-6 xl:h-full">
