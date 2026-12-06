@@ -57,3 +57,25 @@ export function isJwtValid(token: string, now: number = Date.now()): boolean {
   const expiry = getJwtExpiry(token)
   return expiry !== null && expiry > now
 }
+
+/**
+ * Dice se il token è di un amministratore (campo `admin`, contratto: `AuthResponse.admin`). Serve
+ * solo a mostrare il backoffice: il backend controlla il ruolo a ogni richiesta (chi non è admin
+ * riceve 404).
+ *
+ * @param token Token JWT.
+ * @returns Vero solo se il campo `admin` è `true`.
+ */
+export function isJwtAdmin(token: string): boolean {
+  const payload = token.split('.')[1]
+  if (!payload) return false
+  try {
+    const base64 = payload.replace(/-/g, '+').replace(/_/g, '/')
+    const json = JSON.parse(atob(base64.padEnd(Math.ceil(base64.length / 4) * 4, '='))) as {
+      admin?: unknown
+    }
+    return json.admin === true
+  } catch {
+    return false
+  }
+}

@@ -1,5 +1,10 @@
 /** Percorsi dell'applicazione: un solo posto, mai stringhe sparse nel codice. */
 export const PATHS = {
+  /** Backoffice (solo admin): catalogo delle Creature, degli Ascendenti, una carta. */
+  backoffice: '/admin/carte',
+  backofficeAscendants: '/admin/ascendenti',
+  backofficeCard: '/admin/carte/:cardId',
+  backofficeNewCard: '/admin/carte/nuova',
   home: '/',
   login: '/accedi',
   register: '/registrati',
@@ -16,7 +21,6 @@ export const PATHS = {
   rules: '/regolamento',
   privacy: '/privacy',
   collection: '/collezione',
-  editCard: '/collezione/modifica-carta',
   deck: '/collezione/cielo',
   challenges: '/sfide',
   challengesSent: '/sfide/inviate',
@@ -139,4 +143,14 @@ export function packOpeningPath(openingId: number, packCode?: string): string {
  */
 export function playerProfilePath(nickname: string): string {
   return `/giocatore/${encodeURIComponent(nickname)}`
+}
+
+/**
+ * Una carta nel backoffice.
+ *
+ * @param cardId Carta del catalogo.
+ * @returns Il percorso.
+ */
+export function backofficeCardPath(cardId: number): string {
+  return PATHS.backofficeCard.replace(':cardId', String(cardId))
 }

@@ -38,8 +38,10 @@ import { FactionPage as ProfileFactionPage } from '@/features/player/pages/Facti
 import { MissionsPage } from '@/features/missions/pages/MissionsPage'
 import { SettingsPage } from '@/features/settings/pages/SettingsPage'
 import { FriendsPage } from '@/features/friends/pages/FriendsPage'
-import { EditCardPage } from '@/features/collection/pages/EditCardPage'
 import { SectionPlaceholder } from '@/pages/SectionPlaceholder'
+import { BackofficeShell } from '@/features/backoffice/components/BackofficeShell'
+import { BackofficeCardPage } from '@/features/backoffice/pages/BackofficeCardPage'
+import { BackofficeCardsPage } from '@/features/backoffice/pages/BackofficeCardsPage'
 import { AUTH_ENABLED } from '@/config/env'
 
 /** Sezioni non ancora costruite: tengono il posto finché arriva la loro issue. */
@@ -95,11 +97,20 @@ export function AppRoutes() {
               <Route path={PATHS.packOpening} element={<PackOpeningPage />} />
               <Route path={PATHS.newTrade} element={<NewTradePage />} />
             </Route>
+            {/* Backoffice (D-031): solo admin, con la sua barra; per gli altri porta alla Home */}
+            <Route element={<BackofficeShell />}>
+              <Route path={PATHS.backoffice} element={<BackofficeCardsPage kind="CREATURE" />} />
+              <Route
+                path={PATHS.backofficeAscendants}
+                element={<BackofficeCardsPage kind="ASCENDANT" />}
+              />
+              <Route path={PATHS.backofficeNewCard} element={<BackofficeCardPage />} />
+              <Route path={PATHS.backofficeCard} element={<BackofficeCardPage />} />
+            </Route>
             <Route element={<AppShell />}>
               <Route path={PATHS.home} element={<HomePage />} />
               <Route path={PATHS.guide} element={<GuidePage />} />
               <Route path={PATHS.collection} element={<CollectionPage />} />
-              <Route path={PATHS.editCard} element={<EditCardPage />} />
               <Route path={PATHS.deck} element={<SkyPage />} />
               <Route path={PATHS.shop} element={<ShopPage />} />
               <Route element={<ChallengesLayout />}>

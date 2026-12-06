@@ -8,6 +8,8 @@ import { Medallion } from '@/components/ui/Medallion'
 import { TilePanel } from '@/components/panels/TilePanel'
 import { GOD_LABELS } from '@/domain/labels'
 import { useAuth } from '@/features/auth/useAuth'
+import { BACKOFFICE_COPY } from '@/features/backoffice/messages'
+import { useIsAdmin } from '@/features/backoffice/useIsAdmin'
 import { friendRequestsQuery } from '@/features/friends/queries'
 import { NotificationsBell } from '@/features/notifications/components/NotificationsBell'
 import type { PlayerSummary } from '@/features/player/types'
@@ -49,6 +51,7 @@ export function ProfileLink({ player, density }: PlayerLinkProps) {
   const triggerRef = useRef<HTMLButtonElement>(null)
   const menuId = useId()
   const { logout } = useAuth()
+  const isAdmin = useIsAdmin()
   const friendRequests = useQuery(friendRequestsQuery('RECEIVED')).data?.length ?? 0
   const avatar = (
     <Medallion size={desktop ? 32 : 34} variant="avatar" className={desktop ? 'm-1' : ''}>
@@ -165,6 +168,22 @@ export function ProfileLink({ player, density }: PlayerLinkProps) {
                 Impostazioni
               </ProfileMenuLink>
             </div>
+            {/* Solo per gli admin (D-031): l'area di gestione di carte e pacchetti */}
+            {isAdmin && (
+              <>
+                <div className="profile-menu__divider" />
+                <div className="profile-menu__section">
+                  <ProfileMenuLink
+                    to={PATHS.backoffice}
+                    icon="carta"
+                    onNavigate={closeMenu}
+                    detail={BACKOFFICE_COPY.menuDetail}
+                  >
+                    {BACKOFFICE_COPY.menu}
+                  </ProfileMenuLink>
+                </div>
+              </>
+            )}
             <div className="profile-menu__divider" />
             <button
               type="button"
@@ -192,7 +211,7 @@ function ProfileMenuLink({
   children,
 }: {
   to: string
-  icon: 'profilo' | 'gruppo' | 'missione' | 'fazione' | 'aiuto' | 'impostazioni'
+  icon: 'profilo' | 'gruppo' | 'missione' | 'fazione' | 'aiuto' | 'impostazioni' | 'carta'
   onNavigate: () => void
   detail?: string
   children: ReactNode
