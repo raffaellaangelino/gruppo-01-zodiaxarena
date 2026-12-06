@@ -25,6 +25,21 @@ import java.util.Objects;
 import java.util.Random;
 import java.util.stream.Collectors;
 
+/**
+ * Una partita completa tra due giocatori, giocata tutta in una volta da {@link #play()}.
+ *
+ * <p>
+ * Ogni giocatore parte con 10 PV e il mazzo mescolato. A ogni round chi non ha una carta in gioco
+ * pesca; le due carte si attaccano a vicenda nello stesso momento. Una carta a DEF 0 o meno esce
+ * dal gioco; se ne esce una sola, il suo giocatore perde PV pari all'ATK in eccesso. La partita
+ * finisce per KO, quando un giocatore resta senza carte o dopo 30 round; negli ultimi due casi
+ * decidono, in ordine, PV, creature rimaste e difesa residua.
+ * </p>
+ * <p>
+ * Tutto il caso (mescolamento e tiri d'Aria) dipende dal seed: con lo stesso seed e gli stessi
+ * mazzi la partita è identica.
+ * </p>
+ */
 public class Game {
 	private static final int STARTING_PV = 10;
 	private static final int ROUND_LIMIT = 30;
@@ -39,6 +54,10 @@ public class Game {
 		this(input, List.of());
 	}
 
+	/**
+	 * @param additionalAbilities abilità oltre a quelle del regolamento ({@link RuleAbilities}),
+	 *                            chiamate dopo di loro; servono ai test
+	 */
 	public Game(GameInput input, List<Ability> additionalAbilities) {
 		this.input = Objects.requireNonNull(input, "Game input is required");
 		this.seed = input.seed().orElseGet(() -> new SecureRandom().nextLong());
@@ -51,6 +70,12 @@ public class Game {
 		additionalAbilities.forEach(abilities::register);
 	}
 
+	/**
+	 * Valida i mazzi e gioca la partita fino alla fine.
+	 *
+	 * @return l'esito con il log completo degli eventi
+	 * @throws IllegalDeckException 400 se il mazzo di uno dei due giocatori non è valido
+	 */
 	public GameResult play() {
 		validate();
 		log.clear();
@@ -166,6 +191,7 @@ public class Game {
 		return text.toString();
 	}
 
+	/** Pesca e mette in gioco la prima carta del mazzo, se ce n'è una. I segni d'Aria tirano ATK e DEF. */
 	private void draw(MatchPlayer player, Random random, int round) {
 		if (player.deck.isEmpty()) {
 			return;
@@ -207,10 +233,12 @@ public class Game {
 		addEvent("card_entered_play", round, player.side, card.label(), details);
 	}
 
+	/** 2d4: la statistica è la somma moltiplicata per 2, quindi da 4 a 16. */
 	private List<Integer> rollAirStat(Random random) {
 		return List.of(random.nextInt(1, 5), random.nextInt(1, 5));
 	}
 
+	/** ATK base, poi i bonus di entrata in gioco, poi le abilità che reagiscono all'attacco. */
 	private Ability.AttackContext attack(MatchPlayer attacker, MatchPlayer defender, int round) {
 		CreatureState creature = attacker.active;
 		Ability.AttackContext context = new Ability.AttackContext(attacker.side, attacker.player, creature.card,
@@ -250,6 +278,7 @@ public class Game {
 		player.active = null;
 	}
 
+	/** Spareggi in ordine: più PV, più creature rimaste, più difesa residua; altrimenti pareggio. */
 	private GameResult finishByTiebreak(MatchPlayer playerA, MatchPlayer playerB, int roundsPlayed,
 			EndReason reason) {
 		String criterion;
@@ -295,6 +324,7 @@ public class Game {
 		return List.copyOf(labels);
 	}
 
+	/** @param values coppie chiave, valore: {@code "seed", seed, "cards", labels} */
 	private void addEvent(String type, int round, PlayerSide player, String card, Object... values) {
 		Map<String, Object> details = new LinkedHashMap<>();
 		for (int index = 0; index < values.length; index += 2) {
@@ -307,6 +337,7 @@ public class Game {
 		log.add(new GameEvent(type, round, player, card, details));
 	}
 
+	/** Lo stato di un giocatore durante la partita: PV, mazzo rimasto e carta in gioco. */
 	private static final class MatchPlayer {
 		private final PlayerSide side;
 		private final Player player;
@@ -330,6 +361,7 @@ public class Game {
 		}
 	}
 
+	/** Una carta in gioco: la DEF scende con i danni, l'ATK si ricalcola a ogni attacco. */
 	private static final class CreatureState {
 		private final Card card;
 		private final int baseAttack;

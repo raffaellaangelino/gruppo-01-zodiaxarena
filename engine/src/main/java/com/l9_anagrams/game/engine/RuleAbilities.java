@@ -4,10 +4,15 @@ import com.l9_anagrams.game.domain.Element;
 import com.l9_anagrams.game.domain.God;
 import com.l9_anagrams.game.domain.House;
 
+/**
+ * Le abilità del regolamento, sempre attive in ogni partita. Le usa anche {@link DeckStatsCalculator}
+ * per calcolare le statistiche delle carte nel mazzo, così le regole sono scritte una volta sola.
+ */
 final class RuleAbilities {
 	private RuleAbilities() {
 	}
 
+	/** Acqua +1 DEF, Fuoco +1 ATK, +1 ATK contro l'elemento che si batte ({@link Element#beats}). */
 	static final class ElementAbility implements Ability {
 		@Override
 		public void onEnteredPlay(EnteredPlayContext event) {
@@ -28,6 +33,7 @@ final class RuleAbilities {
 		}
 	}
 
+	/** Bonus del Dio sulle carte del suo elemento: vedi {@link God}. */
 	static final class GodAbility implements Ability {
 		@Override
 		public void onEnteredPlay(EnteredPlayContext event) {
@@ -57,6 +63,7 @@ final class RuleAbilities {
 		}
 	}
 
+	/** +1 ATK alle carte dello stesso segno dell'Ascendente. */
 	static final class AscendantAbility implements Ability {
 		@Override
 		public void onAttacking(AttackContext event) {
@@ -67,6 +74,7 @@ final class RuleAbilities {
 		}
 	}
 
+	/** Casa I: +2 DEF quando la carta entra in gioco. */
 	static final class HouseOneAbility implements Ability {
 		@Override
 		public void onEnteredPlay(EnteredPlayContext event) {
@@ -76,6 +84,7 @@ final class RuleAbilities {
 		}
 	}
 
+	/** Terra: quando una carta di Terra è sconfitta, il danno ai PV si riduce di 1. */
 	static final class EarthDamageAbility implements Ability {
 		@Override
 		public void onPvDamage(PvDamageContext event) {
