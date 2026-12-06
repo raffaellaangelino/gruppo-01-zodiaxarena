@@ -10,7 +10,7 @@ import { Medallion } from '@/components/ui/Medallion'
 import type { HomeSummary } from '@/features/home/types'
 import type { PlayerSummary } from '@/features/player/types'
 import { GOD_LABELS } from '@/domain/labels'
-import { daysUntil } from '@/lib/dates'
+import { calendarDaysUntil } from '@/lib/dates'
 import { plural } from '@/lib/plural'
 
 /** Un riquadro in evidenza: tutta la superficie porta alla sua pagina. */
@@ -56,7 +56,7 @@ export function buildHighlights(
   const { deck, missions, packs, fullMoon } = home
   const { faction } = player
   const god = faction ? GOD_LABELS[faction.god] : null
-  const moonDays = fullMoon && daysUntil(fullMoon.nextAt)
+  const moonDays = fullMoon && calendarDaysUntil(fullMoon.nextAt)
   const soon = <span>{SOON}</span>
   const icon = (name: IconName) => (
     <Medallion size={medal}>

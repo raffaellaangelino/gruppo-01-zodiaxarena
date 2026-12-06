@@ -7,7 +7,7 @@ import { slotsText } from '@/features/shop/slots'
 import { SHOP_COPY } from '@/features/shop/messages'
 import { packArt } from '@/features/shop/packArt'
 import type { ShopPack } from '@/features/shop/types'
-import { daysUntil } from '@/lib/dates'
+import { calendarDaysUntil } from '@/lib/dates'
 import { CreditAmount } from '@/components/ui/CreditAmount'
 
 const COPY = SHOP_COPY
@@ -63,7 +63,7 @@ export function PackPanel({ pack, balance, onOpen }: PackPanelProps) {
 /** Sotto APRI: il saldo dopo l'acquisto, oppure perché non si può aprire. */
 function PackState({ pack, balance }: { pack: ShopPack; balance: number }) {
   if (pack.unavailableReason === 'LIMIT_REACHED') {
-    const days = pack.availableAgainAt ? daysUntil(pack.availableAgainAt) : 0
+    const days = pack.availableAgainAt ? calendarDaysUntil(pack.availableAgainAt) : 0
     return (
       <span className="inline-flex items-center gap-1.5 font-bold text-text-muted type-meta">
         <Icon name="luna-piena" size={16} />

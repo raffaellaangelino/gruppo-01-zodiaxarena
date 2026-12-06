@@ -16,6 +16,11 @@ export interface GodPanelProps {
   headingLevel?: 'h2' | 'h3'
   /** Riga in fondo, sotto il potere (pagina Fazione: "Nel tuo Cielo: 3 creature"). */
   footer?: ReactNode
+  /**
+   * Sugli schermi bassi (fino a 800 px) ritratto più basso e niente riga del paesaggio: la pagina
+   * Fazione ci deve far stare sotto la barra della scelta. Segni e potere restano.
+   */
+  compactWhenShort?: boolean
   className?: string
 }
 
@@ -29,6 +34,7 @@ export function GodPanel({
   powerId,
   headingLevel = 'h2',
   footer,
+  compactWhenShort = false,
   className = '',
 }: GodPanelProps) {
   const Heading = headingLevel
@@ -42,7 +48,7 @@ export function GodPanel({
       <div className="flex h-full flex-col">
         {/* Volto e busto del Dio senza la cornice della carta (gen_pf.GOD_CROP); su mobile la striscia è più bassa, quindi il taglio sale */}
         <div
-          className="relative mx-2 mt-2 h-24 overflow-hidden rounded-[3px] bg-medallion-core bg-size-[112%_auto] bg-position-[50%_12%] bg-no-repeat lg:h-[8.875rem] lg:bg-position-[50%_24%]"
+          className={`relative mx-2 mt-2 h-24 overflow-hidden rounded-[3px] bg-medallion-core bg-size-[112%_auto] bg-position-[50%_12%] bg-no-repeat lg:h-[8.875rem] lg:bg-position-[50%_24%] ${compactWhenShort ? 'lg:[@media(max-height:50rem)]:h-[4.5rem]' : ''}`}
           style={{ backgroundImage: `url(${GOD_PORTRAITS[god]})` }}
         >
           <span
@@ -58,7 +64,11 @@ export function GodPanel({
             {godName}
           </Heading>
           <p className="type-h3 text-text">{realm}</p>
-          <p className="min-h-10 text-text-muted type-meta">{land}</p>
+          <p
+            className={`min-h-10 text-text-muted type-meta ${compactWhenShort ? '[@media(max-height:50rem)]:hidden' : ''}`}
+          >
+            {land}
+          </p>
           <p
             className="font-symbol text-[1.25rem] tracking-[0.4em] text-gold-bright"
             aria-label={`Segni di ${ELEMENT_LABELS[element]}: ${signs.map((s) => SIGN_LABELS[s]).join(', ')}`}
