@@ -38,7 +38,8 @@ import { FactionPage as ProfileFactionPage } from '@/features/player/pages/Facti
 import { MissionsPage } from '@/features/missions/pages/MissionsPage'
 import { SettingsPage } from '@/features/settings/pages/SettingsPage'
 import { FriendsPage } from '@/features/friends/pages/FriendsPage'
-import { SectionPlaceholder } from '@/pages/SectionPlaceholder'
+import { NotFoundPage } from '@/pages/NotFoundPage'
+import { GamePrivacyPage } from '@/features/legal/pages/GamePrivacyPage'
 import { BackofficeShell } from '@/features/backoffice/components/BackofficeShell'
 import { BackofficeCardPage } from '@/features/backoffice/pages/BackofficeCardPage'
 import { BackofficeCardsPage } from '@/features/backoffice/pages/BackofficeCardsPage'
@@ -49,21 +50,13 @@ import { BackofficeMissionsPage } from '@/features/backoffice/pages/BackofficeMi
 import { BackofficeAdminsPage } from '@/features/backoffice/pages/BackofficeAdminsPage'
 import { AUTH_ENABLED } from '@/config/env'
 
-/** Sezioni non ancora costruite: tengono il posto finché arriva la loro issue. */
-const PLACEHOLDERS: { path: string; title: string }[] = [
-  { path: PATHS.deck, title: 'Il tuo Cielo' },
-  { path: PATHS.challenges, title: 'Sfide' },
-  { path: PATHS.newChallenge, title: 'Nuova sfida' },
-  { path: PATHS.trades, title: 'Scambi' },
-]
-
 /**
  * Mappa delle pagine.
  * - Pubbliche: privacy, regolamento e, sulla radice senza sessione, la landing (`RequireAuth`).
  * - Solo per chi non ha una sessione: accesso e registrazione.
  * - Riservate: prima `BootGate` carica i dati essenziali. Chi deve ancora scegliere la Fazione
  *   va alla scelta (`OnboardingGate`); gli altri entrano nel guscio con le barre, Home e sezioni.
- * - Percorso sconosciuto: alla Home (la pagina 404 del design arriverà con gli stati di sistema).
+ * - Percorso sconosciuto: la pagina 404 (tavola Sistema-404), per chi ha fatto l'accesso e per chi no.
  */
 export function AppRoutes() {
   return (
@@ -140,11 +133,9 @@ export function AppRoutes() {
               <Route path={PATHS.notifications} element={<Navigate to={PATHS.home} replace />} />
               <Route path={PATHS.missions} element={<MissionsPage />} />
               <Route path={PATHS.settings} element={<SettingsPage />} />
+              <Route path={PATHS.gamePrivacy} element={<GamePrivacyPage />} />
               <Route path={PATHS.friends} element={<FriendsPage />} />
               <Route path={PATHS.groups} element={<Navigate to={PATHS.friends} replace />} />
-              {PLACEHOLDERS.map(({ path, title }) => (
-                <Route key={path} path={path} element={<SectionPlaceholder title={title} />} />
-              ))}
               <Route path={PATHS.profile} element={<ProfilePage />} />
               <Route path={PATHS.playerProfile} element={<PublicProfilePage />} />
               <Route path={PATHS.faction} element={<ProfileFactionPage />} />
@@ -152,7 +143,7 @@ export function AppRoutes() {
           </Route>
         </Route>
       </Route>
-      <Route path="*" element={<Navigate to={PATHS.home} replace />} />
+      <Route path="*" element={<NotFoundPage />} />
     </Routes>
   )
 }

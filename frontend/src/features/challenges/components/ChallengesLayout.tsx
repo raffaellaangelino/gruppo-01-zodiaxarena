@@ -5,6 +5,7 @@ import { PageTabs } from '@/components/navigation/PageTabs'
 import { GoldLink } from '@/components/ui/GoldButton'
 import { CHALLENGES_COPY } from '@/features/challenges/messages'
 import { useChallenges } from '@/features/challenges/queries'
+import { usePlayerSummary } from '@/features/player/queries'
 import { PageHeader } from '@/components/layout/PageHeader'
 
 /**
@@ -14,6 +15,8 @@ import { PageHeader } from '@/components/layout/PageHeader'
 export function ChallengesLayout() {
   const toPlay = useChallenges('TO_PLAY')
   const pending = toPlay.filter((c) => c.status === 'PENDING').length
+  // Rotoli non ancora visti (da sfidante o da sfidato): si guardano nello Storico
+  const replays = usePlayerSummary().pending.replays
 
   return (
     <main className="mx-auto flex h-dvh w-full max-w-[90rem] flex-col px-4 pt-(--shell-top) pb-(--shell-bottom) xl:px-8">
@@ -27,7 +30,12 @@ export function ChallengesLayout() {
             tabs={[
               { to: PATHS.challenges, label: CHALLENGES_COPY.tabs.toPlay, count: pending },
               { to: PATHS.challengesSent, label: CHALLENGES_COPY.tabs.sent },
-              { to: PATHS.challengesHistory, label: CHALLENGES_COPY.tabs.history },
+              {
+                to: PATHS.challengesHistory,
+                label: CHALLENGES_COPY.tabs.history,
+                count: replays,
+                countLabel: CHALLENGES_COPY.replaysToWatch,
+              },
             ]}
           />
         }

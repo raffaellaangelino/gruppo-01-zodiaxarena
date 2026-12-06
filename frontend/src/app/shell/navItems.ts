@@ -26,7 +26,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     to: PATHS.challenges,
     icon: 'sfide',
     count: (p) => p.pending.challenges,
-    countLabel: (n) => `${n} da giocare`,
+    countLabel: (n) => `${n} da giocare o da guardare`,
   },
   {
     label: 'Scambi',

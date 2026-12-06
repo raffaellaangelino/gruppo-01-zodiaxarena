@@ -33,14 +33,18 @@ export interface PlayerDto {
   deckIds: number[]
   onboarding: { completed: boolean; currentStep: OnboardingStep | null }
   /** Contatori della barra (contratto API §3.1): per ora solo le sfide da giocare. */
-  pending?: { challenges: number }
+  /** Contatori della barra (contratto §3.1); dal 05/12 tutti e tre. */
+  pending?: { challenges: number; trades?: number; replays?: number }
+  /** Notifiche non lette, per la campanella. */
+  unreadNotifications?: number
 }
 
 /**
  * Traduce il giocatore del backend nel riepilogo usato dall'interfaccia.
  *
- * Dei contatori in attesa (contratto API §3.1) il backend manda per ora solo le sfide da giocare:
- * notifiche, scambi e Rotoli valgono zero finché non arrivano, e la barra non li mostra.
+ * I contatori in attesa (contratto API §3.1): sfide «Da giocare» (ricevute in attesa e giocate
+ * non ancora viste), scambi ricevuti in attesa, Rotoli non visti; e le notifiche non lette. Un
+ * backend vecchio che non li manda vale zero.
  *
  * @param dto Giocatore come lo manda il backend.
  * @returns Il riepilogo del giocatore.
@@ -57,8 +61,12 @@ export function toPlayerSummary(dto: PlayerDto): PlayerSummary {
     credits: dto.credits,
     faction: dto.god ? { god: dto.god, element: GOD_ELEMENT[dto.god] } : null,
     deckIds: dto.deckIds,
-    unreadNotifications: 0,
-    pending: { challenges: dto.pending?.challenges ?? 0, trades: 0, replays: 0 },
+    unreadNotifications: dto.unreadNotifications ?? 0,
+    pending: {
+      challenges: dto.pending?.challenges ?? 0,
+      trades: dto.pending?.trades ?? 0,
+      replays: dto.pending?.replays ?? 0,
+    },
     onboarding: dto.onboarding,
   }
 }
