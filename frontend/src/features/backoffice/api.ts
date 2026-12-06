@@ -282,3 +282,29 @@ export function updateBackofficeMission(
 ): Promise<BackofficeMission> {
   return request<BackofficeMission>(`/backoffice/missions/${id}`, { method: 'PATCH', body: patch })
 }
+
+/** Dati del nuovo amministratore (`AdminUserCreateRequestDto`), come nella registrazione. */
+export interface AdminUserInput {
+  email: string
+  password: string
+  nickName: string
+  /** `AAAA-MM-GG`. */
+  birthDate: string
+}
+
+/** Amministratore creato (`AdminUserCreatedDto`): è anche un giocatore. */
+export interface AdminUserCreated {
+  email: string
+  nickName: string
+  /** Il Dio proposto dal segno: lo sceglierà (o cambierà) al primo accesso. */
+  proposedFaction: string | null
+}
+
+/**
+ * Crea un account amministratore con il suo giocatore: `POST /api/backoffice/admin-users`.
+ *
+ * @throws {ApiError} 409 `EMAIL_TAKEN` / `NICKNAME_TAKEN`, 400 per dati non validi.
+ */
+export function createAdminUser(input: AdminUserInput): Promise<AdminUserCreated> {
+  return request<AdminUserCreated>('/backoffice/admin-users', { method: 'POST', body: input })
+}

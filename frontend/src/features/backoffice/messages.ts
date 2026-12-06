@@ -5,7 +5,13 @@ export const BACKOFFICE_COPY = {
   pill: 'Backoffice',
   admin: 'admin',
   backToGame: 'Torna al gioco',
-  tabs: { cards: 'Carte', ascendants: 'Ascendenti', packs: 'Pacchetti', missions: 'Missioni' },
+  tabs: {
+    cards: 'Carte',
+    ascendants: 'Ascendenti',
+    packs: 'Pacchetti',
+    missions: 'Missioni',
+    admins: 'Admin',
+  },
   menu: 'Backoffice',
   menuDetail: 'Carte, pacchetti e missioni',
   catalog: {
@@ -193,6 +199,26 @@ export const BACKOFFICE_COPY = {
     order: 'Posizione nel periodo',
     startActive: 'Attiva subito',
     required: 'Scegli periodo e tipo, scrivi obiettivo, titolo e codice.',
+  },
+  admins: {
+    title: 'Nuovo amministratore',
+    text: 'Crea un account che può entrare nel backoffice. È anche un giocatore, con il suo segno e il suo Cielo: al primo accesso sceglie la Fazione.',
+    note: 'Chi lo usa vede tutto il backoffice: carte, pacchetti, missioni e questa pagina. Gli amministratori non si tolgono da qui.',
+    email: 'Email',
+    nickname: 'Nickname',
+    password: 'Password',
+    passwordHint: 'Comunicala alla persona in modo sicuro: potrà cambiarla dalle Impostazioni.',
+    create: 'Crea l’amministratore',
+    created: 'Amministratore creato',
+    /** @param nickname Nickname. @param email Email. */
+    createdText: (nickname: string, email: string) => `${nickname} può entrare con ${email}.`,
+    /** @param god Dio proposto. */
+    faction: (god: string) => `Al primo accesso gli verrà proposta la Fazione di ${god}.`,
+    another: 'Crea un altro amministratore',
+    birthHint: 'Serve per il segno del suo giocatore. Si salva solo il segno, non la data.',
+    network: 'Il server non risponde: riprova tra poco.',
+    server: 'Qualcosa non ha funzionato. Riprova tra poco.',
+    invalid: 'Controlla i campi: qualcosa non è valido.',
   },
 } as const
 
