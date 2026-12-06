@@ -1,82 +1,213 @@
 import { Suspense, type CSSProperties } from 'react'
-import { Link, Navigate, NavLink, Outlet } from 'react-router'
+import { matchPath, Navigate, Outlet, useLocation } from 'react-router'
 import { PATHS } from '@/app/paths'
 import { PageErrorBoundary } from '@/app/PageErrorBoundary'
 import { PageLoading } from '@/app/PageLoading'
 import { DesktopBarFrame } from '@/app/shell/BarFrame'
-import { GoldClasp } from '@/components/ornaments/GoldClasp'
-import { PageTabs } from '@/components/navigation/PageTabs'
-import { Icon } from '@/components/ui/Icon'
+import { ElementEmblem } from '@/components/game/ElementEmblem'
+import { Icon, type IconName } from '@/components/ui/Icon'
+import { Medallion } from '@/components/ui/Medallion'
+import { GuardedLink, UnsavedGuardProvider } from '@/features/backoffice/components/UnsavedGuard'
 import { BACKOFFICE_COPY as COPY } from '@/features/backoffice/messages'
 import { useIsAdmin } from '@/features/backoffice/useIsAdmin'
 import { usePlayerSummary } from '@/features/player/queries'
-import '@/app/shell/navigation.css'
 
-const TABS = [
-  { to: PATHS.backoffice, label: COPY.tabs.cards },
-  { to: PATHS.backofficeAscendants, label: COPY.tabs.ascendants },
-  { to: PATHS.backofficePacks, label: COPY.tabs.packs },
-  { to: PATHS.backofficeMissions, label: COPY.tabs.missions },
-  { to: PATHS.backofficeAdmins, label: COPY.tabs.admins },
-] as const
+/** Una voce del menu: la sezione e le pagine che le appartengono (per accenderla). */
+interface NavItem {
+  to: string
+  label: string
+  icon: IconName
+  /** Percorsi che accendono la voce, oltre a `to`. */
+  also?: string[]
+}
 
-/** Lo spazio della barra: una sola, alta 64, a ogni larghezza (niente barra in basso). */
+/** Il menu del backoffice, per gruppi (come i pannelli admin classici). */
+const NAV: { group: string; items: NavItem[] }[] = [
+  {
+    group: COPY.groups.catalog,
+    items: [
+      {
+        to: PATHS.backoffice,
+        label: COPY.tabs.cards,
+        icon: 'carta',
+        also: [PATHS.backofficeCard, PATHS.backofficeNewCard],
+      },
+      { to: PATHS.backofficeAscendants, label: COPY.tabs.ascendants, icon: 'ascendente' },
+    ],
+  },
+  {
+    group: COPY.groups.shop,
+    items: [
+      {
+        to: PATHS.backofficePacks,
+        label: COPY.tabs.packs,
+        icon: 'pacchetto',
+        also: [PATHS.backofficePack, PATHS.backofficeNewPack],
+      },
+    ],
+  },
+  {
+    group: COPY.groups.game,
+    items: [
+      {
+        to: PATHS.backofficeMissions,
+        label: COPY.tabs.missions,
+        icon: 'missione',
+        also: [PATHS.backofficeMission, PATHS.backofficeNewMission],
+      },
+    ],
+  },
+  {
+    group: COPY.groups.access,
+    items: [{ to: PATHS.backofficeAdmins, label: COPY.tabs.admins, icon: 'profilo' }],
+  },
+]
+
+/** Lo spazio della barra in alto: una sola, alta 64, a ogni larghezza. */
 const SHELL_SPACE = { '--shell-top': 'var(--za-bar-h)', '--shell-bottom': '0px' } as CSSProperties
 
+/** La voce è accesa sulla sua pagina e sulle pagine che le appartengono. */
+function useIsActive(): (item: NavItem) => boolean {
+  const { pathname } = useLocation()
+  return (item) =>
+    [item.to, ...(item.also ?? [])].some((path) => matchPath(path, pathname) !== null)
+}
+
 /**
- * Guscio del backoffice (D-031, tavole Backoffice-*): stessa testata del gioco con le voci
- * dell'area admin (Carte, Ascendenti, Pacchetti, Missioni, Admin), la pillola BACKOFFICE, chi sei e «Torna al gioco». Sfondo piatto, senza scena:
- * è uno strumento. Chi non è admin torna alla Home, come per ogni indirizzo sconosciuto (il
- * backend risponde comunque 404 alle sue richieste).
- *
- * Pensato per il desktop (UX, Backoffice): sotto i 768 px le voci passano in una riga sotto la
- * barra e la pillola si nasconde.
+ * Guscio del backoffice (D-031, rivisto il 06/12): barra in alto con logo, pillola BACKOFFICE e chi
+ * sei (medaglione, nome, «Amministratore»); a sinistra il menu fisso per gruppi (Catalogo, Negozio,
+ * Gioco, Accesso) con «Torna al gioco» in fondo, separato; a destra la pagina. Sotto i 1024 px il menu diventa una riga di voci che scorre sotto la barra.
+ * Sfondo piatto: è uno strumento. Chi non è admin torna alla Home (il backend risponde comunque 404).
+ * Le modifiche non salvate sono protette (`UnsavedGuardProvider`).
  */
 export function BackofficeShell() {
   const isAdmin = useIsAdmin()
-  const player = usePlayerSummary()
   if (!isAdmin) return <Navigate to={PATHS.home} replace />
+  return (
+    <UnsavedGuardProvider>
+      <ShellLayout />
+    </UnsavedGuardProvider>
+  )
+}
+
+function ShellLayout() {
+  const player = usePlayerSummary()
+  const isActive = useIsActive()
+  const items = NAV.flatMap((g) => g.items)
 
   return (
     <div className="min-h-dvh bg-bg-deep" style={SHELL_SPACE}>
       <DesktopBarFrame>
-        <nav aria-label="Backoffice" className="ml-8 flex shrink-0 max-md:hidden">
-          {TABS.map((tab) => (
-            <NavLink key={tab.to} to={tab.to} className="nav-item shrink-0">
-              {({ isActive }) => (
-                <>
-                  {tab.label}
-                  {isActive && <GoldClasp className="nav-item__clasp" />}
-                </>
-              )}
-            </NavLink>
-          ))}
-        </nav>
+        <span className="ml-5 inline-flex h-7 items-center self-center rounded-pill px-3 tracking-[0.14em] text-gold-bright uppercase type-badge inset-ring inset-ring-gold/70">
+          {COPY.pill}
+        </span>
         <div className="ml-auto flex shrink-0 items-center gap-5 pl-4">
-          <span className="inline-flex h-7 items-center rounded-pill px-3 tracking-[0.14em] text-gold-bright uppercase type-badge inset-ring inset-ring-gold/70 max-sm:hidden">
-            {COPY.pill}
+          {/* Chi sei, come nella barra del gioco: medaglione, nome e ruolo */}
+          <span className="flex items-center gap-3 max-sm:hidden">
+            <Medallion size={32} variant="avatar">
+              {player.faction ? (
+                <ElementEmblem element={player.faction.element} size={28} />
+              ) : (
+                <Icon name="profilo" size={18} className="text-gold-bright" />
+              )}
+            </Medallion>
+            <span className="flex flex-col">
+              <span className="text-text type-body-strong">{player.nickname}</span>
+              <span className="type-label text-gold">{COPY.role}</span>
+            </span>
           </span>
-          <span className="text-text-soft type-meta max-lg:hidden">
-            {player.nickname} · {COPY.admin}
-          </span>
-          <Link
+          {/* Su telefono e tablet il menu laterale non c'è: l'uscita sta qui */}
+          <GuardedLink
             to={PATHS.home}
-            className="inline-flex items-center gap-1 text-gold-bright no-underline type-meta-strong hover:underline"
+            className="inline-flex items-center gap-1.5 text-gold-bright no-underline type-meta-strong hover:underline lg:hidden"
           >
-            <Icon name="indietro" size={14} />
+            <Icon name="home" size={16} />
             {COPY.backToGame}
-          </Link>
+          </GuardedLink>
         </div>
       </DesktopBarFrame>
-      {/* Su telefono le voci non stanno nella barra: vanno in una riga sotto */}
-      <div className="px-4 pt-[calc(var(--shell-top)+1rem)] md:hidden">
-        <PageTabs label="Backoffice" tabs={[...TABS]} />
+
+      {/* Desktop: menu fisso a sinistra */}
+      <nav
+        aria-label={COPY.menuLabel}
+        className="fixed top-(--shell-top) bottom-0 left-0 z-30 hidden w-60 flex-col overflow-y-auto border-r border-line-soft bg-bg-deep/80 px-3 pt-6 pb-4 lg:flex"
+      >
+        {NAV.map(({ group, items: groupItems }) => (
+          <div key={group} className="mb-6">
+            <p className="mb-2 px-3 type-label text-text-muted uppercase">{group}</p>
+            <ul className="flex flex-col gap-0.5">
+              {groupItems.map((item) => {
+                const active = isActive(item)
+                return (
+                  <li key={item.to}>
+                    <GuardedLink
+                      to={item.to}
+                      aria-current={active ? 'page' : undefined}
+                      className={`relative flex h-10 items-center gap-3 rounded-control px-3 no-underline transition-colors type-body-strong ${
+                        active
+                          ? 'bg-surface-3/70 text-gold-bright'
+                          : 'text-text-soft hover:bg-surface-3/35 hover:text-text'
+                      }`}
+                    >
+                      {active && (
+                        <span
+                          aria-hidden="true"
+                          className="absolute top-2 bottom-2 left-0 w-0.5 rounded-full bg-gold-bright"
+                        />
+                      )}
+                      <Icon name={item.icon} size={18} className={active ? '' : 'text-gold'} />
+                      {item.label}
+                    </GuardedLink>
+                  </li>
+                )
+              })}
+            </ul>
+          </div>
+        ))}
+        {/* L'uscita dal backoffice, in fondo e separata dalle sezioni */}
+        <div className="mt-auto border-t border-line-soft pt-4">
+          <GuardedLink
+            to={PATHS.home}
+            className="flex h-10 items-center gap-3 rounded-control px-3 text-text-soft no-underline transition-colors type-body-strong hover:bg-surface-3/35 hover:text-text"
+          >
+            <Icon name="home" size={18} className="text-gold" />
+            {COPY.backToGame}
+          </GuardedLink>
+        </div>
+      </nav>
+
+      {/* Telefono e tablet: le voci in una riga che scorre */}
+      <nav
+        aria-label={COPY.menuLabel}
+        className="flex gap-2 overflow-x-auto px-4 pt-[calc(var(--shell-top)+0.75rem)] pb-1 lg:hidden"
+      >
+        {items.map((item) => {
+          const active = isActive(item)
+          return (
+            <GuardedLink
+              key={item.to}
+              to={item.to}
+              aria-current={active ? 'page' : undefined}
+              className={`inline-flex h-9 shrink-0 items-center gap-2 rounded-pill px-3.5 no-underline type-meta-strong ${
+                active
+                  ? 'bg-surface-3 text-gold-bright inset-ring inset-ring-gold/60'
+                  : 'text-text-soft inset-ring inset-ring-line-soft'
+              }`}
+            >
+              <Icon name={item.icon} size={16} />
+              {item.label}
+            </GuardedLink>
+          )
+        })}
+      </nav>
+
+      <div className="lg:pl-60">
+        <PageErrorBoundary>
+          <Suspense fallback={<PageLoading />}>
+            <Outlet />
+          </Suspense>
+        </PageErrorBoundary>
       </div>
-      <PageErrorBoundary>
-        <Suspense fallback={<PageLoading />}>
-          <Outlet />
-        </Suspense>
-      </PageErrorBoundary>
     </div>
   )
 }

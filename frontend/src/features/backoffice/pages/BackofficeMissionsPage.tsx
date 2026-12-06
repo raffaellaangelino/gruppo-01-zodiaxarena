@@ -1,219 +1,197 @@
-import { useState, type FormEvent } from 'react'
-import { Dialog } from '@/components/overlay/Dialog'
-import { useToast } from '@/components/overlay/toast'
-import { ScrollPanel } from '@/components/panels/ScrollPanel'
+import { useState } from 'react'
+import { PATHS, backofficeMissionPath } from '@/app/paths'
 import { CreditAmount } from '@/components/ui/CreditAmount'
-import { FormAlert } from '@/components/ui/FormAlert'
-import { GoldButton } from '@/components/ui/GoldButton'
-import { SecondaryButton } from '@/components/ui/SecondaryButton'
-import { Switch } from '@/components/ui/Switch'
+import { GoldLink } from '@/components/ui/GoldButton'
+import { SearchField } from '@/components/ui/SearchField'
+import { SelectField } from '@/components/ui/SelectField'
 import { TertiaryButton } from '@/components/ui/TertiaryButton'
-import { TextField } from '@/components/ui/TextField'
-import { ELEMENT_LABELS } from '@/domain/labels'
 import type { BackofficeMission, MissionPeriod } from '@/features/backoffice/api'
-import { NewMissionDialog } from '@/features/backoffice/components/NewMissionDialog'
-import { BACKOFFICE_COPY, missionErrorMessage } from '@/features/backoffice/messages'
-import { PERIOD_LABELS, TYPE_LABELS } from '@/features/backoffice/missionText'
-import { useBackofficeMissionActions, useBackofficeMissions } from '@/features/backoffice/queries'
+import {
+  AdminHeader,
+  AdminTable,
+  ListPage,
+  StatusBadge,
+  Toolbar,
+  type Column,
+} from '@/features/backoffice/components/AdminLayout'
+import { BACKOFFICE_COPY } from '@/features/backoffice/messages'
+import {
+  PERIOD_LABELS,
+  TYPE_LABELS,
+  missionParameterText,
+  missionRange,
+} from '@/features/backoffice/missionText'
+import { useBackofficeMissions } from '@/features/backoffice/queries'
 
 const COPY = BACKOFFICE_COPY.missions
 
-/** `AAAA-MM-GG` → `GG/MM/AAAA`. */
-const showDate = (iso: string | null) => (iso ? iso.split('-').reverse().join('/') : null)
-
-/** Il parametro del tipo, in parole ("10 round", "almeno 8 PV", "Acqua"). */
-function parameterText(m: BackofficeMission): string | null {
-  if (m.maxRounds !== null) return `${m.maxRounds} round`
-  if (m.minPv !== null) return `almeno ${m.minPv} PV`
-  if (m.element !== null) return ELEMENT_LABELS[m.element]
-  return null
-}
+const PERIODS = Object.keys(PERIOD_LABELS) as MissionPeriod[]
 
 /**
- * Backoffice · Missioni. Nessuna tavola: stesso schema della pagina Missioni del gioco (a
- * sinistra giorno e settimana, a destra sfida speciale e mese), stessi pannelli che scorrono. Ogni
- * missione: titolo come lo vedono i giocatori, tipo e parametro, obiettivo, ricompensa, codice,
- * date; l'interruttore «Attiva» e «Date» (le sole cose che il backend lascia cambiare).
- * «Nuova missione» apre la finestra di creazione. Le missioni non si cancellano.
+ * Backoffice · Missioni (schema comune): testata con «Nuova missione», le schede per periodo con il
+ * conteggio, ricerca e stato, la tabella (titolo e codice, periodo, tipo e parametro, obiettivo,
+ * ricompensa, validità, stato). Un clic sulla riga apre la missione.
  */
 export function BackofficeMissionsPage() {
   const missions = useBackofficeMissions()
-  const [creating, setCreating] = useState(false)
-  const [editingDates, setEditingDates] = useState<BackofficeMission | null>(null)
-  const of = (period: MissionPeriod) =>
-    missions
-      .filter((m) => m.period === period)
-      .sort((a, b) => a.sortOrder - b.sortOrder || a.id - b.id)
-  const active = missions.filter((m) => m.active).length
+  const [period, setPeriod] = useState<'ALL' | MissionPeriod>('ALL')
+  const [query, setQuery] = useState('')
+  const [state, setState] = useState<'ALL' | 'ACTIVE' | 'INACTIVE'>('ALL')
 
-  const panel = (period: MissionPeriod, className = '') => {
-    const items = of(period)
-    return (
-      <ScrollPanel title={PERIOD_LABELS[period]} className={className}>
-        {items.length === 0 ? (
-          <li className="py-3 text-text-muted type-body">{COPY.empty}</li>
-        ) : (
-          items.map((m) => <MissionRow key={m.id} mission={m} onDates={() => setEditingDates(m)} />)
-        )}
-      </ScrollPanel>
+  const order = (m: BackofficeMission) => PERIODS.indexOf(m.period) * 1000 + m.sortOrder
+  const q = query.trim().toLowerCase()
+  const shown = missions
+    .filter(
+      (m) =>
+        (period === 'ALL' || m.period === period) &&
+        (!q || m.title.toLowerCase().includes(q) || m.code.toLowerCase().includes(q)) &&
+        (state === 'ALL' || (state === 'ACTIVE') === m.active),
     )
-  }
-
-  return (
-    <main className="mx-auto flex w-full max-w-[90rem] flex-col px-4 pt-5 pb-6 md:pt-[calc(var(--shell-top)+1.5rem)] xl:h-dvh xl:px-8">
-      <title>{`${COPY.title} · Backoffice · Zodiax Arena`}</title>
-      <header className="flex shrink-0 flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-text type-h1-m xl:type-h1">{COPY.title}</h1>
-          <p className="mt-1 text-text-soft type-meta">
-            {COPY.summary(missions.length, active)} · {COPY.rule}
-          </p>
-        </div>
-        <GoldButton onClick={() => setCreating(true)} className="w-56">
-          {COPY.newMission}
-        </GoldButton>
-      </header>
-
-      <div className="mt-6 grid min-h-0 flex-1 grid-cols-1 gap-6 xl:grid-cols-2">
-        <div className="flex min-h-0 flex-col gap-6">
-          {panel('DAILY')}
-          {panel('WEEKLY')}
-        </div>
-        <div className="flex min-h-0 flex-col gap-6">
-          {panel('SPECIAL_WEEKLY')}
-          {panel('MONTHLY')}
-        </div>
-      </div>
-
-      {creating && <NewMissionDialog missions={missions} onClose={() => setCreating(false)} />}
-      {editingDates && <DatesDialog mission={editingDates} onClose={() => setEditingDates(null)} />}
-    </main>
+    .sort((a, b) => order(a) - order(b) || a.id - b.id)
+  const filtered = q !== '' || state !== 'ALL'
+  const reset = (
+    <TertiaryButton
+      icon="chiudi"
+      onClick={() => {
+        setQuery('')
+        setState('ALL')
+      }}
+    >
+      {BACKOFFICE_COPY.catalog.reset}
+    </TertiaryButton>
   )
-}
 
-/** Una missione: spenta si vede attenuata; l'interruttore la accende o la spegne subito. */
-function MissionRow({ mission: m, onDates }: { mission: BackofficeMission; onDates: () => void }) {
-  const toast = useToast()
-  const { update } = useBackofficeMissionActions()
-  const [error, setError] = useState<string | null>(null)
-  const parameter = parameterText(m)
-  const toggle = (next: boolean) => {
-    setError(null)
-    update.mutate(
-      { id: m.id, patch: { active: next } },
-      {
-        onSuccess: () =>
-          toast({ tone: 'success', title: next ? COPY.on : COPY.off, text: m.title }),
-        onError: (e) => setError(missionErrorMessage(e)),
-      },
-    )
-  }
-  return (
-    <li className="relative flex flex-col gap-1.5 border-t border-line-soft py-3 first:border-t-0">
-      <div className="flex items-start gap-4">
-        <span
-          className={`min-w-0 flex-1 type-body-strong ${m.active ? 'text-text' : 'text-text-muted'}`}
-        >
-          {m.title}
-        </span>
-        <span className="flex shrink-0 items-center gap-3">
-          <span aria-hidden="true">
-            <CreditAmount
-              amount={m.reward}
-              size="s"
-              label={false}
-              sign="+"
-              tone={m.active ? 'gold' : 'muted'}
-            />
+  const columns: Column<BackofficeMission>[] = [
+    {
+      header: COPY.columns.mission,
+      render: (m) => (
+        <span className="flex min-w-0 flex-col">
+          <span className="truncate text-text type-body-strong">{m.title}</span>
+          <span className="font-mono tracking-wide truncate text-[0.75rem] text-text-muted">
+            {m.code}
           </span>
-          <span className="sr-only">{m.reward} crediti</span>
-          <Switch checked={m.active} onChange={toggle}>
-            <span className="sr-only">{`${COPY.active}: ${m.title}`}</span>
-            <span aria-hidden="true" className="text-text-soft type-meta">
-              {COPY.active}
-            </span>
-          </Switch>
         </span>
-      </div>
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-text-muted type-meta">
-        <span>
-          {TYPE_LABELS[m.type]}
-          {parameter && ` · ${parameter}`} · {COPY.target} {m.target}
-        </span>
-        <span className="font-mono tracking-wide text-[0.75rem]">{m.code}</span>
-        <span>{COPY.range(showDate(m.validFrom), showDate(m.validTo))}</span>
-        <TertiaryButton
-          icon="scadenza"
-          size="s"
-          onClick={onDates}
-          aria-label={COPY.datesTitle(m.title)}
-        >
-          {COPY.dates}
-        </TertiaryButton>
-      </div>
-      {error && <FormAlert>{error}</FormAlert>}
-    </li>
-  )
-}
-
-/** Le date di validità: vuote vuol dire sempre. La fine non può venire prima dell'inizio. */
-function DatesDialog({ mission, onClose }: { mission: BackofficeMission; onClose: () => void }) {
-  const toast = useToast()
-  const { update } = useBackofficeMissionActions()
-  const [from, setFrom] = useState(mission.validFrom ?? '')
-  const [to, setTo] = useState(mission.validTo ?? '')
-  const ok = !from || !to || to >= from
-  const changed = from !== (mission.validFrom ?? '') || to !== (mission.validTo ?? '')
-  const submit = (event: FormEvent) => {
-    event.preventDefault()
-    if (!ok || !changed) return
-    update.mutate(
-      { id: mission.id, patch: { validFrom: from || null, validTo: to || null } },
-      {
-        onSuccess: () => {
-          toast({ tone: 'success', title: COPY.datesSaved, text: mission.title })
-          onClose()
-        },
+      ),
+    },
+    {
+      header: COPY.columns.period,
+      render: (m) => <span className="text-text-soft type-meta">{PERIOD_LABELS[m.period]}</span>,
+    },
+    {
+      header: COPY.columns.type,
+      render: (m) => {
+        const parameter = missionParameterText(m)
+        return (
+          <span className="text-text-soft type-meta">
+            {TYPE_LABELS[m.type]}
+            {parameter && <span className="text-text-muted"> · {parameter}</span>}
+          </span>
+        )
       },
-    )
-  }
+    },
+    {
+      header: COPY.columns.target,
+      end: true,
+      render: (m) => <span className="text-text tabular-nums type-meta-strong">{m.target}</span>,
+    },
+    {
+      header: COPY.columns.reward,
+      end: true,
+      render: (m) => <CreditAmount amount={m.reward} size="s" label={false} sign="+" />,
+    },
+    {
+      header: COPY.columns.validity,
+      render: (m) => (
+        <span className="text-text-soft tabular-nums type-meta">
+          {missionRange(m.validFrom, m.validTo)}
+        </span>
+      ),
+    },
+    {
+      header: COPY.columns.state,
+      render: (m) =>
+        m.active ? (
+          <StatusBadge tone="success">{COPY.active}</StatusBadge>
+        ) : (
+          <StatusBadge tone="muted">{COPY.inactive}</StatusBadge>
+        ),
+    },
+  ]
+
+  const tab = (value: 'ALL' | MissionPeriod, label: string, count: number) => (
+    <button
+      key={value}
+      type="button"
+      aria-pressed={period === value}
+      onClick={() => setPeriod(value)}
+      className={`inline-flex h-9 shrink-0 cursor-pointer items-center gap-2 rounded-pill border-0 px-3.5 type-meta-strong ${
+        period === value
+          ? 'bg-surface-3 text-gold-bright inset-ring inset-ring-gold/60'
+          : 'bg-transparent text-text-soft inset-ring inset-ring-line-soft hover:text-text'
+      }`}
+    >
+      {label}
+      <span className="text-text-muted tabular-nums">{count}</span>
+    </button>
+  )
+
   return (
-    <Dialog label={COPY.datesTitle(mission.title)} onClose={onClose} className="max-w-[32rem]">
-      <form noValidate onSubmit={submit} className="flex flex-col gap-5 px-6 pt-8 pb-6 md:px-8">
-        <div className="flex flex-col gap-2">
-          <h2 className="pr-12 type-h2-m text-text md:type-h2">{mission.title}</h2>
-          <p className="text-text-soft type-body">{COPY.datesText}</p>
-        </div>
-        {update.isError && <FormAlert>{missionErrorMessage(update.error)}</FormAlert>}
-        <div className="grid gap-4 sm:grid-cols-2">
-          <TextField
-            label={COPY.from}
-            type="date"
-            value={from}
-            onChange={(e) => setFrom(e.target.value)}
-          />
-          <TextField
-            label={COPY.to}
-            type="date"
-            value={to}
-            onChange={(e) => setTo(e.target.value)}
-            error={ok ? undefined : COPY.toBeforeFrom}
-          />
-        </div>
-        <div className="flex flex-wrap items-center justify-end gap-3">
-          <SecondaryButton onClick={onClose} className="w-36">
-            {COPY.cancel}
-          </SecondaryButton>
-          <GoldButton
-            type="submit"
-            disabled={!ok || !changed}
-            busy={update.isPending}
-            className="w-36"
-          >
-            {COPY.save}
-          </GoldButton>
-        </div>
-      </form>
-    </Dialog>
+    <ListPage title={COPY.title}>
+      <AdminHeader
+        title={COPY.title}
+        description={COPY.rule}
+        action={
+          <GoldLink to={PATHS.backofficeNewMission} className="w-56">
+            {COPY.newMission}
+          </GoldLink>
+        }
+      />
+      <fieldset className="m-0 mt-5 flex min-w-0 shrink-0 flex-wrap gap-2 border-0 p-0">
+        <legend className="sr-only">{COPY.periodFilter}</legend>
+        {tab('ALL', COPY.allPeriods, missions.length)}
+        {PERIODS.map((p) =>
+          tab(p, PERIOD_LABELS[p], missions.filter((m) => m.period === p).length),
+        )}
+      </fieldset>
+      <Toolbar count={BACKOFFICE_COPY.packs.count(shown.length, missions.length)}>
+        <SearchField
+          label={COPY.search}
+          placeholder={COPY.search}
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          className="w-72 max-sm:w-full"
+        />
+        <SelectField
+          variant="filter"
+          label={BACKOFFICE_COPY.catalog.state}
+          placeholder={BACKOFFICE_COPY.catalog.allStates}
+          options={[
+            { value: 'ALL', label: BACKOFFICE_COPY.catalog.allStates },
+            { value: 'ACTIVE', label: COPY.active },
+            { value: 'INACTIVE', label: COPY.inactive },
+          ]}
+          value={state}
+          onValueChange={(v) => setState(v as typeof state)}
+        />
+        {filtered && reset}
+      </Toolbar>
+      <AdminTable
+        label={COPY.title}
+        columns={columns}
+        template="minmax(11rem,1.6fr) 7.5rem minmax(9rem,1.2fr) 4.5rem 5rem 8.5rem 6.5rem"
+        minWidth="58rem"
+        rows={shown}
+        rowKey={(m) => m.id}
+        rowHref={(m) => backofficeMissionPath(m.id)}
+        rowLabel={(m) => `${BACKOFFICE_COPY.catalog.edit} ${m.title}`}
+        muted={(m) => !m.active}
+        empty={
+          <span className="flex flex-col items-center gap-3">
+            {COPY.empty}
+            {filtered && reset}
+          </span>
+        }
+      />
+    </ListPage>
   )
 }

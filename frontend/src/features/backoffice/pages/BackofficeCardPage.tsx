@@ -1,14 +1,11 @@
-import { useState, type ReactNode } from 'react'
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
+import { useState } from 'react'
+import { useNavigate, useParams, useSearchParams } from 'react-router'
 import { PATHS, backofficeCardPath } from '@/app/paths'
 import { cardArtUrl, cardCodeFromImage } from '@/components/game/cardArt'
 import { GameCard } from '@/components/game/GameCard'
 import { Dialog } from '@/components/overlay/Dialog'
 import { useToast } from '@/components/overlay/toast'
-import { TilePanel } from '@/components/panels/TilePanel'
 import { FormAlert } from '@/components/ui/FormAlert'
-import { GoldButton } from '@/components/ui/GoldButton'
-import { Icon } from '@/components/ui/Icon'
 import { SecondaryButton } from '@/components/ui/SecondaryButton'
 import { SelectField } from '@/components/ui/SelectField'
 import { TertiaryButton } from '@/components/ui/TertiaryButton'
@@ -21,6 +18,18 @@ import type {
   BackofficeCardInput,
   BackofficeCatalog,
 } from '@/features/backoffice/api'
+import {
+  AdminHeader,
+  AsideTitle,
+  DangerAction,
+  DangerZone,
+  EditPage,
+  FormSection,
+  LockedField,
+  SaveBar,
+  StatusBadge,
+} from '@/features/backoffice/components/AdminLayout'
+import { useUnsavedChanges } from '@/features/backoffice/components/unsavedGuardContext'
 import { BACKOFFICE_COPY, cardErrorMessage } from '@/features/backoffice/messages'
 import { useBackofficeCardActions, useBackofficeCards } from '@/features/backoffice/queries'
 import type { CardDefinition } from '@/features/cards/types'
@@ -84,26 +93,12 @@ function previewCard(
   }
 }
 
-/** Un campo che si ricava da altri: si legge, non si scrive. */
-function Derived({ label, value, hint }: { label: string; value: string; hint: string }) {
-  return (
-    <div className="flex flex-col gap-2">
-      <span className="text-text-soft type-meta-strong">{label}</span>
-      <span className="flex h-11 items-center justify-between rounded-control bg-field-bg/50 px-4 text-text-soft inset-ring inset-ring-text/15 type-body">
-        {value}
-        <Icon name="bloccato" size={16} className="text-text-muted" />
-      </span>
-      <span className="text-text-muted type-caption">{hint}</span>
-    </div>
-  )
-}
-
 /**
- * Backoffice · Carta (S12, tavola Backoffice-Carta): modifica o creazione di una Creatura o di un
- * Ascendente. Si scelgono pianeta (solo Creature), segno e Casa; rarità ed elemento ne derivano
- * (V7) e sono bloccati; numero e file dell'illustrazione si scrivono. I valori li calcola il server
- * (si vedono, non si scrivono). A destra l'anteprima come nel gioco. In testa Annulla e Salva con
- * «Modifiche non salvate»; in fondo «Togli dal catalogo» (con conferma) o «Rimetti».
+ * Backoffice · Carta (S12): modifica o creazione di una Creatura o di un Ascendente, sullo schema
+ * comune delle pagine di modifica. Sezioni: Identità (pianeta, segno, Casa; rarità ed elemento ne
+ * derivano e sono bloccati), Stampa (numero, file dell'illustrazione), Valori (li calcola il server).
+ * A destra l'anteprima come nel gioco; in fondo la barra Salva e la zona pericolosa (togli dal
+ * catalogo, con conferma / rimetti).
  *
  * Della tavola mancano, perché il backend non li ha: la citazione, il caricamento dell'immagine e
  * il confronto «valori stampati / regole».
@@ -117,27 +112,23 @@ export function BackofficeCardPage() {
 
   if (!isNew && !entry)
     return (
-      <Frame>
-        <p className="mt-10 text-text-soft type-body">{COPY.notFound}</p>
-        <Link to={PATHS.backoffice} className="mt-3 text-gold-bright type-meta-strong">
-          {COPY.catalog} ›
-        </Link>
-      </Frame>
+      <EditPage
+        title={COPY.notFound}
+        header={
+          <AdminHeader
+            crumbs={[{ label: COPY.catalog, to: PATHS.backoffice }]}
+            title={COPY.notFound}
+          />
+        }
+      >
+        {null}
+      </EditPage>
     )
 
   const type: CardType =
     entry?.card.type ?? (params.get('tipo') === 'ASCENDANT' ? 'ASCENDANT' : 'CREATURE')
   // La chiave rimette il modulo com'era quando cambia la carta (o dopo una creazione)
   return <CardEditor key={entry?.id ?? 'nuova'} entry={entry} type={type} catalog={catalog} />
-}
-
-/** Il contenitore della pagina. */
-function Frame({ children }: { children: ReactNode }) {
-  return (
-    <main className="mx-auto flex w-full max-w-[90rem] flex-col px-4 pt-5 pb-10 md:pt-[calc(var(--shell-top)+1.25rem)] xl:px-8">
-      {children}
-    </main>
-  )
 }
 
 function CardEditor({
@@ -162,18 +153,26 @@ function CardEditor({
   }
 
   const preview = previewCard(form, type, catalog, entry?.id ?? 0)
-  const dirty = JSON.stringify(form) !== JSON.stringify(initial)
-  const complete =
-    form.signId !== '' &&
-    (!creature || form.planetId !== '') &&
-    form.number.trim() !== '' &&
-    form.imgId.trim() !== ''
+  const dirty = entry === null || JSON.stringify(form) !== JSON.stringify(initial)
+  const changed = JSON.stringify(form) !== JSON.stringify(initial)
+  const go = useUnsavedChanges(changed)
+  // Cosa manca per salvare; l'errore del server non spegne Salva (si può riprovare)
+  const missing =
+    form.signId === '' || (creature && form.planetId === '')
+      ? creature
+        ? COPY.missingIdentity
+        : COPY.missingSign
+      : form.number.trim() === '' || form.imgId.trim() === ''
+        ? COPY.missingPrint
+        : null
+  const problem = missing ?? (save.isError ? cardErrorMessage(save.error) : null)
+  const canSave = dirty && missing === null
   const imageMissing = form.imgId.trim() !== '' && preview !== null && preview.imageUrl === null
   const listPath = creature ? PATHS.backoffice : PATHS.backofficeAscendants
-  const title = preview?.name ?? (creature ? COPY.newCreature : COPY.newAscendant)
+  const title = entry?.card.name ?? (creature ? COPY.newCreature : COPY.newAscendant)
 
   const submit = () => {
-    if (!complete) return
+    if (!canSave) return
     const input: BackofficeCardInput = {
       type,
       house: creature ? form.house : null,
@@ -215,168 +214,47 @@ function CardEditor({
   const planetOptions = catalog.planets.map((p) => ({ value: String(p.id), label: p.name }))
 
   return (
-    <Frame>
-      <title>{`${title} · Backoffice · Zodiax Arena`}</title>
-      <nav aria-label="Percorso" className="flex items-center gap-2 type-meta">
-        <Link
-          to={listPath}
-          className="text-gold-bright no-underline type-meta-strong hover:underline"
-        >
-          {creature ? COPY.catalog : COPY.ascendants}
-        </Link>
-        <Icon name="avanti" size={14} className="text-text-muted" />
-        <span className="text-text-soft">
-          {entry
-            ? `${entry.number} ${entry.card.name}`
-            : creature
-              ? COPY.newCreature
-              : COPY.newAscendant}
-        </span>
-      </nav>
-
-      <header className="mt-2 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-text type-h1-m xl:type-h1">{title}</h1>
-          {preview && (
-            <p className="mt-1 text-text-soft type-meta">
-              {TIER_LABELS[preview.tier]}
-              {preview.house && ` · Casa ${preview.house}`}
-              {entry && !entry.active && ` · ${BACKOFFICE_COPY.catalog.inactive}`}
-            </p>
-          )}
-        </div>
-        <div className="flex flex-wrap items-center gap-3">
-          {dirty && <span className="text-text-soft type-meta">{COPY.unsaved}</span>}
-          <SecondaryButton
-            onClick={() => (entry ? setForm(initial) : navigate(listPath))}
-            disabled={entry !== null && !dirty}
-            className="w-36"
-          >
-            {COPY.cancel}
-          </SecondaryButton>
-          <GoldButton
-            onClick={submit}
-            disabled={!complete || (entry !== null && !dirty)}
-            busy={save.isPending}
-            className="w-36"
-          >
-            {COPY.save}
-          </GoldButton>
-        </div>
-      </header>
-
-      <div className="mt-6 grid items-start gap-8 xl:grid-cols-[minmax(0,1fr)_22rem]">
-        <TilePanel>
-          <div className="flex flex-col gap-6 px-6 py-6 md:px-7">
-            {save.isError && <FormAlert>{cardErrorMessage(save.error)}</FormAlert>}
-            {!complete && dirty && (
-              <p className="text-text-muted type-meta">{COPY.required.missing}</p>
-            )}
-
-            <div className="grid gap-x-6 gap-y-5 md:grid-cols-2">
-              {creature ? (
-                <SelectField
-                  label={COPY.planet}
-                  placeholder={COPY.choose}
-                  options={planetOptions}
-                  value={form.planetId}
-                  onValueChange={(planetId) => set({ planetId })}
-                />
-              ) : (
-                <Derived label={COPY.type} value="Ascendente" hint="Senza pianeta e senza Casa" />
-              )}
-              <Derived
-                label={COPY.tier}
-                value={preview ? TIER_LABELS[preview.tier] : '—'}
-                hint={creature ? COPY.tierHint : 'Gli Ascendenti hanno una rarità propria'}
-              />
-              <SelectField
-                label={COPY.sign}
-                placeholder={COPY.choose}
-                options={signOptions}
-                value={form.signId}
-                onValueChange={(signId) => set({ signId })}
-              />
-              <Derived
-                label={COPY.element}
-                value={preview ? ELEMENT_LABELS[preview.element] : '—'}
-                hint={COPY.elementHint}
-              />
-              {creature && (
-                <SelectField
-                  label={COPY.house}
-                  placeholder={COPY.choose}
-                  options={HOUSES}
-                  value={form.house}
-                  onValueChange={(house) => set({ house })}
-                />
-              )}
-              <TextField
-                label={COPY.number}
-                value={form.number}
-                maxLength={10}
-                onChange={(e) => set({ number: e.target.value })}
-                hint={COPY.numberHint}
-              />
-            </div>
-
-            <TextField
-              label={COPY.image}
-              value={form.imgId}
-              onChange={(e) => set({ imgId: e.target.value })}
-              hint={imageMissing ? COPY.imageMissing : COPY.imageHint}
-              spellCheck={false}
+    <EditPage
+      title={title}
+      header={
+        <AdminHeader
+          crumbs={[
+            { label: creature ? COPY.catalog : COPY.ascendants, to: listPath },
+            { label: entry ? `${entry.number} ${entry.card.name}` : title },
+          ]}
+          title={title}
+          meta={
+            entry &&
+            (entry.active ? (
+              <StatusBadge tone="success">{BACKOFFICE_COPY.catalog.active}</StatusBadge>
+            ) : (
+              <StatusBadge tone="muted">{BACKOFFICE_COPY.catalog.inactive}</StatusBadge>
+            ))
+          }
+          description={
+            entry
+              ? [TIER_LABELS[entry.card.tier], entry.card.house && `Casa ${entry.card.house}`]
+                  .filter(Boolean)
+                  .join(' · ')
+              : creature
+                ? COPY.newCreatureText
+                : COPY.newAscendantText
+          }
+        />
+      }
+      aside={
+        <>
+          <AsideTitle>{COPY.preview}</AsideTitle>
+          <div className="flex justify-center">
+            <GameCard
+              size="l"
+              imageUrl={preview?.imageUrl ?? null}
+              label={preview?.name ?? title}
+              aura={preview && preview.imageUrl ? preview.tier : undefined}
+              dimmed={entry !== null && !entry.active}
             />
-
-            {creature && preview && (
-              <div className="flex flex-col gap-2 border-t border-line-soft pt-5">
-                <span className="text-text-soft type-meta-strong">{COPY.stats}</span>
-                <StatPills card={preview} />
-                <span className="text-text-muted type-caption">{COPY.statsHint}</span>
-              </div>
-            )}
-
-            {entry && (
-              <div className="flex flex-col gap-3 border-t border-line-soft pt-5">
-                {!entry.active && <p className="text-text-soft type-meta">{COPY.inactiveNote}</p>}
-                {stateError && !confirming && <FormAlert>{cardErrorMessage(stateError)}</FormAlert>}
-                <span>
-                  {entry.active ? (
-                    <TertiaryButton
-                      tone="risk"
-                      icon="elimina"
-                      onClick={() => {
-                        deactivate.reset()
-                        setConfirming(true)
-                      }}
-                    >
-                      {COPY.deactivate}
-                    </TertiaryButton>
-                  ) : (
-                    <TertiaryButton
-                      icon="ricicla"
-                      onClick={toggleActive}
-                      disabled={restore.isPending}
-                    >
-                      {COPY.restore}
-                    </TertiaryButton>
-                  )}
-                </span>
-              </div>
-            )}
           </div>
-        </TilePanel>
-
-        <aside aria-label={COPY.preview} className="flex flex-col items-center gap-5">
-          <span className="type-eyebrow tracking-[0.14em] text-gold uppercase">{COPY.preview}</span>
-          <GameCard
-            size="l"
-            imageUrl={preview?.imageUrl ?? null}
-            label={preview?.name ?? title}
-            aura={preview && preview.imageUrl ? preview.tier : undefined}
-            dimmed={entry !== null && !entry.active}
-          />
-          <div className="flex items-center gap-4">
+          <div className="flex items-center justify-center gap-4">
             <GameCard
               size="xs"
               imageUrl={preview?.imageUrl ?? null}
@@ -384,8 +262,128 @@ function CardEditor({
             />
             <span className="max-w-40 text-text-muted type-caption">{COPY.previewSmall}</span>
           </div>
-        </aside>
-      </div>
+        </>
+      }
+    >
+      <FormSection title={COPY.identity} description={COPY.identityText}>
+        <div className="grid gap-x-6 gap-y-5 md:grid-cols-2">
+          {creature ? (
+            <SelectField
+              label={COPY.planet}
+              placeholder={COPY.choose}
+              options={planetOptions}
+              value={form.planetId}
+              onValueChange={(planetId) => set({ planetId })}
+            />
+          ) : (
+            <LockedField
+              label={COPY.type}
+              value={COPY.ascendantType}
+              hint={COPY.ascendantTypeHint}
+            />
+          )}
+          <LockedField
+            label={COPY.tier}
+            value={preview ? TIER_LABELS[preview.tier] : '—'}
+            hint={creature ? COPY.tierHint : COPY.ascendantTierHint}
+          />
+          <SelectField
+            label={COPY.sign}
+            placeholder={COPY.choose}
+            options={signOptions}
+            value={form.signId}
+            onValueChange={(signId) => set({ signId })}
+          />
+          <LockedField
+            label={COPY.element}
+            value={preview ? ELEMENT_LABELS[preview.element] : '—'}
+            hint={COPY.elementHint}
+          />
+          {creature && (
+            <SelectField
+              label={COPY.house}
+              placeholder={COPY.choose}
+              options={HOUSES}
+              value={form.house}
+              onValueChange={(house) => set({ house })}
+            />
+          )}
+        </div>
+      </FormSection>
+
+      <FormSection title={COPY.print} description={COPY.printText}>
+        <div className="grid gap-x-6 gap-y-5 md:grid-cols-[10rem_minmax(0,1fr)]">
+          <TextField
+            label={COPY.number}
+            value={form.number}
+            maxLength={10}
+            onChange={(e) => set({ number: e.target.value })}
+            hint={COPY.numberHint}
+          />
+          <TextField
+            label={COPY.image}
+            value={form.imgId}
+            onChange={(e) => set({ imgId: e.target.value })}
+            hint={imageMissing ? COPY.imageMissing : COPY.imageHint}
+            spellCheck={false}
+          />
+        </div>
+      </FormSection>
+
+      {creature && (
+        <FormSection title={COPY.stats} description={COPY.statsHint}>
+          {preview ? (
+            <StatPills card={preview} />
+          ) : (
+            <span className="text-text-muted type-meta">—</span>
+          )}
+        </FormSection>
+      )}
+
+      {entry && (
+        <DangerZone>
+          {stateError && !confirming && <FormAlert>{cardErrorMessage(stateError)}</FormAlert>}
+          {entry.active ? (
+            <DangerAction
+              title={COPY.deactivate}
+              text={COPY.deactivateText}
+              action={
+                <TertiaryButton
+                  tone="risk"
+                  icon="elimina"
+                  onClick={() => {
+                    deactivate.reset()
+                    setConfirming(true)
+                  }}
+                >
+                  {COPY.deactivate}
+                </TertiaryButton>
+              }
+            />
+          ) : (
+            <DangerAction
+              title={COPY.restore}
+              text={COPY.inactiveNote}
+              action={
+                <TertiaryButton icon="ricicla" onClick={toggleActive} disabled={restore.isPending}>
+                  {COPY.restore}
+                </TertiaryButton>
+              }
+            />
+          )}
+        </DangerZone>
+      )}
+
+      <SaveBar
+        visible={dirty}
+        isNew={entry === null}
+        problem={problem}
+        saving={save.isPending}
+        canSave={canSave}
+        saveLabel={entry ? COPY.save : COPY.create}
+        onSave={submit}
+        onCancel={() => (entry ? setForm(initial) : go(listPath))}
+      />
 
       {confirming && entry && (
         <Dialog
@@ -415,6 +413,6 @@ function CardEditor({
           </div>
         </Dialog>
       )}
-    </Frame>
+    </EditPage>
   )
 }
