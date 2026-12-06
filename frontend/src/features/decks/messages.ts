@@ -2,6 +2,11 @@ import { plural } from '@/lib/plural'
 
 /** Testi del Cielo (tavole Collezione-Cielo, Collezione-Cielo-Problemi, Collezione-Cielo-Errore). */
 export const SKY_COPY = {
+  /** "Usa nel Cielo": la carta è nella casella ma non ancora salvata. */
+  placedTitle: (card: string) => `${card} è nel Cielo`,
+  placedInstead: (old: string) =>
+    `Al posto di ${old}. Salva per tenerla, Annulla per tornare com'era.`,
+  placedEmpty: "Salva per tenerla, Annulla per tornare com'era.",
   title: 'Il tuo Cielo',
   deckChoiceLabel: 'I tuoi Cieli',
   deckChoicePlaceholder: 'Scegli un Cielo',
