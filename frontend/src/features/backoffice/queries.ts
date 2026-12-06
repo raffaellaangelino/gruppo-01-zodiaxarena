@@ -2,13 +2,22 @@ import { queryOptions, useMutation, useQueryClient, useSuspenseQuery } from '@ta
 import {
   createBackofficeCard,
   deactivateBackofficeCard,
+  deleteBackofficePack,
   fetchBackofficeCards,
+  fetchBackofficePacks,
   restoreBackofficeCard,
+  restoreBackofficePack,
+  retireBackofficePack,
+  saveBackofficePack,
   updateBackofficeCard,
   type BackofficeCardInput,
   type BackofficeCatalog,
+  type BackofficePack,
+  type BackofficePackInput,
 } from '@/features/backoffice/api'
 import { catalogQuery } from '@/features/cards/queries'
+import { HOME_KEY } from '@/features/home/keys'
+import { SHOP_KEY } from '@/features/shop/queries'
 
 /** Chiave delle carte del backoffice. */
 export const BACKOFFICE_CARDS_KEY = ['backoffice', 'cards'] as const
@@ -45,5 +54,45 @@ export function useBackofficeCardActions() {
     }),
     deactivate: useMutation({ mutationFn: deactivateBackofficeCard, onSuccess: refresh }),
     restore: useMutation({ mutationFn: restoreBackofficeCard, onSuccess: refresh }),
+  }
+}
+
+/** Chiave dei pacchetti del backoffice. */
+export const BACKOFFICE_PACKS_KEY = ['backoffice', 'packs'] as const
+
+/** Richiesta dei pacchetti del backoffice (in vendita e ritirati). */
+export const backofficePacksQuery = queryOptions({
+  queryKey: BACKOFFICE_PACKS_KEY,
+  queryFn: ({ signal }) => fetchBackofficePacks(signal),
+})
+
+/** I pacchetti del backoffice, già pronti. */
+export function useBackofficePacks(): BackofficePack[] {
+  return useSuspenseQuery(backofficePacksQuery).data
+}
+
+/**
+ * Salvare, ritirare, rimettere ed eliminare un pacchetto. Dopo, si riscaricano i pacchetti del
+ * backoffice, il Negozio e la Home (che mostra quanti pacchetti puoi aprire).
+ *
+ * @returns Le mutazioni.
+ */
+export function useBackofficePackActions() {
+  const queryClient = useQueryClient()
+  const refresh = () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: BACKOFFICE_PACKS_KEY }),
+      queryClient.invalidateQueries({ queryKey: SHOP_KEY }),
+      queryClient.invalidateQueries({ queryKey: HOME_KEY }),
+    ])
+  return {
+    save: useMutation({
+      mutationFn: ({ id, input }: { id: number | null; input: BackofficePackInput }) =>
+        saveBackofficePack(id, input),
+      onSuccess: refresh,
+    }),
+    retire: useMutation({ mutationFn: retireBackofficePack, onSuccess: refresh }),
+    restore: useMutation({ mutationFn: restoreBackofficePack, onSuccess: refresh }),
+    remove: useMutation({ mutationFn: deleteBackofficePack, onSuccess: refresh }),
   }
 }

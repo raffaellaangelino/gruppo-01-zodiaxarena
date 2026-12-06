@@ -1,6 +1,7 @@
 import type { CardType } from '@/domain/game'
 import { toCardDefinition, type CardDefinitionDto } from '@/features/cards/dto'
 import type { CardDefinition } from '@/features/cards/types'
+import type { SlotType, StarTier } from '@/features/shop/types'
 import { request } from '@/lib/http'
 
 /** Carta del catalogo vista dal backoffice: con numero, codice e gli id di segno e pianeta. */
@@ -133,4 +134,70 @@ export async function deactivateBackofficeCard(id: number): Promise<void> {
 /** Rimette una carta nel catalogo: `POST /api/backoffice/cards/{id}/restore`. */
 export async function restoreBackofficeCard(id: number): Promise<void> {
   await request<unknown>(`/backoffice/cards/${id}/restore`, { method: 'POST' })
+}
+
+/** Un pacchetto come lo manda il backoffice (`BackofficePackDto`). */
+export interface BackofficePack {
+  id: number
+  code: string
+  name: string
+  /** Una riga sotto il nome nel Negozio ("Il pacchetto di tutti i giorni"). */
+  role: string | null
+  price: number
+  purchaseLimit: 'NONE' | 'ONCE_PER_LUNAR_CYCLE'
+  /** Da quando è in vendita; `null` = subito. */
+  releasedAt: string | null
+  /** Falso se è ritirato dal Negozio. */
+  active: boolean
+  /** Posizione nel Negozio. */
+  sortOrder: number
+  slots: { slotNumber: number; slotType: SlotType }[]
+  /** Probabilità della Stella, da 0 a 1 (somma 1). */
+  starOdds: { rarity: StarTier; probability: number }[]
+}
+
+/** Dati di un pacchetto da salvare (uguali alla risposta, senza id). */
+export type BackofficePackInput = Omit<BackofficePack, 'id'>
+
+/**
+ * Tutti i pacchetti, in vendita e ritirati: `GET /api/backoffice/packs`.
+ *
+ * @throws {ApiError} 404 se il giocatore non è admin.
+ */
+export function fetchBackofficePacks(signal?: AbortSignal): Promise<BackofficePack[]> {
+  return request<BackofficePack[]>('/backoffice/packs', { signal })
+}
+
+/**
+ * Crea o modifica un pacchetto (`POST` / `PUT /api/backoffice/packs[/{id}]`); la modifica
+ * sostituisce slot e probabilità.
+ *
+ * @throws {ApiError} 409 `PACK_CODE_TAKEN`, 409 `INVALID_PACK_CONFIGURATION`.
+ */
+export function saveBackofficePack(
+  id: number | null,
+  input: BackofficePackInput,
+): Promise<BackofficePack> {
+  return id === null
+    ? request<BackofficePack>('/backoffice/packs', { method: 'POST', body: input })
+    : request<BackofficePack>(`/backoffice/packs/${id}`, { method: 'PUT', body: input })
+}
+
+/** Ritira un pacchetto dal Negozio (resta lo storico): `POST /api/backoffice/packs/{id}/retire`. */
+export async function retireBackofficePack(id: number): Promise<void> {
+  await request<unknown>(`/backoffice/packs/${id}/retire`, { method: 'POST' })
+}
+
+/** Rimette in vendita un pacchetto ritirato: `POST /api/backoffice/packs/{id}/restore`. */
+export async function restoreBackofficePack(id: number): Promise<void> {
+  await request<unknown>(`/backoffice/packs/${id}/restore`, { method: 'POST' })
+}
+
+/**
+ * Elimina un pacchetto mai aperto: `DELETE /api/backoffice/packs/{id}`.
+ *
+ * @throws {ApiError} 409 `CONFLICT` se qualcuno l'ha già aperto (allora si ritira).
+ */
+export async function deleteBackofficePack(id: number): Promise<void> {
+  await request<unknown>(`/backoffice/packs/${id}`, { method: 'DELETE' })
 }
