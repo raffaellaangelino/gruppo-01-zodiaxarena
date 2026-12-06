@@ -69,3 +69,63 @@ export const PROFILE_COPY = {
     back: 'Vai agli amici',
   },
 } as const
+
+/** Come si dice "le creature di quell'elemento": di Fuoco, d'Acqua, di Terra, d'Aria. */
+const OF_ELEMENT = { FIRE: 'di Fuoco', WATER: "d'Acqua", EARTH: 'di Terra', AIR: "d'Aria" } as const
+
+/** Testi della pagina Fazione (X06, tavole Fazione e Fazione-Chiusa). */
+export const FACTION_COPY = {
+  title: 'Fazione',
+  hint: 'Il Dio dà il suo potere alle creature del suo elemento nel tuo Cielo.',
+  /** @param left "2 giorni" o "5 ore". */
+  open: (left: string) => ({ lead: 'Luna piena:', text: 'puoi cambiare Fazione per', left }),
+  /** @param days Giorni alla prossima luna piena. */
+  closed: (days: number) => ({
+    text: 'Potrai cambiare Fazione alla prossima luna piena,',
+    left: days <= 0 ? 'oggi' : `tra ${plural(days, 'giorno', 'giorni')}`,
+  }),
+  /** @param days Giorni alla prossima luna piena, `null` se non si sa. */
+  changed: (days: number | null) => ({
+    text:
+      days === null
+        ? 'Hai già cambiato Fazione: potrai cambiarla di nuovo alla prossima luna piena.'
+        : 'Hai già cambiato Fazione: potrai cambiarla di nuovo alla prossima luna piena,',
+    left: days === null ? '' : days <= 0 ? 'oggi' : `tra ${plural(days, 'giorno', 'giorni')}`,
+  }),
+  /** @param n Giorni rimasti. */
+  daysLeft: (n: number) => (n === 1 ? 'altro 1 giorno' : `altri ${n} giorni`),
+  /** @param n Ore rimaste. */
+  hoursLeft: (n: number) => (n === 1 ? "un'altra ora" : `altre ${n} ore`),
+  yours: 'La tua Fazione',
+  chosen: 'Scelta',
+  /** @param god Nome del Dio. */
+  choose: (god: string) => `Scegli ${god}`,
+  /** @param god Nome del Dio. */
+  chooseLabel: (god: string) => `Scegli ${god} come nuova Fazione`,
+  /** @param god Nome del Dio. */
+  stay: (god: string) => `Resta con ${god}`,
+  /** @param god Nome del Dio. */
+  impactTitle: (god: string) => `Se scegli ${god}, nei tuoi Cieli`,
+  /** @param current Il Dio di adesso. */
+  warning: (current: string) =>
+    `Fino alla prossima luna piena non potrai cambiare di nuovo. Le sfide già inviate restano con ${current}.`,
+  /** @param n Creature. @param element Elemento. */
+  creatures: (n: number, element: keyof typeof OF_ELEMENT) =>
+    `${plural(n, 'creatura', 'creature')} ${OF_ELEMENT[element]}`,
+  /** @param n Creature (per il verbo). */
+  lose: (n: number) => (n === 1 ? 'perde' : 'perdono'),
+  /** @param n Creature (per il verbo). */
+  gain: (n: number) => (n === 1 ? 'guadagna' : 'guadagnano'),
+  noChange: 'nessuna creatura cambia',
+  /** @param atk Bonus ATK. @param def Bonus DEF. */
+  bonus: (atk: number, def: number) =>
+    [atk > 0 ? `+${atk} ATK` : '', def > 0 ? `+${def} DEF` : ''].filter(Boolean).join(' e '),
+  /** @param god Nome del Dio. */
+  done: (god: string) => `Ora sei con ${god}`,
+  doneText: 'Il nuovo potere vale per le sfide che invii da adesso.',
+  errors: {
+    FACTION_WINDOW_CLOSED: 'La luna piena è finita: la finestra di cambio si è chiusa.',
+    FACTION_ALREADY_CHANGED: 'Hai già cambiato Fazione in questa luna piena.',
+    failed: 'Non siamo riusciti a cambiare Fazione. Controlla la connessione e riprova.',
+  },
+} as const

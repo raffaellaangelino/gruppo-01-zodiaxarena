@@ -1,5 +1,6 @@
 import { queryOptions, useMutation, useQueryClient, useSuspenseQuery } from '@tanstack/react-query'
 import { fetchPlayerSummary } from '@/features/player/api'
+import { fetchFactions, fetchMyFaction } from '@/features/player/faction'
 import {
   fetchMyProfile,
   fetchPublicProfile,
@@ -73,3 +74,16 @@ export function useSaveShowcase() {
       ),
   })
 }
+
+/** I quattro Dei con i loro bonus: cambiano di rado, si scaricano una volta per sessione. */
+export const factionsQuery = queryOptions({
+  queryKey: ['factions'],
+  queryFn: ({ signal }) => fetchFactions(signal),
+  staleTime: Infinity,
+})
+
+/** La tua Fazione e la finestra della luna piena: si riscarica a ogni apertura della pagina. */
+export const myFactionQuery = queryOptions({
+  queryKey: ['player', 'faction'],
+  queryFn: ({ signal }) => fetchMyFaction(signal),
+})

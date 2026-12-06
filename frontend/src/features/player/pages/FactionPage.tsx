@@ -1,64 +1,107 @@
+import { useEffect, useRef, useState } from 'react'
+import { useQuery, useSuspenseQuery } from '@tanstack/react-query'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { PorticoBackdrop } from '@/components/layout/PorticoBackdrop'
+import { TilePanel } from '@/components/panels/TilePanel'
+import { useToast } from '@/components/overlay/toast'
+import { FormAlert } from '@/components/ui/FormAlert'
+import { GoldButton } from '@/components/ui/GoldButton'
 import { Icon } from '@/components/ui/Icon'
+import { SecondaryButton } from '@/components/ui/SecondaryButton'
 import type { GodCode } from '@/domain/game'
+import { GOD_LABELS } from '@/domain/labels'
 import { GOD_ELEMENT } from '@/domain/rules'
-import { useMyDeck } from '@/features/decks/queries'
 import { GodPanel } from '@/features/onboarding/components/GodPanel'
-import { usePlayerSummary } from '@/features/player/queries'
+import type { FactionInfo, MyFaction } from '@/features/player/faction'
+import { useChangeFaction } from '@/features/player/hooks/useChangeFaction'
+import { FACTION_COPY as COPY } from '@/features/player/messages'
+import { homeSummaryQuery } from '@/features/home/queries'
+import { factionsQuery, myFactionQuery, usePlayerSummary } from '@/features/player/queries'
+import { useMyDeck } from '@/features/decks/queries'
+import { ApiError } from '@/lib/http'
+import { calendarDaysUntil, parseApiDate } from '@/lib/dates'
 
 /** I quattro Dei, nell'ordine della tavola. */
 const GODS: GodCode[] = ['EFESTO', 'POSEIDONE', 'DEMETRA', 'ERA']
 
+const HOUR_MS = 60 * 60 * 1000
+
 /**
- * Fazione (tavole Fazione e Fazione-Chiusa): i quattro Dei con il loro ritratto, il regno, i segni
- * e il potere (lo stesso pannello della scelta iniziale), la tua Fazione accesa con "La tua
- * Fazione" e, sotto ogni Dio, quante creature del tuo Cielo ne riceverebbero il potere.
+ * Quanto resta della finestra aperta (72 ore): nell'ultimo giorno in ore, prima in giorni
+ * arrotondati ("altri 2 giorni" anche se mancano 2 giorni e 10 minuti).
+ */
+function timeLeft(closesAt: string): string {
+  const ms = parseApiDate(closesAt) - Date.now()
+  return ms < 24 * HOUR_MS
+    ? COPY.hoursLeft(Math.max(1, Math.ceil(ms / HOUR_MS)))
+    : COPY.daysLeft(Math.max(1, Math.round(ms / (24 * HOUR_MS))))
+}
+
+/**
+ * Fazione (X06, tavole Fazione e Fazione-Chiusa): i quattro Dei con ritratto, regno, segni e
+ * potere, la tua Fazione accesa e, sotto ogni Dio, quante creature del tuo Cielo ne
+ * riceverebbero il potere. Le date della luna piena vengono dal backend (§11.2).
  *
- * Il cambio di Fazione alla luna piena non c'è ancora nel backend (oggi si sceglie una volta sola,
- * e non sa quando cade la luna piena): la pagina lo dice senza inventare giorni, come la tavola
- * Fazione-Chiusa con la finestra chiusa.
+ * - Finestra aperta: tocchi un Dio, si accende ("Scelta") e in basso compare cosa cambia in ogni
+ *   tuo Cielo (chi perde e chi guadagna il bonus, con i valori di `/api/factions`), l'avviso che
+ *   fino alla prossima luna piena non si cambia più (D-015: le sfide già inviate restano con il
+ *   Dio di prima), "Resta con…" e "Scegli…".
+ * - Finestra chiusa, o Fazione già cambiata in questa luna piena: i Dei si guardano ma non si
+ *   scelgono, e la testata dice quando si potrà.
  */
 export function FactionPage() {
-  const { faction } = usePlayerSummary()
+  const player = usePlayerSummary()
+  const state = useSuspenseQuery(myFactionQuery).data
+  const factions = useQuery(factionsQuery).data ?? []
+  const nextFullMoon = useQuery(homeSummaryQuery).data?.fullMoon?.nextAt ?? null
   const { deck } = useMyDeck()
+  const [selected, setSelected] = useState<GodCode | null>(null)
+
+  const current = state.current?.god ?? player.faction?.god ?? null
+  const canChange = state.window.open && !state.changedThisCycle && current !== null
   const creatures = deck?.cards.filter((c) => c.type === 'CREATURE') ?? []
   const inSky = (god: GodCode) => creatures.filter((c) => c.element === GOD_ELEMENT[god]).length
+  const choice = canChange && selected && selected !== current ? selected : null
 
   return (
-    <main className="mx-auto w-full max-w-[90rem] px-4 pt-(--shell-top) pb-[calc(var(--shell-bottom)+2rem)] xl:px-8">
+    <main className="mx-auto flex min-h-dvh w-full max-w-[90rem] flex-col px-4 pt-(--shell-top) pb-[calc(var(--shell-bottom)+2rem)] xl:px-8">
       <title>Fazione · Zodiax Arena</title>
       <PorticoBackdrop />
       <PageHeader
-        title="Fazione"
-        aside={
-          <p className="text-text-soft type-meta">
-            Il Dio dà il suo potere alle creature del suo elemento nel tuo Cielo.
-          </p>
-        }
+        title={COPY.title}
+        aside={<p className="text-text-soft type-meta">{COPY.hint}</p>}
       >
-        <p className="flex items-center gap-2 text-text type-body">
-          <Icon name="luna-piena" size={18} className="shrink-0 text-gold" />
-          Il cambio di Fazione si apre con la luna piena.
-        </p>
+        <StatusLine state={state} canChange={canChange} nextFullMoon={nextFullMoon} />
       </PageHeader>
 
       <ul className="mt-6 grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
         {GODS.map((god) => {
-          const mine = faction?.god === god
+          const mine = current === god
+          const picked = choice === god
           const n = inSky(god)
+          const selectable = canChange && !mine
           return (
-            <li key={god} className={`relative flex flex-col ${mine ? '' : 'opacity-75'}`}>
-              {mine && (
-                // Il segno della tua Fazione sta dentro il ritratto, lontano dalla cornice
-                <span className="absolute top-5 left-5 z-10 rounded-pill bg-bg-deep/85 px-2.5 py-0.5 tracking-[0.08em] text-gold-bright uppercase type-badge inset-ring inset-ring-gold">
-                  La tua Fazione
+            <li
+              key={god}
+              className={`relative flex flex-col ${mine || picked || selectable ? '' : 'opacity-75'}`}
+            >
+              {(mine || picked) && (
+                // Il segno sta dentro il ritratto, lontano dalla cornice
+                <span
+                  className={`absolute top-5 left-5 z-10 rounded-pill px-2.5 py-0.5 tracking-[0.08em] uppercase type-badge ${
+                    picked
+                      ? 'bg-(image:--za-btn-gold) text-bg'
+                      : 'bg-bg-deep/85 text-gold-bright inset-ring inset-ring-gold'
+                  }`}
+                >
+                  {picked ? COPY.chosen : COPY.yours}
                 </span>
               )}
               <GodPanel
                 god={god}
                 headingLevel="h2"
-                className={`h-full ${mine ? 'tile-panel--glow' : ''}`}
+                compactWhenShort
+                className={`h-full ${mine && !choice ? 'tile-panel--glow' : ''} ${picked ? 'tile-panel--glow' : ''}`}
                 footer={
                   <span className="text-text-soft type-meta">
                     Nel tuo Cielo:{' '}
@@ -68,10 +111,196 @@ export function FactionPage() {
                   </span>
                 }
               />
+              {selectable && (
+                // Tutta la Tessera sceglie il Dio: il pulsante la copre senza cambiarne l'aspetto
+                <button
+                  type="button"
+                  aria-pressed={picked}
+                  aria-label={COPY.chooseLabel(GOD_LABELS[god].name)}
+                  onClick={() => setSelected(picked ? null : god)}
+                  className="absolute inset-0 z-20 cursor-pointer rounded-[inherit] border-0 bg-transparent p-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold-bright"
+                />
+              )}
             </li>
           )
         })}
       </ul>
+
+      {/* La barra della scelta sta in fondo, sotto i Dei */}
+      <div className="flex-1" />
+      {choice && current && (
+        <ChangeBar
+          key={choice}
+          current={current}
+          choice={choice}
+          state={state}
+          factions={factions}
+          onCancel={() => setSelected(null)}
+        />
+      )}
     </main>
+  )
+}
+
+/** La riga sotto il titolo: quanto resta della luna piena, o quando arriva la prossima. */
+function StatusLine({
+  state,
+  canChange,
+  nextFullMoon,
+}: {
+  state: MyFaction
+  canChange: boolean
+  /** La prossima luna piena (Home), per chi ha già cambiato. */
+  nextFullMoon: string | null
+}) {
+  if (canChange) {
+    const s = COPY.open(timeLeft(state.window.closesAt))
+    return (
+      <p className="flex items-center gap-2 text-text type-body">
+        <Icon name="luna-piena" size={18} className="shrink-0 text-gold-bright" />
+        <span>
+          <b>{s.lead}</b> {s.text} <b>{s.left}</b>
+        </span>
+      </p>
+    )
+  }
+  // Chiusa: la prossima luna piena è quando si apre la finestra. Già cambiata a finestra aperta:
+  // è quella dopo, che dà la Home (`fullMoon.nextAt`, anche a finestra aperta)
+  if (state.window.open) {
+    const s = COPY.changed(nextFullMoon ? calendarDaysUntil(nextFullMoon) : null)
+    return (
+      <p className="flex items-center gap-2 text-text type-body">
+        <Icon name="luna-piena" size={18} className="shrink-0 text-text-muted" />
+        <span>
+          {s.text} {s.left && <b>{s.left}</b>}
+        </span>
+      </p>
+    )
+  }
+  const s = COPY.closed(calendarDaysUntil(state.window.opensAt))
+  return (
+    <p className="flex items-center gap-2 text-text type-body">
+      <Icon name="luna-piena" size={18} className="shrink-0 text-text-muted" />
+      <span>
+        {s.text} <b>{s.left}</b>
+      </span>
+    </p>
+  )
+}
+
+/**
+ * La barra in fondo (tavola Fazione): cosa cambia in ogni tuo Cielo se scegli quel Dio, l'avviso
+ * e i due pulsanti.
+ */
+function ChangeBar({
+  current,
+  choice,
+  state,
+  factions,
+  onCancel,
+}: {
+  current: GodCode
+  choice: GodCode
+  state: MyFaction
+  factions: FactionInfo[]
+  onCancel: () => void
+}) {
+  const toast = useToast()
+  const change = useChangeFaction()
+  // Su telefono la barra sta sotto le quattro Tessere: appena scegli, la pagina ci arriva
+  const panel = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    panel.current?.scrollIntoView({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' })
+  }, [])
+  const info = (god: GodCode) => factions.find((f) => f.god === god)
+  const bonus = (god: GodCode) => {
+    const f = info(god)
+    return f ? COPY.bonus(f.atkBonus, f.defBonus) : ''
+  }
+  // Errore di rete o del server: resta nella barra. I 409 cambiano lo stato (vedi `confirm`)
+  const failed =
+    change.isError && !(change.error instanceof ApiError && change.error.status === 409)
+
+  const confirm = () =>
+    change.mutate(choice, {
+      onSuccess: () => {
+        toast({ tone: 'success', title: COPY.done(GOD_LABELS[choice].name), text: COPY.doneText })
+        onCancel()
+      },
+      onError: (error) => {
+        // Finestra chiusa o Fazione già cambiata: la pagina si ricarica e la barra sparisce,
+        // quindi il motivo va in un avviso che resta in vista
+        if (error instanceof ApiError && error.status === 409) {
+          const code =
+            error.code === 'FACTION_ALREADY_CHANGED'
+              ? 'FACTION_ALREADY_CHANGED'
+              : 'FACTION_WINDOW_CLOSED'
+          toast({ tone: 'info', title: COPY.errors[code] })
+          onCancel()
+        }
+      },
+    })
+
+  return (
+    <div ref={panel} className="mt-6 scroll-mb-[calc(var(--shell-bottom)+1rem)]">
+      <TilePanel
+        as="section"
+        aria-label={COPY.impactTitle(GOD_LABELS[choice].name)}
+        className="motion-safe:animate-enter"
+      >
+        <div className="flex flex-wrap items-center gap-x-8 gap-y-4 px-6 py-4">
+          <div className="flex min-w-0 flex-1 flex-col gap-2">
+            <h2 className="type-eyebrow tracking-[0.12em] text-gold uppercase">
+              {COPY.impactTitle(GOD_LABELS[choice].name)}
+            </h2>
+            <ul className="flex flex-col gap-1">
+              {state.deckImpact.map((d) => {
+                const lose = d.creatures[current] ?? 0
+                const gain = d.creatures[choice] ?? 0
+                return (
+                  <li key={d.deckId} className="text-text type-body">
+                    <b>{d.name}:</b>{' '}
+                    {lose === 0 && gain === 0 ? (
+                      <span className="text-text-soft">{COPY.noChange}</span>
+                    ) : (
+                      <>
+                        {lose > 0 && (
+                          <span>
+                            {COPY.creatures(lose, GOD_ELEMENT[current])}{' '}
+                            <b className="text-danger">
+                              {COPY.lose(lose)} {bonus(current)}
+                            </b>
+                          </span>
+                        )}
+                        {lose > 0 && gain > 0 && <span className="text-text-muted"> · </span>}
+                        {gain > 0 && (
+                          <span>
+                            {COPY.creatures(gain, GOD_ELEMENT[choice])}{' '}
+                            <b className="text-success">
+                              {COPY.gain(gain)} {bonus(choice)}
+                            </b>
+                          </span>
+                        )}
+                      </>
+                    )}
+                  </li>
+                )
+              })}
+            </ul>
+            <p className="text-text-muted type-meta">{COPY.warning(GOD_LABELS[current].name)}</p>
+            {failed && <FormAlert>{COPY.errors.failed}</FormAlert>}
+          </div>
+          <div className="flex flex-wrap items-center gap-3 max-sm:w-full">
+            <SecondaryButton onClick={onCancel} className="w-56 max-sm:w-full">
+              {COPY.stay(GOD_LABELS[current].name)}
+            </SecondaryButton>
+            <GoldButton onClick={confirm} busy={change.isPending} className="w-56 max-sm:w-full">
+              {COPY.choose(GOD_LABELS[choice].name)}
+            </GoldButton>
+          </div>
+        </div>
+      </TilePanel>
+    </div>
   )
 }

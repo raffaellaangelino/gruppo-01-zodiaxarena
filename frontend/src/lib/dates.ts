@@ -30,6 +30,20 @@ export function daysUntil(iso: string, now: number = Date.now()): number {
 }
 
 /**
+ * Giorni di calendario che mancano a una data (ora locale): il 24 visto dal 6 è "tra 18 giorni",
+ * qualunque sia l'ora. Per gli eventi che cadono in un giorno preciso (la luna piena); per le
+ * scadenze, che contano le ore, si usa {@link daysUntil}.
+ *
+ * @param iso Data in formato ISO 8601, come la manda il backend.
+ * @param now Istante di riferimento (predefinito: adesso).
+ * @returns I giorni mancanti, mai negativi (0 = oggi).
+ */
+export function calendarDaysUntil(iso: string, now: number = Date.now()): number {
+  const startOfDay = (t: number) => new Date(t).setHours(0, 0, 0, 0)
+  return Math.max(0, Math.round((startOfDay(parseApiDate(iso)) - startOfDay(now)) / DAY_MS))
+}
+
+/**
  * Da quanto tempo è successo qualcosa, in parole: "oggi", "ieri", "3 giorni fa".
  *
  * @param iso Data in formato ISO 8601.
