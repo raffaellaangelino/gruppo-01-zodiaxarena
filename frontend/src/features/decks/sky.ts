@@ -2,6 +2,7 @@ import type { Element, PlanetCode } from '@/domain/game'
 import { ELEMENT_LABELS, PLANET_LABELS } from '@/domain/labels'
 import type { Catalog } from '@/features/cards/queries'
 import type { CardDefinition } from '@/features/cards/types'
+import { AIR_DICE } from '@/features/cards/stats'
 import type { EffectiveStatsDto } from '@/features/decks/dto'
 import { DECK_SLOTS, type DeckSlot } from '@/features/decks/types'
 
@@ -213,4 +214,59 @@ export function skyBonus(stats: EffectiveStatsDto): { atk: number; def: number }
       .filter((p) => !PRINTED_SOURCES.has(p.source))
       .reduce((total, p) => total + (p.delta ?? 0), 0)
   return { atk: sum(stats.atk), def: sum(stats.def) }
+}
+
+/**
+ * Il valore di ATK o DEF nel Cielo, come lo calcola l'engine: la somma delle voci; con i dadi
+ * d'Aria (voce senza valore) l'intervallo dei dadi spostato del resto ("8–20").
+ *
+ * @param parts Voci della statistica.
+ * @returns Il valore da mostrare.
+ */
+export function skyValue(parts: EffectiveStatsDto['atk']): string {
+  const known = parts.reduce((total, p) => total + (p.delta ?? 0), 0)
+  const dice = parts.some((p) => p.source === 'AIR_ROLL')
+  return dice ? `${AIR_DICE.min + known}–${AIR_DICE.max + known}` : String(known)
+}
+
+/**
+ * Da dove vengono i bonus di una creatura nel Cielo, in parole: "Acqua +1 DEF · Poseidone +3 DEF ·
+ * Casa I +2 DEF". Solo le voci oltre a quelle stampate.
+ *
+ * @param stats Valori nel Cielo, voce per voce.
+ * @param names Come chiamare le voci: il Dio della tua Fazione, l'Ascendente, l'elemento.
+ * @returns Le voci, vuoto se non ci sono bonus.
+ */
+export function bonusSources(
+  stats: EffectiveStatsDto,
+  names: { god: string | null; ascendant: string | null; element: string },
+): string {
+  const label = (source: string) =>
+    ({
+      ELEMENT: names.element,
+      GOD: names.god ?? 'Fazione',
+      ASCENDANT: names.ascendant ?? 'Ascendente',
+      HOUSE_I: 'Casa I',
+    })[source] ?? source
+  const parts = [
+    ...stats.atk.map((p) => ({ ...p, stat: 'ATK' })),
+    ...stats.def.map((p) => ({ ...p, stat: 'DEF' })),
+  ].filter((p) => !PRINTED_SOURCES.has(p.source) && p.delta)
+  return parts.map((p) => `${label(p.source)} +${p.delta} ${p.stat}`).join(' · ')
+}
+
+/**
+ * L'equilibrio degli elementi del backend (chiavi in italiano o in inglese) con tutti e quattro
+ * gli elementi.
+ *
+ * @param balance Carte per elemento, dal backend.
+ * @returns Le carte per elemento.
+ */
+export function readBalance(balance: Record<string, number>): Record<Element, number> {
+  const counts: Record<Element, number> = { FIRE: 0, WATER: 0, EARTH: 0, AIR: 0 }
+  for (const [key, n] of Object.entries(balance)) {
+    const element = ELEMENT_CODES[key]
+    if (element) counts[element] = n
+  }
+  return counts
 }

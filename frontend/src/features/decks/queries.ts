@@ -13,6 +13,7 @@ import {
   deleteDeck,
   fetchDeck,
   fetchDecks,
+  fetchCandidates,
   saveDeck,
   validateDeck,
   type DeckSaveBody,
@@ -20,7 +21,7 @@ import {
 import type { DeckDto, DeckListDto } from '@/features/decks/dto'
 import { playerSummaryQuery } from '@/features/player/queries'
 import { toDeck } from '@/features/decks/dto'
-import { DECK_SLOTS } from '@/features/decks/types'
+import { DECK_SLOTS, type DeckSlot } from '@/features/decks/types'
 import { useDebouncedValue } from '@/hooks/useDebouncedValue'
 import type { Deck } from '@/features/decks/types'
 import { usePlayerSummary } from '@/features/player/queries'
@@ -206,5 +207,24 @@ export function useDeckValidation(body: DeckSaveBody, enabled: boolean) {
     placeholderData: keepPreviousData,
     retry: false,
     staleTime: 60_000,
+  })
+}
+
+/**
+ * Le carte per una casella di un Cielo salvato (`GET /api/decks/{id}/candidates`), senza fermare
+ * il selettore: finché non arrivano (o se l'engine non risponde) la lista c'è lo stesso, senza i
+ * valori nel Cielo. Si riscaricano quando il Cielo viene salvato (chiave dei mazzi).
+ *
+ * @param deckId Cielo salvato; `null` per un Cielo nuovo, che non ha ancora candidati.
+ * @param slot Casella aperta.
+ * @returns La richiesta.
+ */
+export function useDeckCandidates(deckId: number | null, slot: DeckSlot | null) {
+  return useQuery({
+    queryKey: [...DECKS_KEY, 'candidates', deckId, slot],
+    queryFn: ({ signal }) => fetchCandidates(deckId as number, slot as DeckSlot, signal),
+    enabled: deckId !== null && slot !== null,
+    retry: false,
+    staleTime: 30_000,
   })
 }

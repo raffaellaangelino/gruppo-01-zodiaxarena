@@ -2,7 +2,7 @@ import { shouldUseMocks } from '@/config/env'
 import { request } from '@/lib/http'
 import { createDeckMock, deckListMock, deckMock, saveDeckMock } from '@/mocks/decks'
 import { mockResponse } from '@/mocks/mockResponse'
-import type { DeckDto, DeckListDto } from '@/features/decks/dto'
+import type { DeckDto, DeckListDto, EffectiveStatsDto } from '@/features/decks/dto'
 import type { DeckSlot } from '@/features/decks/types'
 
 /** Mazzi del giocatore autenticato, con il limite di creazione del backend. */
@@ -87,4 +87,43 @@ export async function validateDeck(
     return mockResponse({ valid, problems, elementBalance }, signal)
   }
   return request<DeckValidationDto>('/decks/validate', { method: 'POST', body, signal })
+}
+
+/** Una carta proposta per una casella (`GET /api/decks/{id}/candidates`, §5.3). */
+export interface CandidateDto {
+  cardId: number
+  owned: boolean
+  /** Solo per i pianeti: ATK e DEF nel Cielo, voce per voce. */
+  effectiveStats?: EffectiveStatsDto
+  /** Solo per l'Ascendente: le carte del Cielo che ricevono il suo bonus. */
+  boosts?: number[]
+  /** Carte per elemento con questa carta nella casella (al posto di quella di adesso). */
+  balanceAfter: Record<string, number>
+  /** Regole che questa scelta farebbe violare in più rispetto al Cielo salvato (es. "V8"). */
+  makesInvalid: string[]
+}
+
+/**
+ * Le carte per una casella di un Cielo salvato, calcolate dall'engine sul Cielo salvato: valori
+ * nel Cielo, equilibrio dopo la scelta e regole violate. Anche quelle che non possiedi
+ * (`includeMissing`), da mostrare come non utilizzabili.
+ *
+ * @param deckId Cielo salvato.
+ * @param slot Casella.
+ * @param signal Per annullare la richiesta.
+ * @returns Le carte, in ordine di numero editoriale.
+ * @throws {import('@/lib/http').ApiError} 404 se il Cielo non è tuo, 503 se l'engine non risponde.
+ */
+export async function fetchCandidates(
+  deckId: number,
+  slot: DeckSlot,
+  signal?: AbortSignal,
+): Promise<CandidateDto[]> {
+  if (shouldUseMocks()) return mockResponse([], signal)
+  const params = new URLSearchParams({ slot, includeMissing: 'true' })
+  const res = await request<{ slot: DeckSlot; items: CandidateDto[] }>(
+    `/decks/${deckId}/candidates?${params}`,
+    { signal },
+  )
+  return res.items
 }

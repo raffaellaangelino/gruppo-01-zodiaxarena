@@ -244,6 +244,8 @@ function DraftSky({
  * valori delle creature nel Cielo (vuoti per una bozza).
  */
 interface EditableSky {
+  /** Id del Cielo salvato; manca per una bozza. */
+  id?: number
   name: string
   slots: SkySlots
   valid: boolean
@@ -337,12 +339,17 @@ function SkyEditor({
     setPickerElement(element)
   }
 
+  // Il Cielo salvato su cui il backend calcola i candidati (un Cielo nuovo non ne ha)
+  const savedRef = !isDraft && saved.id !== undefined ? { id: saved.id, slots: saved.slots } : null
+
   /** Il selettore della casella aperta; nella finestra, scelta la carta, la finestra si chiude. */
   const picker = (inSheet: boolean, slot: DeckSlot | null) => (
     <SkyPicker
       key={`${slot}-${pickerElement}`}
       slot={slot}
       slots={slots}
+      saved={savedRef}
+      faction={faction}
       catalog={catalog}
       owned={owned}
       initialElement={pickerElement}
