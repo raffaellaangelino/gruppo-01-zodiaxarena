@@ -61,3 +61,48 @@ export const MISSIONS_COPY = {
   newChallenge: 'Nuova sfida',
   empty: 'Nessuna missione in questo periodo.',
 }
+
+/** I testi del mazzo natale (missione una tantum, `GET /api/missions/natal`). */
+export const NATAL_COPY = {
+  title: 'Mazzo natale',
+  once: 'Una volta sola',
+  intro:
+    'Le 8 carte del cielo in cui sei nato: Sole, Luna, i cinque pianeti e il tuo Ascendente. Riuniscile nella collezione, in qualsiasi Casa.',
+  discover: 'Scopri il tuo mazzo natale',
+  missing: 'Ti mancano',
+  allOwned: 'Le hai tutte',
+  completed: (credits: number) => `Completato · ${credits} crediti ricevuti`,
+  loadFailed: 'Non riusciamo a caricare il mazzo natale.',
+  retry: 'Riprova',
+  // Finestra
+  dialogTitle: 'Il tuo mazzo natale',
+  dialogText:
+    'Lo calcoliamo dal cielo del giorno in cui sei nato. Data e ora servono solo per il calcolo: non le salviamo, restano solo le carte.',
+  dateHint: (sun: string) => `La data del tuo Sole in ${sun}, quella dell’iscrizione.`,
+  dateMismatch: (sun: string) =>
+    `Questa data non dà il Sole in ${sun}, il segno con cui ti sei iscritto. Controlla giorno e mese.`,
+  dateIncomplete: 'Scegli giorno, mese e anno.',
+  dateFuture: 'Questa data non è ancora arrivata: controlla l’anno.',
+  time: 'Ora di nascita',
+  timeHint: 'Facoltativa: sposta soprattutto la Luna. Se non la sai, usiamo mezzogiorno.',
+  ascendant: 'Ascendente',
+  ascendantPlaceholder: 'Scegli il segno',
+  ascendantHint:
+    'Il segno che sorgeva quando sei nato. Se non lo sai, si calcola con ora e luogo di nascita.',
+  ascendantMissing: 'Scegli il segno del tuo Ascendente.',
+  cancel: 'Annulla',
+  seeCards: 'Vedi le carte',
+  back: 'Indietro',
+  confirm: 'Conferma',
+  previewOwned: (owned: number, total: number, credits: number) =>
+    owned === total
+      ? `Le hai già tutte: confermando ricevi subito ${credits} crediti.`
+      : `Ne hai già ${owned} su ${total}. Quando le avrai tutte ricevi ${credits} crediti.`,
+  final: 'È una scelta definitiva: dopo la conferma queste carte non si possono cambiare.',
+  network: 'Non riusciamo a raggiungere il server. Controlla la connessione e riprova.',
+  server: 'Qualcosa non ha funzionato. Riprova tra poco.',
+  done: 'Mazzo natale scelto',
+  doneText: 'Lo trovi nelle Missioni: ogni carta che trovi si accende.',
+  doneComplete: (credits: number) => `Mazzo natale completo: +${credits} crediti`,
+  alreadySet: 'Il tuo mazzo natale era già stato scelto',
+} as const

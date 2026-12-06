@@ -19,7 +19,10 @@ export type Refresher = (queryClient: QueryClient) => Promise<unknown>
 /** Sfide: le liste, il riepilogo (contatore della barra), le missioni e la Home. */
 const challenges: Refresher = refreshChallenges
 
-/** Missione completata: le missioni, il saldo (crediti nella barra) e la Home. */
+/**
+ * Missione completata (anche il mazzo natale): le missioni, il mazzo natale, il saldo (crediti
+ * nella barra) e la Home.
+ */
 const missions: Refresher = (queryClient) =>
   Promise.all([
     queryClient.invalidateQueries({ queryKey: MISSIONS_KEY }),
@@ -39,10 +42,6 @@ export const sessionCheck: Refresher = (queryClient) =>
 /** Amico che ti ha rimosso: gli amici e gli scambi, che si fanno solo tra amici. */
 const friendRemoved: Refresher = (queryClient) =>
   Promise.all([refreshFriends(queryClient), refreshTrades(queryClient)])
-
-/** Mazzo natale completato: il saldo nella barra (i crediti del premio). */
-const balance: Refresher = (queryClient) =>
-  queryClient.invalidateQueries({ queryKey: playerSummaryQuery.queryKey })
 
 /**
  * Cosa riscaricare per ogni evento del backend. L'evento dice solo che qualcosa è cambiato:
@@ -66,7 +65,7 @@ export const REFRESHERS: Readonly<Record<string, Refresher>> = {
   NOTIFICATION_CREATED: refreshNotifications,
   MISSION_COMPLETED: missions,
   SESSION_REVOKED: sessionCheck,
-  NATAL_DECK_COMPLETED: balance,
+  NATAL_DECK_COMPLETED: missions,
 }
 
 /** Tutte le parti, una volta sola: dopo che lo stream è caduto, quello che si è perso. */
