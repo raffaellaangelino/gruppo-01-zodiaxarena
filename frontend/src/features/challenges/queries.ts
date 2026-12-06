@@ -2,8 +2,10 @@ import { queryOptions, useSuspenseQuery, type QueryClient } from '@tanstack/reac
 import { fetchChallenges } from '@/features/challenges/api'
 import type { Challenge, ChallengeBox } from '@/features/challenges/types'
 import { HOME_KEY } from '@/features/home/keys'
+import { MATCH_HISTORY_KEY } from '@/features/matches/keys'
 import { MISSIONS_KEY } from '@/features/missions/queries'
 import { playerSummaryQuery } from '@/features/player/queries'
+import { RECENT_OPPONENTS_KEY } from '@/features/players/queries'
 import { pollInterval } from '@/features/live/liveStatus'
 
 /** Chiave comune delle sfide: basta invalidarla per riscaricare entrambe le liste. */
@@ -12,7 +14,7 @@ export const CHALLENGES_KEY = ['challenges'] as const
 /**
  * Riscarica tutto quello che dipende dalle sfide: le due liste, il riepilogo del giocatore (da
  * cui la barra legge il contatore delle sfide da giocare e i crediti vinti), le missioni e la Home
- * ("Ti aspettano", sfide premiate). Da
+ * ("Ti aspettano", sfide premiate), lo storico e gli avversari recenti. Da
  * chiamare dopo ogni azione su una sfida (lancio, rifiuto, ritiro, accettazione, partita vista).
  *
  * @param queryClient Cache delle richieste.
@@ -25,6 +27,9 @@ export async function refreshChallenges(queryClient: QueryClient): Promise<void>
     // I progressi delle missioni avanzano con le sfide giocate e i Rotoli visti
     queryClient.invalidateQueries({ queryKey: MISSIONS_KEY }),
     queryClient.invalidateQueries({ queryKey: HOME_KEY }),
+    // Lo storico e gli avversari recenti cambiano con ogni partita giocata o vista
+    queryClient.invalidateQueries({ queryKey: MATCH_HISTORY_KEY }),
+    queryClient.invalidateQueries({ queryKey: RECENT_OPPONENTS_KEY }),
   ])
 }
 

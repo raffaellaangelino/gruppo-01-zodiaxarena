@@ -1,7 +1,8 @@
 import { shouldUseMocks } from '@/config/env'
 import { request } from '@/lib/http'
 import { mockResponse } from '@/mocks/mockResponse'
-import { playersSearchMock } from '@/mocks/players'
+import { playersSearchMock, recentOpponentsMock } from '@/mocks/players'
+import type { Faction } from '@/domain/game'
 import type { PlayerSearchResult } from '@/features/players/types'
 
 /** Risposta di `GET /api/players/search` (forma proposta al backend, contratto API §10.1). */
@@ -33,4 +34,27 @@ export async function searchPlayers(
     player: { id, nickname, faction: null, faced: false },
     pendingChallengeId,
   }))
+}
+
+/** Risposta di `GET /api/players/recent-opponents` (contratto API §10.2, forma annidata). */
+export interface RecentOpponentsDto {
+  items: {
+    player: { id: number; nickname: string; faction: Faction | null; faced: boolean }
+    pendingChallengeId: number | null
+    isMe: boolean
+  }[]
+}
+
+/**
+ * Gli avversari con cui hai giocato, dal più recente, ognuno una volta (al massimo 10):
+ * `GET /api/players/recent-opponents`. Diversa dalla ricerca: qui la Fazione si conosce.
+ *
+ * @param signal Per annullare la richiesta.
+ * @returns Gli avversari.
+ */
+export async function fetchRecentOpponents(signal?: AbortSignal): Promise<PlayerSearchResult[]> {
+  const { items } = shouldUseMocks()
+    ? await mockResponse(recentOpponentsMock(), signal)
+    : await request<RecentOpponentsDto>('/players/recent-opponents', { signal })
+  return items.map(({ player, pendingChallengeId }) => ({ player, pendingChallengeId }))
 }

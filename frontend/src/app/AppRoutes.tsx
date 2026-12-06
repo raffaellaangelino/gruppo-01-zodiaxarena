@@ -9,6 +9,7 @@ import { ResetPasswordPage } from '@/features/auth/pages/ResetPasswordPage'
 import { RequireAuth } from '@/features/auth/components/RequireAuth'
 import { LoginPage } from '@/features/auth/pages/LoginPage'
 import { ChallengesLayout } from '@/features/challenges/components/ChallengesLayout'
+import { ChallengesHistoryPage } from '@/features/challenges/pages/ChallengesHistoryPage'
 import { ChallengesSentPage } from '@/features/challenges/pages/ChallengesSentPage'
 import { ChallengesToPlayPage } from '@/features/challenges/pages/ChallengesToPlayPage'
 import { NewChallengePage } from '@/features/challenges/pages/NewChallengePage'
@@ -103,6 +104,7 @@ export function AppRoutes() {
               <Route element={<ChallengesLayout />}>
                 <Route path={PATHS.challenges} element={<ChallengesToPlayPage />} />
                 <Route path={PATHS.challengesSent} element={<ChallengesSentPage />} />
+                <Route path={PATHS.challengesHistory} element={<ChallengesHistoryPage />} />
                 <Route path={PATHS.newChallenge} element={<NewChallengePage />} />
               </Route>
               <Route element={<TradesLayout />}>
