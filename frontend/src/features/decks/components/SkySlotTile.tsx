@@ -38,6 +38,11 @@ export interface SkySlotTileProps {
   selected: boolean
   /** Per l'Ascendente: le carte del Cielo con il suo segno (ricevono +1 ATK, come nell'engine). */
   ascendantTargets?: string[]
+  /**
+   * Per una creatura: i bonus che riceve nel Cielo oltre ai valori stampati (dall'engine), oppure
+   * `afterSave` se la carta o l'Ascendente sono cambiati e si sapranno dopo il salvataggio.
+   */
+  bonus?: { atk: number; def: number } | 'afterSave'
   onSelect: () => void
 }
 
@@ -51,6 +56,7 @@ export function SkySlotTile({
   card,
   selected,
   ascendantTargets = [],
+  bonus,
   onSelect,
 }: SkySlotTileProps) {
   const isAscendant = slot === 'ASCENDANT'
@@ -129,6 +135,16 @@ export function SkySlotTile({
               <span className="flex flex-wrap items-center gap-2">
                 <StatPills card={card} />
                 {card.house && <span className="text-text-muted type-meta">Casa {card.house}</span>}
+                {bonus === 'afterSave' ? (
+                  <span className="text-text-muted type-meta">{COPY.afterSave}</span>
+                ) : (
+                  bonus &&
+                  (bonus.atk > 0 || bonus.def > 0) && (
+                    <span className="text-gold-bright type-meta-strong">
+                      {COPY.bonus(bonus.atk, bonus.def)}
+                    </span>
+                  )
+                )}
               </span>
             )}
             {card && isAscendant && (

@@ -24,17 +24,19 @@ import {
   useDeleteDeck,
   useDeckList,
   useDeckToEdit,
+  useDeckValidation,
   useSaveDeck,
 } from '@/features/decks/queries'
+import type { EffectiveStatsDto } from '@/features/decks/dto'
 import {
   SKY_LAYOUT,
   elementCounts,
+  readProblems,
   sameSlots,
-  skyWarnings,
+  skyBonus,
   slotCards,
   type SkySlots,
   type SkyWarning,
-  uncoveredServerProblems,
   type ServerProblem,
 } from '@/features/decks/sky'
 import type { DeckSlot } from '@/features/decks/types'
@@ -216,7 +218,14 @@ function DraftSky({
   onDiscard: () => void
 }) {
   const create = useCreateDeck()
-  const draft = { name: `${COPY.newDeckName} ${number}`, slots: EMPTY_SKY_SLOTS, problems: [] }
+  const draft: EditableSky = {
+    name: `${COPY.newDeckName} ${number}`,
+    slots: EMPTY_SKY_SLOTS,
+    valid: false,
+    problems: [],
+    elementBalance: {},
+    effectiveStats: {},
+  }
   return (
     <SkyEditor
       saved={draft}
@@ -230,11 +239,17 @@ function DraftSky({
   )
 }
 
-/** Il Cielo come lo legge l'editor: nome, caselle e problemi del backend (vuoti per una bozza). */
+/**
+ * Il Cielo come lo legge l'editor: nome, caselle e, dal backend, validità, problemi, equilibrio e
+ * valori delle creature nel Cielo (vuoti per una bozza).
+ */
 interface EditableSky {
   name: string
   slots: SkySlots
+  valid: boolean
   problems: ServerProblem[]
+  elementBalance: Record<string, number>
+  effectiveStats: Record<string, EffectiveStatsDto>
 }
 
 /** Stato del salvataggio che l'editor mostra (errore, attesa, riuscito). */
@@ -278,9 +293,17 @@ function SkyEditor({
   const changed = name.trim() !== saved.name || !sameSlots(slots, saved.slots)
   // Una bozza è sempre da salvare (o da buttare con Annulla)
   const dirty = isDraft || changed
-  const warnings = skyWarnings(slots, catalog)
-  // I problemi del backend valgono per il Cielo salvato: con modifiche in corso contano gli avvisi.
-  const serverProblems = dirty ? [] : uncoveredServerProblems(saved.problems, warnings)
+  // La validità la decide il backend: senza modifiche è quella del Cielo salvato, con modifiche
+  // in corso il controllo senza salvare (`POST /api/decks/validate`), poco dopo l'ultimo cambio
+  const validation = useDeckValidation({ name: name.trim() || saved.name, slots }, dirty)
+  const check = dirty ? (validation.data ?? null) : saved
+  const checkUnavailable = dirty && validation.isError && !validation.isFetching
+  // Esito vecchio mentre arriva il nuovo: si attenua (non si cambia finché non arriva)
+  const checkStale =
+    dirty && check !== null && (validation.isPlaceholderData || validation.isFetching)
+  const { warnings, others: serverProblems } = check
+    ? readProblems(check.problems, slots, check.elementBalance)
+    : { warnings: [], others: [] }
   const problemCount = warnings.length + serverProblems.length
   const cards = slotCards(slots, catalog)
   const counts = elementCounts(slots, catalog)
@@ -294,6 +317,19 @@ function SkyEditor({
         (s) => cards[s]?.name ?? '',
       )
     : []
+
+  /**
+   * I bonus di una creatura nel Cielo (elemento, Dio, Ascendente, Casa I), dall'engine. Valgono per
+   * il Cielo salvato: se la casella o l'Ascendente sono cambiati, si sapranno dopo il salvataggio.
+   */
+  const bonusOf = (slot: DeckSlot): { atk: number; def: number } | 'afterSave' | undefined => {
+    const id = slots[slot]
+    if (id === null || slot === 'ASCENDANT') return undefined
+    const fresh = !isDraft && id === saved.slots[slot] && slots.ASCENDANT === saved.slots.ASCENDANT
+    if (!fresh) return 'afterSave'
+    const stats = saved.effectiveStats[String(id)]
+    return stats ? skyBonus(stats) : undefined
+  }
 
   /** Apre una casella nel selettore: colonna a destra su desktop, finestra sotto i 1280 px. */
   const open = (slot: DeckSlot, element: Element | null = null) => {
@@ -382,20 +418,23 @@ function SkyEditor({
               </button>
             </h2>
           )}
-          <span
-            className={`inline-flex h-7 items-center gap-1.5 rounded-pill px-3 inset-ring type-meta-strong ${
-              problemCount === 0
-                ? 'text-success inset-ring-success/60'
-                : 'text-warning inset-ring-warning/60'
-            }`}
-          >
-            <Icon name={problemCount === 0 ? 'conferma' : 'avviso'} size={14} />
-            {problemCount === 0 ? COPY.valid : COPY.problems(problemCount)}
-          </span>
+          <CheckBadge
+            state={
+              checkUnavailable
+                ? 'unavailable'
+                : check === null
+                  ? 'checking'
+                  : check.valid && problemCount === 0
+                    ? 'valid'
+                    : 'problems'
+            }
+            count={problemCount}
+            stale={checkStale}
+          />
           <span className="text-text-muted type-meta" aria-live="polite">
             {dirty
               ? COPY.unsaved
-              : problemCount > 0
+              : !saved.valid
                 ? COPY.notValidForChallenges
                 : save.isSuccess
                   ? COPY.saved
@@ -430,6 +469,7 @@ function SkyEditor({
                 <SkySlotTile
                   slot={slot}
                   card={cards[slot]}
+                  bonus={bonusOf(slot)}
                   selected={active === slot}
                   ascendantTargets={slot === 'ASCENDANT' ? ascendantTargets : undefined}
                   onSelect={() => open(slot)}
@@ -438,6 +478,12 @@ function SkyEditor({
             ))}
           </ul>
 
+          {checkUnavailable && (
+            <InlineError
+              message={COPY.checkUnavailable}
+              onRetry={() => void validation.refetch()}
+            />
+          )}
           <SkyWarnings warnings={warnings} serverProblems={serverProblems} onFix={fix} />
           <ElementBalance counts={counts} complete={creaturesComplete} />
         </div>
@@ -469,5 +515,42 @@ function SkyEditor({
         )
       )}
     </div>
+  )
+}
+
+/**
+ * Lo stato del Cielo accanto al nome: valido, quanti problemi, controllo in corso o non
+ * disponibile (engine fermo). Mentre arriva un esito nuovo quello di prima si attenua.
+ */
+function CheckBadge({
+  state,
+  count,
+  stale,
+}: {
+  state: 'valid' | 'problems' | 'checking' | 'unavailable'
+  count: number
+  stale: boolean
+}) {
+  const view = {
+    valid: { tone: 'text-success inset-ring-success/60', icon: 'conferma', text: COPY.valid },
+    problems: {
+      tone: 'text-warning inset-ring-warning/60',
+      icon: 'avviso',
+      text: COPY.problems(count),
+    },
+    checking: { tone: 'text-text-muted inset-ring-text/25', icon: 'scadenza', text: COPY.checking },
+    unavailable: {
+      tone: 'text-text-muted inset-ring-text/25',
+      icon: 'avviso',
+      text: COPY.checkUnavailableShort,
+    },
+  }[state] as { tone: string; icon: 'conferma' | 'avviso' | 'scadenza'; text: string }
+  return (
+    <span
+      className={`inline-flex h-7 items-center gap-1.5 rounded-pill px-3 inset-ring transition-opacity duration-(--za-dur-fast) type-meta-strong ${view.tone} ${stale ? 'opacity-60' : ''}`}
+    >
+      <Icon name={view.icon} size={14} />
+      {view.text}
+    </span>
   )
 }

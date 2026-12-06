@@ -1,4 +1,5 @@
 import {
+  keepPreviousData,
   queryOptions,
   useMutation,
   useQuery,
@@ -13,11 +14,14 @@ import {
   fetchDeck,
   fetchDecks,
   saveDeck,
+  validateDeck,
   type DeckSaveBody,
 } from '@/features/decks/api'
 import type { DeckDto, DeckListDto } from '@/features/decks/dto'
 import { playerSummaryQuery } from '@/features/player/queries'
 import { toDeck } from '@/features/decks/dto'
+import { DECK_SLOTS } from '@/features/decks/types'
+import { useDebouncedValue } from '@/hooks/useDebouncedValue'
 import type { Deck } from '@/features/decks/types'
 import { usePlayerSummary } from '@/features/player/queries'
 
@@ -176,5 +180,31 @@ export function useDeleteDeck() {
         queryClient.invalidateQueries({ queryKey: playerSummaryQuery.queryKey }),
       ])
     },
+  })
+}
+
+/** Pausa dopo un cambio prima di chiedere il controllo: più cambi di fila, una richiesta sola. */
+const VALIDATE_DELAY_MS = 300
+
+/**
+ * Il controllo del Cielo mentre lo si compone (`POST /api/decks/validate`): parte poco dopo
+ * l'ultimo cambio e, finché arriva il nuovo, resta l'esito di prima. Con il Cielo salvato e senza
+ * modifiche non serve: l'esito è quello del Cielo salvato. Se l'engine non risponde (503) non si
+ * riprova da soli: la pagina lo dice e non inventa un esito.
+ *
+ * @param body Nome e caselle del Cielo com'è adesso.
+ * @param enabled Vero se ci sono modifiche (o è una bozza).
+ * @returns La richiesta: esito, attesa, errore.
+ */
+export function useDeckValidation(body: DeckSaveBody, enabled: boolean) {
+  const key = JSON.stringify(DECK_SLOTS.map((slot) => body.slots[slot] ?? null))
+  const settled = useDebouncedValue(key, VALIDATE_DELAY_MS)
+  return useQuery({
+    queryKey: [...DECKS_KEY, 'validate', settled],
+    queryFn: ({ signal }) => validateDeck(body, signal),
+    enabled: enabled && settled === key,
+    placeholderData: keepPreviousData,
+    retry: false,
+    staleTime: 60_000,
   })
 }

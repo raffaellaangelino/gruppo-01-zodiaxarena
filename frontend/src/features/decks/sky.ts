@@ -2,15 +2,16 @@ import type { Element, PlanetCode } from '@/domain/game'
 import { ELEMENT_LABELS, PLANET_LABELS } from '@/domain/labels'
 import type { Catalog } from '@/features/cards/queries'
 import type { CardDefinition } from '@/features/cards/types'
+import type { EffectiveStatsDto } from '@/features/decks/dto'
 import { DECK_SLOTS, type DeckSlot } from '@/features/decks/types'
 
 /**
  * Il Cielo mentre lo si compone (S07, tavole Collezione-Cielo e Collezione-Cielo-Problemi): le
- * caselle, il conteggio degli elementi e gli avvisi in anteprima.
+ * caselle, il conteggio degli elementi e gli avvisi.
  *
- * Gli avvisi sono un'anteprima del frontend, finché il backend non manda i suoi problemi (regole
- * V1–V8 ancora spente): seguono il regolamento e il controllo dell'engine sui mazzi. Quando il
- * backend li manda, valgono quelli.
+ * La validità e i problemi li decide il backend (con l'engine, `POST /api/decks/validate` mentre
+ * si compone): qui si traducono soltanto in avvisi con la loro azione. Il conteggio locale degli
+ * elementi resta per l'anteprima del selettore finché non usa i candidati del backend.
  */
 
 /** Le caselle di un Cielo: per ognuna la carta del catalogo, oppure `null`. */
@@ -77,29 +78,6 @@ export type SkyWarning =
   | { kind: 'ELEMENT_TOO_MANY'; element: Element; count: number }
 
 /**
- * Gli avvisi del Cielo così com'è adesso: caselle vuote, poi elementi fuori da 1–3. Gli elementi
- * si controllano solo con tutte le creature in campo, altrimenti un Cielo a metà sembrerebbe
- * sempre sbagliato.
- *
- * @param slots Caselle.
- * @param catalog Catalogo.
- * @returns Gli avvisi, nell'ordine in cui conviene risolverli.
- */
-export function skyWarnings(slots: SkySlots, catalog: Catalog): SkyWarning[] {
-  const missing = DECK_SLOTS.filter((slot) => slots[slot] === null)
-  const warnings: SkyWarning[] = missing.length > 0 ? [{ kind: 'MISSING', slots: missing }] : []
-  const creaturesComplete = !missing.some((slot) => slot !== 'ASCENDANT')
-  if (!creaturesComplete) return warnings
-  const counts = elementCounts(slots, catalog)
-  for (const element of SKY_ELEMENTS) {
-    if (counts[element] < ELEMENT_RANGE.min) warnings.push({ kind: 'ELEMENT_NONE', element })
-    else if (counts[element] > ELEMENT_RANGE.max)
-      warnings.push({ kind: 'ELEMENT_TOO_MANY', element, count: counts[element] })
-  }
-  return warnings
-}
-
-/**
  * Le caselle sono uguali? (per "Modifiche non salvate").
  *
  * @param a Prime caselle.
@@ -110,7 +88,7 @@ export function sameSlots(a: SkySlots, b: SkySlots): boolean {
   return DECK_SLOTS.every((slot) => a[slot] === b[slot])
 }
 
-/** Un problema del Cielo mandato dal backend (`DeckProblem`, regole V2, V3, V4, V8 dell'engine). */
+/** Un problema del Cielo mandato dal backend (`DeckProblem`, regole V1–V8 dell'engine). */
 export interface ServerProblem {
   rule: string
   code: string
@@ -131,43 +109,62 @@ const ELEMENT_CODES: Record<string, Element> = {
 }
 
 /**
- * I problemi del backend che gli avvisi della pagina non dicono già. Le regole dell'engine
- * coincidono con gli avvisi calcolati qui (caselle vuote, elementi fuori da 1–3): ripeterle con un
- * codice tecnico confonderebbe. Restano quelli che gli avvisi non coprono (es. due carte per lo
- * stesso pianeta).
+ * I problemi del Cielo, come li manda il backend (`GET /api/decks/{id}` o `POST /api/decks/validate`),
+ * negli avvisi della pagina, ognuno con l'azione che lo risolve: caselle vuote (V4 e V2) insieme,
+ * poi gli elementi fuori da 1–3 (V8). Il frontend non ricalcola le regole: traduce soltanto.
  *
- * @param problems Problemi del Cielo salvato.
- * @param warnings Avvisi calcolati dalla pagina.
- * @returns I problemi da mostrare in più.
+ * Gli avvisi sugli elementi si mostrano solo con tutte le creature in campo: con un Cielo a metà
+ * sembrerebbe sempre sbagliato (le caselle vuote sono già dette). Quello che gli avvisi non coprono
+ * (Fazione mancante, due carte per lo stesso pianeta…) resta un problema da dire a parole.
+ *
+ * @param problems Problemi del backend.
+ * @param slots Caselle del Cielo (per sapere quali sono vuote).
+ * @param balance Carte per elemento, dal backend.
+ * @returns Gli avvisi e gli altri problemi.
  */
-export function uncoveredServerProblems(
+export function readProblems(
   problems: ServerProblem[],
-  warnings: SkyWarning[],
-): ServerProblem[] {
-  const missing = new Set(warnings.flatMap((w) => (w.kind === 'MISSING' ? w.slots : [])))
-  const none = new Set(warnings.flatMap((w) => (w.kind === 'ELEMENT_NONE' ? [w.element] : [])))
-  const many = new Set(warnings.flatMap((w) => (w.kind === 'ELEMENT_TOO_MANY' ? [w.element] : [])))
-  // Come gli avvisi della pagina: gli elementi contano solo con tutte le creature in campo
-  const creaturesMissing = [...missing].some((slot) => slot !== 'ASCENDANT')
-  return problems.filter((p) => {
-    if ((p.code === 'ELEMENT_MISSING' || p.code === 'ELEMENT_EXCESS') && creaturesMissing)
-      return false
+  slots: SkySlots,
+  balance: Record<string, number>,
+): { warnings: SkyWarning[]; others: ServerProblem[] } {
+  const warnings: SkyWarning[] = []
+  const others: ServerProblem[] = []
+  const missing = new Set<DeckSlot>()
+  const creaturesMissing = DECK_SLOTS.some((slot) => slot !== 'ASCENDANT' && slots[slot] === null)
+  for (const p of problems) {
     const element = p.element ? ELEMENT_CODES[p.element] : undefined
     switch (p.code) {
-      case 'ASCENDANT_MISSING':
-        return !missing.has('ASCENDANT')
-      case 'CARD_COUNT':
-        return ![...missing].some((slot) => slot !== 'ASCENDANT')
       case 'PLANET_MISSING':
-        return !(p.planet && missing.has(p.planet as DeckSlot))
+        if (p.planet && p.planet in PLANET_LABELS) missing.add(p.planet as DeckSlot)
+        else others.push(p)
+        break
+      case 'ASCENDANT_MISSING':
+        missing.add('ASCENDANT')
+        break
+      case 'CARD_COUNT':
+        // Il numero di carte sbagliato con caselle vuote è già detto da quelle
+        if (!creaturesMissing) others.push(p)
+        break
       case 'ELEMENT_MISSING':
-        return !(element && none.has(element))
+        if (creaturesMissing) break
+        if (element) warnings.push({ kind: 'ELEMENT_NONE', element })
+        else others.push(p)
+        break
       case 'ELEMENT_EXCESS':
-        return !(element && many.has(element))
+        if (creaturesMissing) break
+        if (element) {
+          warnings.push({ kind: 'ELEMENT_TOO_MANY', element, count: balance[element] ?? 0 })
+        } else others.push(p)
+        break
       default:
-        return true
+        others.push(p)
     }
-  })
+  }
+  if (missing.size > 0) {
+    const ordered = DECK_SLOTS.filter((slot) => missing.has(slot))
+    warnings.unshift({ kind: 'MISSING', slots: ordered })
+  }
+  return { warnings, others }
 }
 
 /**
@@ -193,7 +190,27 @@ export function serverProblemText(p: ServerProblem): string {
       return `Serve almeno una carta ${element ? `di ${ELEMENT_LABELS[element]}` : 'per ogni elemento'}.`
     case 'ELEMENT_EXCESS':
       return `Troppe carte ${element ? `di ${ELEMENT_LABELS[element]}` : 'dello stesso elemento'}: al massimo 3.`
+    case 'FACTION_MISSING':
+      return 'Scegli una Fazione: senza non puoi sfidare.'
     default:
       return 'Il Cielo non rispetta una regola del gioco.'
   }
+}
+
+/** Voci stampate sulla carta: segno, pianeta e dadi d'Aria. Il resto sono bonus del Cielo. */
+const PRINTED_SOURCES = new Set(['SIGN_BASE', 'PLANET', 'AIR_ROLL'])
+
+/**
+ * I bonus che una creatura riceve nel Cielo oltre ai valori stampati (elemento, Dio, Ascendente,
+ * Casa I), sommati per ATK e DEF, come li calcola l'engine (`effectiveStats`).
+ *
+ * @param stats Valori della creatura nel Cielo, voce per voce.
+ * @returns I bonus di ATK e DEF.
+ */
+export function skyBonus(stats: EffectiveStatsDto): { atk: number; def: number } {
+  const sum = (parts: EffectiveStatsDto['atk']) =>
+    parts
+      .filter((p) => !PRINTED_SOURCES.has(p.source))
+      .reduce((total, p) => total + (p.delta ?? 0), 0)
+  return { atk: sum(stats.atk), def: sum(stats.def) }
 }

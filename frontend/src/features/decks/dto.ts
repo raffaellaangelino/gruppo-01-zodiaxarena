@@ -11,6 +11,18 @@ interface DeckProblemDto {
   planet?: string
 }
 
+/** Una voce di una statistica nel Cielo: da dove viene e quanto vale (`null` per i dadi d'Aria). */
+export interface StatPartDto {
+  source: string
+  delta: number | null
+}
+
+/** ATK e DEF di una creatura nel Cielo, voce per voce (calcolate dall'engine). */
+export interface EffectiveStatsDto {
+  atk: StatPartDto[]
+  def: StatPartDto[]
+}
+
 /**
  * Un mazzo come lo manda il backend (`GET /api/decks/{id}`, `DeckResponse`): la forma del contratto
  * §5.1 più `id` e `updatedAt`. `slots` ha sempre le 8 chiavi, con l'id della carta del catalogo
@@ -24,7 +36,8 @@ export interface DeckDto {
   valid: boolean
   problems: DeckProblemDto[]
   elementBalance: Record<string, number>
-  effectiveStats: Record<string, unknown>
+  /** Per ogni creatura (chiave: id della carta), i valori nel Cielo; vuoto se l'engine non c'è. */
+  effectiveStats: Record<string, EffectiveStatsDto>
 }
 
 /** Elenco dei mazzi posseduti e limite restituito da `GET /api/decks`. */
