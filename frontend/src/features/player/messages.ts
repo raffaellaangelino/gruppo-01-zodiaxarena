@@ -25,7 +25,6 @@ export const PROFILE_COPY = {
   editLabel: 'Modifica la vetrina',
   /** La vetrina non è ancora stata scelta: si vedono le carte più rare. */
   rarest: 'Le tue carte più rare, finché non scegli tu cosa mostrare.',
-  chooseCards: 'Scegli le carte da mostrare',
   emptyOwn: 'La vetrina si riempie con le carte che trovi nei pacchetti e negli scambi.',
   freeSlot: 'Posto libero in vetrina',
   /** @param nickname Il giocatore. */

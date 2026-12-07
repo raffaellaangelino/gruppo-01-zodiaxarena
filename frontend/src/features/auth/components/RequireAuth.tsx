@@ -1,6 +1,7 @@
 import { Navigate, Outlet, useLocation } from 'react-router'
 import { AUTH_ENABLED } from '@/config/env'
 import { PATHS } from '@/app/paths'
+import { PageMeta } from '@/app/seo'
 import type { LoginRedirectState } from '@/features/auth/types'
 import { useAuth } from '@/features/auth/useAuth'
 import { LandingPage } from '@/features/landing/pages/LandingPage'
@@ -21,5 +22,11 @@ export function RequireAuth() {
     const state: LoginRedirectState = { from: location.pathname + location.search }
     return <Navigate to={PATHS.login} replace state={state} />
   }
-  return <Outlet />
+  // Le pagine del gioco sono personali: fuori dai risultati di ricerca
+  return (
+    <>
+      <PageMeta noindex />
+      <Outlet />
+    </>
+  )
 }

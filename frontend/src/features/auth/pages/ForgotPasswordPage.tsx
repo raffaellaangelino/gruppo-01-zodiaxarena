@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useLocation } from 'react-router'
 import { PATHS } from '@/app/paths'
+import { PageMeta } from '@/app/seo'
 import { AuthLayout } from '@/components/layout/AuthLayout'
 import { FormAlert } from '@/components/ui/FormAlert'
 import { GoldButton } from '@/components/ui/GoldButton'
@@ -72,6 +73,7 @@ export function ForgotPasswordPage() {
   return (
     <AuthLayout>
       <title>Password dimenticata · Zodiax Arena</title>
+      <PageMeta noindex />
       {sentTo ? (
         <div className="flex flex-col gap-5">
           <header className="flex flex-col gap-2">

@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { ElementEmblem } from '@/components/game/ElementEmblem'
+import { TIER_COLOR } from '@/components/game/tierStyle'
 import { TilePanel } from '@/components/panels/TilePanel'
 import { Icon } from '@/components/ui/Icon'
 import { Switch } from '@/components/ui/Switch'
@@ -15,7 +16,8 @@ import {
   type EntryState,
 } from '@/features/collection/album'
 import { COLLECTION_COPY } from '@/features/collection/messages'
-import { TIER_COLOR, toggle } from '@/features/collection/filterStyle'
+import { toggle } from '@/features/collection/filterStyle'
+import { useDismiss } from '@/hooks/useDismiss'
 import { usePresence } from '@/hooks/usePresence'
 
 const COPY = COLLECTION_COPY.filters
@@ -47,19 +49,7 @@ export function CollectionToolbar({
   const moreCount = (filters.sign ? 1 : 0) + (filters.state !== 'ALL' ? 1 : 0)
 
   // "Altri filtri" si chiude con Esc o toccando fuori.
-  useEffect(() => {
-    if (!moreOpen) return
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setMoreOpen(false)
-    const onDown = (e: PointerEvent) => {
-      if (moreRef.current && !moreRef.current.contains(e.target as Node)) setMoreOpen(false)
-    }
-    window.addEventListener('keydown', onKey)
-    window.addEventListener('pointerdown', onDown)
-    return () => {
-      window.removeEventListener('keydown', onKey)
-      window.removeEventListener('pointerdown', onDown)
-    }
-  }, [moreOpen])
+  useDismiss(moreOpen, moreRef, () => setMoreOpen(false))
 
   const setElement = (el: Element) =>
     onChange({ ...filters, elements: toggle(filters.elements, el) })

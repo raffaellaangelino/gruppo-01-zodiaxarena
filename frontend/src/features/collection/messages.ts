@@ -18,11 +18,8 @@ export const COLLECTION_COPY = {
     more: 'Altri filtri',
     sign: 'Segno',
     state: 'Stato',
-    anySign: 'Tutti i segni',
     onlyOwned: 'Solo possedute',
     reset: 'Azzera',
-    /** @param n Filtri attivi in "Altri filtri". */
-    moreActive: (n: number) => `${n} attivi`,
     /** @param label Filtro. */
     remove: (label: string) => `Togli il filtro ${label}`,
     /** Telefono: la barra compatta e il foglio con tutti i filtri. */

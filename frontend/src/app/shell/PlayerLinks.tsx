@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { useId, useRef, useState, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link, NavLink } from 'react-router'
 import { PATHS } from '@/app/paths'
@@ -14,6 +14,7 @@ import { friendRequestsQuery } from '@/features/friends/queries'
 import { NotificationsBell } from '@/features/notifications/components/NotificationsBell'
 import type { PlayerSummary } from '@/features/player/types'
 import { CreditAmount } from '@/components/ui/CreditAmount'
+import { useDismiss } from '@/hooks/useDismiss'
 import { usePresence } from '@/hooks/usePresence'
 
 /** Misura dei collegamenti: barra desktop o intestazione mobile. */
@@ -74,29 +75,7 @@ export function ProfileLink({ player, density }: PlayerLinkProps) {
     </Medallion>
   )
 
-  useEffect(() => {
-    if (!isOpen) return
-
-    function handlePointerDown(event: PointerEvent) {
-      if (event.target instanceof Node && !rootRef.current?.contains(event.target)) {
-        setIsOpen(false)
-      }
-    }
-
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') {
-        setIsOpen(false)
-        triggerRef.current?.focus()
-      }
-    }
-
-    document.addEventListener('pointerdown', handlePointerDown)
-    document.addEventListener('keydown', handleKeyDown)
-    return () => {
-      document.removeEventListener('pointerdown', handlePointerDown)
-      document.removeEventListener('keydown', handleKeyDown)
-    }
-  }, [isOpen])
+  useDismiss(isOpen, rootRef, () => setIsOpen(false), triggerRef)
 
   function closeMenu() {
     setIsOpen(false)

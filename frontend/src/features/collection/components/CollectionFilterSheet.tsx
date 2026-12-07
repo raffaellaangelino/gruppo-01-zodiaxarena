@@ -1,4 +1,5 @@
 import { ElementEmblem } from '@/components/game/ElementEmblem'
+import { TIER_COLOR } from '@/components/game/tierStyle'
 import { Dialog } from '@/components/overlay/Dialog'
 import { GoldButton } from '@/components/ui/GoldButton'
 import { Switch } from '@/components/ui/Switch'
@@ -12,7 +13,7 @@ import {
   type CollectionFilters,
   type EntryState,
 } from '@/features/collection/album'
-import { TIER_COLOR, toggle } from '@/features/collection/filterStyle'
+import { toggle } from '@/features/collection/filterStyle'
 import { COLLECTION_COPY } from '@/features/collection/messages'
 import type { ReactNode } from 'react'
 

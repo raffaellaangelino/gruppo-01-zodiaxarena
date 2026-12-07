@@ -12,8 +12,6 @@ export const CHALLENGES_COPY = {
   received: 'Ti ha sfidato',
   playWith: 'Giocherai con',
   yourSky: 'Il tuo Cielo',
-  /** @param nickname Avversario. */
-  hiddenDeck: (nickname: string) => `Il mazzo e la Fazione di ${nickname} si scoprono nel Rotolo.`,
   /** Una volta sola, in cima alle sfide ricevute. */
   hiddenDeckAll: 'Il mazzo e la Fazione di chi ti sfida si scoprono nel Rotolo.',
   receivedSection: 'Sfide ricevute',
@@ -29,11 +27,6 @@ export const CHALLENGES_COPY = {
   fixSky: 'Correggi il Cielo',
   accept: 'Accetta e gioca',
   decline: 'Rifiuta',
-  replayToWatch: 'Rotolo da guardare',
-  /** @param nickname Avversario. */
-  against: (nickname: string) => `Contro ${nickname}`,
-  replayHint: "l'esito si scopre guardandola",
-  watchReplay: 'Guarda il Rotolo',
   rematch: 'Sfida di nuovo',
   search: 'Cerca un giocatore per nome',
   recentOpponents: 'Avversari recenti',

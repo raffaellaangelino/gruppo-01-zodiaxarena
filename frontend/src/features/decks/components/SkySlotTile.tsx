@@ -1,4 +1,5 @@
 import { ElementEmblem } from '@/components/game/ElementEmblem'
+import { TIER_RING, TIER_TEXT } from '@/components/game/tierStyle'
 import { GoldClasp } from '@/components/ornaments/GoldClasp'
 import { TilePanel } from '@/components/panels/TilePanel'
 import { Icon } from '@/components/ui/Icon'
@@ -11,24 +12,6 @@ import { SKY_COPY } from '@/features/decks/messages'
 import type { DeckSlot } from '@/features/decks/types'
 
 const COPY = SKY_COPY.slot
-
-/** Filo della miniatura nel colore della rarità (tavola: bordo interno di 1 px). */
-const TIER_RING = {
-  COMMON: 'inset-ring-tier-comune-text/70',
-  RARE: 'inset-ring-tier-rara-text/70',
-  EPIC: 'inset-ring-tier-epica-text/70',
-  LEGENDARY: 'inset-ring-tier-leggendaria-text/70',
-  ASCENDANT: 'inset-ring-tier-ascendente-text/70',
-} as const
-
-/** Colore della rarità nel sopratitolo (token dei tier, versione testo). */
-const TIER_TEXT = {
-  COMMON: 'text-tier-comune-text',
-  RARE: 'text-tier-rara-text',
-  EPIC: 'text-tier-epica-text',
-  LEGENDARY: 'text-tier-leggendaria-text',
-  ASCENDANT: 'text-tier-ascendente-text',
-} as const
 
 /** Proprietà di {@link SkySlotTile}. */
 export interface SkySlotTileProps {

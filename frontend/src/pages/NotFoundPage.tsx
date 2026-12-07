@@ -1,5 +1,6 @@
 import { Link } from 'react-router'
 import { PATHS } from '@/app/paths'
+import { PageMeta } from '@/app/seo'
 import logoUrl from '@/assets/images/logo.webp'
 import { PorticoBackdrop } from '@/components/layout/PorticoBackdrop'
 import { GoldLink } from '@/components/ui/GoldButton'
@@ -40,6 +41,7 @@ export function NotFoundPage() {
   return (
     <main className="relative flex min-h-dvh flex-col items-center px-4 pt-6 pb-10 text-center">
       <title>Pagina non trovata · Zodiax Arena</title>
+      <PageMeta noindex />
       <PorticoBackdrop />
       <Link to={PATHS.home} aria-label="Zodiax Arena, torna alla Home" className="flex">
         <img src={logoUrl} alt="Zodiax Arena" width={112} height={52} />

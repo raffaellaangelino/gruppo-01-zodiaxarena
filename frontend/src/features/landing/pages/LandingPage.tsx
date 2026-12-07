@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { PATHS } from '@/app/paths'
+import { PAGE_DESCRIPTIONS } from '@/app/pageDescriptions'
+import { PageMeta } from '@/app/seo'
 import ermes from '@/assets/landing/zl-716ace8d.png'
 import imgAde from '@/assets/landing/zl-30c692b6.webp'
 import heroCard1 from '@/assets/landing/zl-8797e94f.webp'
@@ -172,6 +174,7 @@ export function LandingPage() {
   return (
     <div className="public-shell min-h-dvh bg-bg text-text">
       <title>Zodiax Arena · Gioca con il tuo segno</title>
+      <PageMeta description={PAGE_DESCRIPTIONS.landing} />
       <a
         href="#contenuto"
         className="sr-only z-50 rounded-control bg-surface-2 px-4 py-2 text-text focus:not-sr-only focus:fixed focus:top-20 focus:left-4"

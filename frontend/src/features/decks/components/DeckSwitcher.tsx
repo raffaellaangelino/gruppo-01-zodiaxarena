@@ -1,8 +1,9 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import { TilePanel } from '@/components/panels/TilePanel'
 import { Icon } from '@/components/ui/Icon'
 import type { DeckListDto } from '@/features/decks/dto'
 import { SKY_COPY } from '@/features/decks/messages'
+import { useDismiss } from '@/hooks/useDismiss'
 import { usePresence } from '@/hooks/usePresence'
 
 const COPY = SKY_COPY
@@ -47,19 +48,7 @@ export function DeckSwitcher({
   const full = decks.items.length + (isDraft ? 1 : 0) >= decks.max
   const canDelete = decks.items.length > 1
 
-  useEffect(() => {
-    if (!open) return
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false)
-    const onDown = (e: PointerEvent) => {
-      if (!root.current?.contains(e.target as Node)) setOpen(false)
-    }
-    document.addEventListener('keydown', onKey)
-    document.addEventListener('pointerdown', onDown)
-    return () => {
-      document.removeEventListener('keydown', onKey)
-      document.removeEventListener('pointerdown', onDown)
-    }
-  }, [open])
+  useDismiss(open, root, () => setOpen(false))
 
   return (
     <div ref={root} className="relative">
