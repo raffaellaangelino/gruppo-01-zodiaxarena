@@ -36,7 +36,6 @@ public class CardDefinitionController {
 		this.service = service;
 	}
 
-	// TODO dovrebbe essere pubblico?
 	@GetMapping("")
 	@Operation(summary = "List card definitions", description = "Returns all creature and Ascendant card definitions in the catalog.")
 	@ApiResponses({

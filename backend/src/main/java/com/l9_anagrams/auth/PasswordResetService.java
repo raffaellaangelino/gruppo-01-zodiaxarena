@@ -68,15 +68,22 @@ public class PasswordResetService {
 	/**
 	 * Se l'email appartiene a un utente, sostituisce i suoi token aperti con uno nuovo e lo invia
 	 * dopo il commit. Se non esiste non fa nulla: chi chiama non deve poterlo capire.
+	 * <p>
+	 * Limiti (B19): per IP in IpRateLimitFilter; per account, entro {@code cooldown} dall'ultima
+	 * richiesta non parte nessuna email e il token già inviato resta valido. Così nessuno può
+	 * riempire di email la casella di un altro né invalidare di continuo il suo link. Anche in
+	 * questo caso la risposta non cambia (204).
 	 */
-	// TODO limite di richieste (B19)
 	@Transactional
 	public void request(String email) {
 		String normalized = email.trim().toLowerCase(Locale.ROOT);
 		appUserRepo.findByEmail(normalized).ifPresent(user -> {
+			Instant now = clock.instant();
+			if (tokenRepo.existsByAppUserIdAndCreatedAtAfter(user.getId(), now.minus(props.cooldown()))) {
+				return;
+			}
 			tokenRepo.deleteAllByUser(user.getId());
 			String raw = newToken();
-			Instant now = clock.instant();
 			tokenRepo.save(new PasswordResetToken(user, RefreshTokenService.hash(raw), now, now.plus(props.ttl())));
 			String to = user.getEmail();
 			AfterCommit.run(() -> mailer.send(to, raw));

@@ -18,11 +18,15 @@ import jakarta.validation.constraints.Positive;
  *                           modificano dati con i cookie di sessione: controllo CSRF di {@code OriginCheckFilter}
  * @param nicknameRateLimit  richieste per IP ammesse in una finestra su GET /api/auth/nickname-available
  * @param nicknameRateWindow durata della finestra del limite
+ * @param passwordResetRateLimit  richieste per IP ammesse in una finestra su POST /api/auth/password-reset
+ * @param passwordResetRateWindow durata della finestra del limite
  */
 @ConfigurationProperties(prefix = "zodiax.security")
 @Validated
 public record WebSecurityProperties(
 		@DefaultValue({ "http://localhost:8080", "http://localhost:5173", "http://localhost:8081" }) @NotEmpty List<String> allowedOrigins,
 		@DefaultValue("30") @Positive int nicknameRateLimit,
-		@DefaultValue("PT1M") @NotNull Duration nicknameRateWindow) {
+		@DefaultValue("PT1M") @NotNull Duration nicknameRateWindow,
+		@DefaultValue("5") @Positive int passwordResetRateLimit,
+		@DefaultValue("PT15M") @NotNull Duration passwordResetRateWindow) {
 }

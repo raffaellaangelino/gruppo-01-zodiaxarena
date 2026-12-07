@@ -1,5 +1,6 @@
 package com.l9_anagrams.auth;
 
+import java.time.Instant;
 import java.util.Optional;
 
 import org.springframework.data.jpa.repository.EntityGraph;
@@ -14,6 +15,9 @@ public interface PasswordResetTokenRepo extends JpaRepository<PasswordResetToken
 
 	@EntityGraph(attributePaths = "appUser")
 	Optional<PasswordResetToken> findByTokenHash(String tokenHash);
+
+	/** Un token dell'utente creato dopo {@code since}: c'è una richiesta recente (cooldown). */
+	boolean existsByAppUserIdAndCreatedAtAfter(Long appUserId, Instant since);
 
 	@Modifying
 	@Query("delete from PasswordResetToken t where t.appUser.id = :userId")

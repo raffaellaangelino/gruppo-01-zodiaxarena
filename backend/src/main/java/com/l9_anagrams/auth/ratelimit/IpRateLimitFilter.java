@@ -22,28 +22,37 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 /**
- * Limite di richieste su GET /api/auth/nickname-available (pubblico): al massimo {@code limit}
- * richieste per IP in una finestra fissa di {@code window}. Oltre: 429 TOO_MANY_REQUESTS con
- * l'header Retry-After (secondi alla fine della finestra).
+ * Limite di richieste per IP su un endpoint pubblico (un metodo e un percorso): al massimo
+ * {@code limit} richieste per IP in una finestra fissa di {@code window}. Oltre: 429
+ * TOO_MANY_REQUESTS con l'header Retry-After (secondi alla fine della finestra). Ogni istanza ha i
+ * suoi contatori: un endpoint non consuma il limite di un altro.
+ * <p>
+ * Usato su GET /api/auth/nickname-available e POST /api/auth/password-reset (B19).
  * <p>
  * IP del client: se la richiesta arriva da un indirizzo interno (nginx nella rete docker) si usa
  * X-Real-IP, che nginx sovrascrive sempre con l'indirizzo reale ({@code proxy_set_header X-Real-IP
  * $remote_addr}); altrimenti l'indirizzo della connessione. X-Forwarded-For non si usa: il client
- * può scriverci quello che vuole e nginx lo inoltra. Il nickname non viene mai registrato nei log.
+ * può scriverci quello che vuole e nginx lo inoltra. Parametri e corpo della richiesta (nickname,
+ * email) non vengono mai letti né registrati nei log.
  * <p>
  * Contatori in memoria: valgono per una sola istanza del backend e si azzerano al riavvio.
  */
-public class NicknameRateLimitFilter extends OncePerRequestFilter {
-	public static final String PATH = "/api/auth/nickname-available";
+public class IpRateLimitFilter extends OncePerRequestFilter {
+	public static final String NICKNAME_AVAILABLE_PATH = "/api/auth/nickname-available";
+	public static final String PASSWORD_RESET_PATH = "/api/auth/password-reset";
 	static final String REAL_IP_HEADER = "X-Real-IP";
 
+	private final String method;
+	private final String path;
 	private final int limit;
 	private final Duration window;
 	private final Clock clock;
 	private final ConcurrentMap<String, Window> windows = new ConcurrentHashMap<>();
 	private volatile Instant lastPurge;
 
-	public NicknameRateLimitFilter(int limit, Duration window, Clock clock) {
+	public IpRateLimitFilter(String method, String path, int limit, Duration window, Clock clock) {
+		this.method = method;
+		this.path = path;
 		this.limit = limit;
 		this.window = window;
 		this.clock = clock;
@@ -56,7 +65,7 @@ public class NicknameRateLimitFilter extends OncePerRequestFilter {
 
 	@Override
 	protected boolean shouldNotFilter(HttpServletRequest request) {
-		return !"GET".equals(request.getMethod()) || !PATH.equals(request.getRequestURI());
+		return !method.equals(request.getMethod()) || !path.equals(request.getRequestURI());
 	}
 
 	@Override

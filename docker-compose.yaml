@@ -62,6 +62,9 @@ services:
       - MAIL_FROM=${MAIL_FROM:-no-reply@zodiax.test}
       - FRONTEND_BASE_URL=${FRONTEND_BASE_URL:-http://localhost:8080}
       - PASSWORD_RESET_TTL=${PASSWORD_RESET_TTL:-PT30M}
+      - PASSWORD_RESET_COOLDOWN=${PASSWORD_RESET_COOLDOWN:-PT1M}
+      - PASSWORD_RESET_RATE_LIMIT=${PASSWORD_RESET_RATE_LIMIT:-5}
+      - PASSWORD_RESET_RATE_WINDOW=${PASSWORD_RESET_RATE_WINDOW:-PT15M}
       # Primo admin (creato all'avvio solo se nel database non c'e' ancora un admin); vuote = disattivato
       - ADMIN_BOOTSTRAP_EMAIL=${ADMIN_BOOTSTRAP_EMAIL:-}
       - ADMIN_BOOTSTRAP_PASSWORD=${ADMIN_BOOTSTRAP_PASSWORD:-}

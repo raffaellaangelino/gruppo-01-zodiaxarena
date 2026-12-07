@@ -126,7 +126,7 @@ public class AuthController {
 		return registrationService.preview(request.birthDate());
 	}
 
-	// Limite di richieste per IP: NicknameRateLimitFilter (429 TOO_MANY_REQUESTS)
+	// Limite di richieste per IP: IpRateLimitFilter (429 TOO_MANY_REQUESTS)
 	@GetMapping("/nickname-available")
 	@Operation(summary = "Check nickname availability", description = "Check nickname format and whether it is already taken.")
 	@ApiResponses({
@@ -140,10 +140,11 @@ public class AuthController {
 
 	@PostMapping("/password-reset")
 	@Operation(summary = "Request password reset", description = """
-			Public. If the email belongs to an account, sends it a link with a one-time token 			({frontend}/reset-password?token=..., valid 30 minutes by default); a new request replaces the 			previous token. Always 204, whether the email exists or not.""")
+			Public. If the email belongs to an account, sends it a link with a one-time token ({frontend}/reset-password?token=..., valid 30 minutes by default); a new request replaces the previous token. Within 1 minute of the last request for the same account (PASSWORD_RESET_COOLDOWN) no email is sent and the previous token stays valid. At most 5 requests per IP every 15 minutes (PASSWORD_RESET_RATE_LIMIT, PASSWORD_RESET_RATE_WINDOW), then 429 with Retry-After. Always 204, whether the email exists or not.""")
 	@ApiResponses({
 			@ApiResponse(responseCode = "204", description = "Request accepted (the email may or may not exist)"),
-			@ApiResponse(responseCode = "400", description = "Request validation failed", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
+			@ApiResponse(responseCode = "400", description = "Request validation failed", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
+			@ApiResponse(responseCode = "429", description = "TOO_MANY_REQUESTS: too many requests from this IP, retry after Retry-After seconds", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
 	})
 	public ResponseEntity<Void> requestPasswordReset(@Valid @RequestBody PasswordResetRequestDto request) {
 		passwordResetService.request(request.email());
