@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { skyWithCardPath } from '@/app/paths'
 import { GameCard } from '@/components/game/GameCard'
+import { TIER_TEXT } from '@/components/game/tierStyle'
 import { GoldLink } from '@/components/ui/GoldButton'
 import { SecondaryButton } from '@/components/ui/SecondaryButton'
 import { Icon } from '@/components/ui/Icon'
@@ -42,15 +43,6 @@ const SLOT_WITH_ARTICLE: Record<PlanetCode | 'ASCENDANT', string> = {
   VENERE: 'Venere',
   ASCENDANT: "l'Ascendente",
 }
-
-/** Colore della rarità nel sopratitolo (versione leggibile come testo, dai token). */
-const TIER_TEXT = {
-  COMMON: 'text-tier-comune-text',
-  RARE: 'text-tier-rara-text',
-  EPIC: 'text-tier-epica-text',
-  LEGENDARY: 'text-tier-leggendaria-text',
-  ASCENDANT: 'text-tier-ascendente-text',
-} as const
 
 /** L'abilità dell'elemento dal suo codice nel backend. */
 const ABILITY_ELEMENT: Record<string, Element> = {

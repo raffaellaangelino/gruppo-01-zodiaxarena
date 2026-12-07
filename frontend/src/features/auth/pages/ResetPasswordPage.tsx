@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useSearchParams } from 'react-router'
 import { PATHS } from '@/app/paths'
+import { PageMeta } from '@/app/seo'
 import { AuthLayout } from '@/components/layout/AuthLayout'
 import { FormAlert } from '@/components/ui/FormAlert'
 import { GoldButton, GoldLink } from '@/components/ui/GoldButton'
@@ -116,6 +117,7 @@ export function ResetPasswordPage() {
   return (
     <AuthLayout>
       <title>Password nuova · Zodiax Arena</title>
+      <PageMeta noindex />
       {page}
     </AuthLayout>
   )

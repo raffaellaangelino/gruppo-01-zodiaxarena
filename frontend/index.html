@@ -5,17 +5,44 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta
       name="description"
-      content="Zodiax Arena: il gioco di carte collezionabili tra segni zodiacali e miti greci."
+      content="Zodiax Arena è il gioco di carte collezionabili tra astrologia e mitologia greca. Gratis il Sole del tuo segno e altre 7 carte: componi il tuo Cielo e sfida il destino."
     />
     <meta name="theme-color" content="#10172B" />
-    <!-- Anteprima per motori di ricerca e condivisioni (testi della landing) -->
+    <!-- Anteprima per motori di ricerca e condivisioni (testi della landing). %SITE_URL% è
+         l'indirizzo pubblico, dato alla build (vite.config.ts): vuoto, gli indirizzi restano relativi -->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Zodiax Arena" />
+    <meta property="og:locale" content="it_IT" />
     <meta property="og:title" content="Zodiax Arena · Gioca con il tuo segno" />
     <meta
       property="og:description"
       content="Il gioco di carte collezionabili che mischia astrologia e mitologia greca. Gratis: il Sole del tuo segno e altre 7 carte."
     />
+    <meta property="og:image" content="%SITE_URL%/og-image.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Il logo di Zodiax Arena davanti al trono vuoto di Zeus, nel cielo stellato"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <!-- Dati strutturati: che cos'è il sito, per i risultati di ricerca -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "VideoGame",
+        "name": "Zodiax Arena",
+        "description": "Il gioco di carte collezionabili che mischia astrologia e mitologia greca: componi il tuo Cielo di sette pianeti e un Ascendente, scegli il tuo Dio e sfida gli altri Astromanti.",
+        "image": "%SITE_URL%/og-image.jpg",
+        "inLanguage": "it",
+        "genre": ["Gioco di carte collezionabili", "Strategia"],
+        "gamePlatform": "Browser web",
+        "applicationCategory": "Game",
+        "operatingSystem": "Web",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" }
+      }
+    </script>
     <!-- Icona: il sole d'oro con la Z del logo del team (sorgente in design/art/asset/logo/favicon) -->
     <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32" />

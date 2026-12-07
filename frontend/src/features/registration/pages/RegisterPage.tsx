@@ -1,5 +1,7 @@
 import { useEffect, useRef, type FormEvent } from 'react'
 import { PATHS } from '@/app/paths'
+import { PAGE_DESCRIPTIONS } from '@/app/pageDescriptions'
+import { PageMeta } from '@/app/seo'
 import { AuthLayout } from '@/components/layout/AuthLayout'
 import { StepIndicator } from '@/components/progress/StepIndicator'
 import { AuthSwitchLink } from '@/features/auth/components/AuthSwitchLink'
@@ -47,6 +49,7 @@ export function RegisterPage() {
   return (
     <AuthLayout scene={scene}>
       <title>Registrati · Zodiax Arena</title>
+      <PageMeta description={PAGE_DESCRIPTIONS.register} />
       <div className="flex flex-col gap-6">
         <StepIndicator steps={STEP_LABELS} current={STEP_ORDER.indexOf(step)} />
         <header className="flex flex-col gap-2">

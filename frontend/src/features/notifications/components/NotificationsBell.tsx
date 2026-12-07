@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { TilePanel } from '@/components/panels/TilePanel'
@@ -14,6 +14,7 @@ import {
 } from '@/features/notifications/feed'
 import { notificationsQuery, useMarkNotificationsRead } from '@/features/notifications/queries'
 import { daysAgoLabel, parseApiDate } from '@/lib/dates'
+import { useDismiss } from '@/hooks/useDismiss'
 import { usePresence } from '@/hooks/usePresence'
 
 /** Proprietà di {@link NotificationsBell}. */
@@ -55,24 +56,7 @@ export function NotificationsBell({ playerId, density }: NotificationsBellProps)
   const trigger = useRef<HTMLButtonElement>(null)
   const panelId = useId()
 
-  useEffect(() => {
-    if (!open) return
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setOpen(false)
-        trigger.current?.focus()
-      }
-    }
-    const onDown = (e: PointerEvent) => {
-      if (!root.current?.contains(e.target as Node)) setOpen(false)
-    }
-    document.addEventListener('keydown', onKey)
-    document.addEventListener('pointerdown', onDown)
-    return () => {
-      document.removeEventListener('keydown', onKey)
-      document.removeEventListener('pointerdown', onDown)
-    }
-  }, [open])
+  useDismiss(open, root, () => setOpen(false), trigger)
 
   const remove = (ids: number[]) => {
     const next = new Set(removed)

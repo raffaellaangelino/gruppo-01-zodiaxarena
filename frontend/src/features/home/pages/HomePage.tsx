@@ -21,7 +21,7 @@ export function HomePage({ pageTitle = 'Home' }: HomePageProps) {
 
   return (
     <main className="relative min-h-dvh bg-scene-base">
-      {pageTitle && <title>{pageTitle} · Zodiax Arena</title>}
+      {pageTitle && <title>{`${pageTitle} · Zodiax Arena`}</title>}
       <HomeBackdrop desktop={isDesktop} />
       {isDesktop ? (
         <HomeDesktop home={home} player={player} />

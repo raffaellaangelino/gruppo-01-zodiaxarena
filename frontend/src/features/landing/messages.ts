@@ -2,10 +2,6 @@
  * Testi della landing (S01). Partono da quelli della landing del team su `main` (PR #95).
  */
 export const LANDING_COPY = {
-  gifts: {
-    label: 'In regalo',
-    items: ['Il Sole del tuo segno', '7 carte', '300 crediti'],
-  },
   bar: {
     login: 'Accedi',
     play: 'Iscriviti',
@@ -13,9 +9,7 @@ export const LANDING_COPY = {
   hero: {
     eyebrow: 'Gioco di carte collezionabili · Astrologia e mito greco',
     title: ['Gioca con', 'il tuo segno'],
-    tagline: 'Il destino fa il resto.',
     cta: 'Gioca gratis',
-    hasAccount: 'Hai già un account?',
     login: 'Accedi',
     scroll: 'Scopri il gioco',
   },
@@ -23,7 +17,6 @@ export const LANDING_COPY = {
     eyebrow: 'Il tuo segno',
     title: 'Il tuo Sole ti aspetta.',
     lore: "Il Sole del tuo segno è la prima carta del tuo Cielo: è tuo dal primo istante e nessuno può portartelo via. Gli altri sei pianeti e l'Ascendente li scegli tu.",
-    pick: 'Scegli un segno',
     hint: 'Scegli il tuo segno sulla ruota',
     element: 'Elemento',
     faction: 'Fazione proposta',
@@ -69,10 +62,6 @@ export const LANDING_COPY = {
     ],
   },
   join: {
-    hermes:
-      '«Il trono è vuoto, lassù litigano e cercano Astromanti. Dimmi quando sei nato e ti consegno il Sole del tuo segno. Il resto del cielo te lo guadagni.»',
-    hermesSign: 'Ermes, messaggero degli dèi',
-    hermesAlt: 'Ermes',
     title: 'Diventa un Astromante',
     cta: 'Gioca gratis',
   },

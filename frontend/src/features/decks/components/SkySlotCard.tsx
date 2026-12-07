@@ -1,3 +1,4 @@
+import { TIER_RING, TIER_TEXT } from '@/components/game/tierStyle'
 import { Icon } from '@/components/ui/Icon'
 import type { PlanetCode } from '@/domain/game'
 import { PLANET_GLYPHS, PLANET_LABELS, SIGN_GLYPHS } from '@/domain/labels'
@@ -8,23 +9,6 @@ import { SKY_COPY } from '@/features/decks/messages'
 import type { DeckSlot } from '@/features/decks/types'
 
 const COPY = SKY_COPY.slot
-
-/** Filo nel colore della rarità (come la miniatura della casella intera). */
-const TIER_RING = {
-  COMMON: 'inset-ring-tier-comune-text/70',
-  RARE: 'inset-ring-tier-rara-text/70',
-  EPIC: 'inset-ring-tier-epica-text/70',
-  LEGENDARY: 'inset-ring-tier-leggendaria-text/70',
-  ASCENDANT: 'inset-ring-tier-ascendente-text/70',
-} as const
-
-const TIER_TEXT = {
-  COMMON: 'text-tier-comune-text',
-  RARE: 'text-tier-rara-text',
-  EPIC: 'text-tier-epica-text',
-  LEGENDARY: 'text-tier-leggendaria-text',
-  ASCENDANT: 'text-tier-ascendente-text',
-} as const
 
 /**
  * Una casella del Cielo su telefono (rev. 07/12, richiesta dell'utente: «più intuitivo, veloce,

@@ -13,7 +13,6 @@ export const SLOT_LABELS: Record<SlotType, [string, string]> = {
 /** Testi del Negozio (tavole Negozio, Negozio-Conferma, Negozio-Apertura, Negozio-Riepilogo). */
 export const SHOP_COPY = {
   /** Telefono: i pacchetti che scorrono, i punti sotto e la finestra con garanzie e probabilità. */
-  packsLabel: 'Pacchetti',
   showPack: (name: string) => `Mostra ${name}`,
   details: 'Garanzie e probabilità',
   detailsOf: (name: string) => `Cosa c'è in ${name}`,
@@ -25,8 +24,6 @@ export const SHOP_COPY = {
   balanceAfter: 'Saldo dopo:',
   short: (n: number) => `Ti mancano ${n} crediti`,
   limitReached: (days: number) => `Già aperto in questo ciclo · torna tra ${days} giorni`,
-  oncePerCycle: '1 per ciclo lunare',
-  ascendantGuaranteed: '1 Ascendente garantito',
   band: {
     sun: (n: number) => ['Sole garantito entro', `${n}`, n === 1 ? 'Stella' : 'Stelle'] as const,
     sunNote: 'ogni pacchetto ha una Stella; vale su tutti',

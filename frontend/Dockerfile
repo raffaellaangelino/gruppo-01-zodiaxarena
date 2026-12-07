@@ -8,6 +8,9 @@ COPY . .
 # I file .env* non entrano nell'immagine (.dockerignore), quindi l'interruttore sta qui.
 ARG VITE_USE_MOCKS=false
 ENV VITE_USE_MOCKS=$VITE_USE_MOCKS
+# Indirizzo pubblico del sito (es. https://zodiax.example): facoltativo, serve a sitemap e anteprime
+ARG SITE_URL=""
+ENV SITE_URL=$SITE_URL
 RUN npm run build
 
 # Fase 2: nginx serve i file statici e inoltra /api al backend

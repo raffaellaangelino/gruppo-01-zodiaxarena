@@ -1,5 +1,7 @@
 import { useNavigate } from 'react-router'
 import { PATHS } from '@/app/paths'
+import { PAGE_DESCRIPTIONS } from '@/app/pageDescriptions'
+import { PageMeta } from '@/app/seo'
 import { SecondaryButton } from '@/components/ui/SecondaryButton'
 import { PublicPage } from '@/features/landing/components/PublicPage'
 import { LegalNoticePanel } from '@/features/legal/components/LegalNoticePanel'
@@ -25,6 +27,7 @@ export function PrivacyPage() {
   return (
     <PublicPage current="privacy">
       <title>Informativa privacy · Zodiax Arena</title>
+      <PageMeta description={PAGE_DESCRIPTIONS.privacy} />
       <main
         id="contenuto"
         className="mx-auto w-full max-w-170 px-4 pt-[calc(var(--shell-top)+2rem)] pb-16 sm:px-6"

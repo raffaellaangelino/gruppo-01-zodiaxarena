@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { GameCard } from '@/components/game/GameCard'
+import { TIER_TEXT } from '@/components/game/tierStyle'
 import { Dialog } from '@/components/overlay/Dialog'
 import { FormAlert } from '@/components/ui/FormAlert'
 import { GoldButton } from '@/components/ui/GoldButton'
@@ -12,15 +13,6 @@ import type { RecyclableEntry } from '@/features/collection/recycle'
 import type { RecycleResult } from '@/features/collection/api'
 import { plural } from '@/lib/plural'
 import { CreditAmount } from '@/components/ui/CreditAmount'
-
-/** Colore della rarità sotto il nome (token dei tier, versione testo). */
-const TIER_TEXT = {
-  COMMON: 'text-tier-comune-text',
-  RARE: 'text-tier-rara-text',
-  EPIC: 'text-tier-epica-text',
-  LEGENDARY: 'text-tier-leggendaria-text',
-  ASCENDANT: 'text-tier-ascendente-text',
-} as const
 
 /** Proprietà di {@link RecycleDialog}. */
 export interface RecycleDialogProps {

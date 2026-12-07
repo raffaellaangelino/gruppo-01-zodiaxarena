@@ -19,6 +19,7 @@ import type { Element, PlayerRef, Tier } from '@/domain/game'
 import { ELEMENT_LABELS, TIER_LABELS } from '@/domain/labels'
 import { useCatalog, type Catalog } from '@/features/cards/queries'
 import type { CardDefinition } from '@/features/cards/types'
+import { TIER_ORDER } from '@/features/collection/album'
 import { useCollection } from '@/features/collection/queries'
 import type { Collection } from '@/features/collection/types'
 import { SKY_ELEMENTS } from '@/features/decks/sky'
@@ -34,9 +35,6 @@ import { ApiError } from '@/lib/http'
 
 /** Da 1 a 5 carte per lato (regolamento, contratto API §9). */
 const MAX_PER_SIDE = 5
-
-/** Rarità nei filtri, dalla più comune. */
-const TIERS: Tier[] = ['COMMON', 'RARE', 'EPIC', 'LEGENDARY', 'ASCENDANT']
 
 /** Un lato del tavolo: carta → copie scelte. */
 type Side = ReadonlyMap<number, number>
@@ -412,7 +410,7 @@ function FilterBar({
         onValueChange={(v) => onFilters({ ...filters, tier: v as Tier | 'ALL' })}
         options={[
           { value: 'ALL', label: 'Tutte' },
-          ...TIERS.map((tier) => ({ value: tier, label: TIER_LABELS[tier] })),
+          ...TIER_ORDER.map((tier) => ({ value: tier, label: TIER_LABELS[tier] })),
         ]}
       />
     </div>

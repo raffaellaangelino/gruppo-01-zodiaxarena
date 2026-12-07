@@ -3,6 +3,7 @@ import { BrowserRouter } from 'react-router'
 import { AppRoutes } from '@/app/AppRoutes'
 import { queryClient } from '@/app/queryClient'
 import { ScrollToTop } from '@/app/ScrollToTop'
+import { CanonicalUrl } from '@/app/seo'
 import { OfflineNotice } from '@/components/layout/OfflineNotice'
 import { RotateNotice } from '@/components/layout/RotateNotice'
 import { ToastProvider } from '@/components/overlay/Toaster'
@@ -24,6 +25,7 @@ export function App() {
         <AuthProvider>
           <BrowserRouter>
             <ScrollToTop />
+            <CanonicalUrl />
             <ToastProvider>
               <AppRoutes />
             </ToastProvider>

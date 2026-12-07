@@ -1,5 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { PATHS } from '@/app/paths'
+import { TIER_TEXT } from '@/components/game/tierStyle'
 import { PorticoBackdrop } from '@/components/layout/PorticoBackdrop'
 import { Dialog } from '@/components/overlay/Dialog'
 import { GoldLink } from '@/components/ui/GoldButton'
@@ -38,15 +39,6 @@ const COPY = COLLECTION_COPY
 
 /** Griglia della vista filtrata: 6 carte grandi per riga su desktop, come le file dell'album. */
 const GRID = 'grid grid-cols-3 gap-x-3 gap-y-4 pt-4 sm:grid-cols-4 md:grid-cols-6 xl:gap-x-5'
-
-/** Colore della rarità accanto al nome della fila (token dei tier, versione testo, come la tavola). */
-const TIER_TEXT = {
-  COMMON: 'text-tier-comune-text',
-  RARE: 'text-tier-rara-text',
-  EPIC: 'text-tier-epica-text',
-  LEGENDARY: 'text-tier-leggendaria-text',
-  ASCENDANT: 'text-tier-ascendente-text',
-} as const
 
 /** Stato vuoto o senza risultati (tavola Collezione-Vuota): il ventaglio di dorsi vuoti, titolo e azione. */
 function EmptyState({ title, text, action }: { title: string; text: string; action: ReactNode }) {

@@ -1,12 +1,13 @@
 import { useMemo, useState } from 'react'
 import { PATHS, backofficeCardPath } from '@/app/paths'
 import { GameCard } from '@/components/game/GameCard'
+import { TIER_TEXT } from '@/components/game/tierStyle'
 import { GoldLink } from '@/components/ui/GoldButton'
 import { Icon, type IconName } from '@/components/ui/Icon'
 import { SearchField } from '@/components/ui/SearchField'
 import { SelectField } from '@/components/ui/SelectField'
 import { TertiaryButton } from '@/components/ui/TertiaryButton'
-import type { Element, Tier } from '@/domain/game'
+import type { Element } from '@/domain/game'
 import { ELEMENT_LABELS, PLANET_LABELS, SIGN_LABELS, TIER_LABELS } from '@/domain/labels'
 import type { BackofficeCard } from '@/features/backoffice/api'
 import {
@@ -22,15 +23,6 @@ import { useBackofficeCards } from '@/features/backoffice/queries'
 import { StatPills } from '@/features/decks/components/StatPills'
 
 const COPY = BACKOFFICE_COPY.catalog
-
-/** Colore del testo per rarità (come nella Collezione). */
-const TIER_TEXT: Record<Tier, string> = {
-  COMMON: 'text-tier-comune-text',
-  RARE: 'text-tier-rara-text',
-  EPIC: 'text-tier-epica-text',
-  LEGENDARY: 'text-tier-leggendaria-text',
-  ASCENDANT: 'text-tier-ascendente-text',
-}
 
 /** Icona di ogni elemento. */
 const ELEMENT_ICON: Record<Element, IconName> = {
