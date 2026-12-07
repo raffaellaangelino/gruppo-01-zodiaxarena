@@ -31,6 +31,7 @@ export function PackPanel({ pack, balance, onOpen }: PackPanelProps) {
       <div className="flex h-full flex-col items-center gap-3 px-4 pt-6 pb-5 text-center xl:px-7 [@media(max-height:50rem)]:gap-2 [@media(max-height:50rem)]:pt-4 [@media(max-height:50rem)]:pb-4">
         <img
           src={packArt(pack.code)}
+          fetchPriority="high"
           alt={`Pacchetto ${pack.name}, ${pack.cardCount} carte`}
           className="h-[11.5rem] w-auto drop-shadow-[0_18px_24px_rgb(0_0_0/55%)] sm:h-[13.5rem] xl:h-[clamp(5rem,calc(100dvh-44.5rem),13.5rem)]"
         />

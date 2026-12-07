@@ -2,9 +2,10 @@ import { useState } from 'react'
 import { ScrollPanel } from '@/components/panels/ScrollPanel'
 import { SelectField } from '@/components/ui/SelectField'
 import { TradeRow } from '@/features/trades/components/TradeRow'
+import { useProgressiveList } from '@/hooks/useProgressiveList'
 import { TRADES_COPY } from '@/features/trades/messages'
 import { useTrades } from '@/features/trades/queries'
-import type { TradeStatus } from '@/features/trades/types'
+import type { Trade, TradeStatus } from '@/features/trades/types'
 
 /** Esiti filtrabili dello storico, nell'ordine della tavola. */
 const OUTCOMES: { value: TradeStatus; label: string }[] = [
@@ -46,8 +47,22 @@ export function TradesClosedPage() {
       {shown.length === 0 ? (
         <li className="py-6 text-text-muted type-body">Nessuno scambio con questo esito.</li>
       ) : (
-        shown.map((trade) => <TradeRow key={trade.id} trade={trade} />)
+        // Cambiando esito la lista riparte dalle prime righe
+        <ClosedRows key={outcome} trades={shown} />
       )}
     </ScrollPanel>
+  )
+}
+
+/** Le righe dello storico, a blocchi di 20 man mano che si scorre (possono essere centinaia). */
+function ClosedRows({ trades }: { trades: Trade[] }) {
+  const { count, more, sentinel } = useProgressiveList(trades.length)
+  return (
+    <>
+      {trades.slice(0, count).map((trade) => (
+        <TradeRow key={trade.id} trade={trade} />
+      ))}
+      {more && <li ref={sentinel} aria-hidden="true" className="h-px" />}
+    </>
   )
 }

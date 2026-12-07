@@ -23,7 +23,9 @@ export function PageHeader({ title, tabs, aside, children, className = '' }: Pag
     <header
       className={`flex shrink-0 flex-wrap items-center justify-between gap-x-10 gap-y-4 pt-6 xl:pt-8 ${className}`}
     >
-      <div className="flex flex-wrap items-end gap-x-10 gap-y-2 sm:min-h-11">
+      {/* Telefono: titolo e schede sempre su due righe. Su una riga ci stavano solo con il carattere di
+          riserva: arrivato il Cinzel, più largo, le schede andavano a capo e la pagina saltava (CLS) */}
+      <div className="flex flex-wrap items-end gap-x-10 gap-y-2 max-sm:flex-col max-sm:items-start sm:min-h-11">
         <h1 className="text-text type-h1-m xl:type-h1">{title}</h1>
         {tabs}
       </div>

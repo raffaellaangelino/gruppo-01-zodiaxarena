@@ -1,9 +1,11 @@
+import type { ReactNode } from 'react'
 import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useToast } from '@/components/overlay/toast'
 import { ScrollPanel } from '@/components/panels/ScrollPanel'
 import { withdrawTrade } from '@/features/trades/api'
 import { TradeRow } from '@/features/trades/components/TradeRow'
+import { useProgressiveList } from '@/hooks/useProgressiveList'
 import { TRADES_COPY } from '@/features/trades/messages'
 import { refreshTrades, useTrades } from '@/features/trades/queries'
 import type { Trade } from '@/features/trades/types'
@@ -46,15 +48,18 @@ export function TradesSentPage() {
   const section = (title: string, items: Trade[]) =>
     items.length > 0 && (
       <ScrollPanel title={title}>
-        {items.map((trade) => (
-          <TradeRow
-            key={trade.id}
-            trade={trade}
-            onWithdraw={() => withdraw(trade)}
-            withdrawing={withdrawing === trade.id}
-            error={failed?.id === trade.id ? failed.text : undefined}
-          />
-        ))}
+        <ProgressiveRows
+          items={items}
+          row={(trade) => (
+            <TradeRow
+              key={trade.id}
+              trade={trade}
+              onWithdraw={() => withdraw(trade)}
+              withdrawing={withdrawing === trade.id}
+              error={failed?.id === trade.id ? failed.text : undefined}
+            />
+          )}
+        />
       </ScrollPanel>
     )
 
@@ -68,6 +73,17 @@ export function TradesSentPage() {
           {section(TRADES_COPY.redoSection, redo)}
         </>
       )}
+    </>
+  )
+}
+
+/** Le righe a blocchi di 20 man mano che si scorre (le proposte possono essere tante). */
+function ProgressiveRows({ items, row }: { items: Trade[]; row: (trade: Trade) => ReactNode }) {
+  const { count, more, sentinel } = useProgressiveList(items.length)
+  return (
+    <>
+      {items.slice(0, count).map(row)}
+      {more && <li ref={sentinel} aria-hidden="true" className="h-px" />}
     </>
   )
 }

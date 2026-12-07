@@ -20,6 +20,9 @@ export interface DialogProps {
   sheet?: boolean
 }
 
+/** Quante finestre sono aperte adesso: il blocco dello scorrimento si toglie quando arriva a 0. */
+let openDialogs = 0
+
 /**
  * Finestra modale del design system (COMPONENTS, Finestra; tavola Sfide-Nuova): una Tessera in
  * vetro sopra il velo, con la X nel medaglione in alto a destra. È un `<dialog>` nativo aperto
@@ -39,6 +42,18 @@ export function Dialog({
     const dialog = ref.current
     if (dialog && !dialog.open) dialog.showModal()
     return () => dialog?.close()
+  }, [])
+
+  // Finché la finestra è aperta la pagina sotto non scorre (il <dialog> modale non lo impedisce:
+  // su telefono il dito che scorre nel foglio muoveva anche la pagina dietro). Con più finestre
+  // aperte una sopra l'altra si sblocca all'ultima che si chiude.
+  useEffect(() => {
+    openDialogs += 1
+    document.documentElement.classList.add('dialog-open')
+    return () => {
+      openDialogs -= 1
+      if (openDialogs === 0) document.documentElement.classList.remove('dialog-open')
+    }
   }, [])
 
   // Il foglio si chiude anche toccando il velo: il clic fuori dal pannello arriva al <dialog>
@@ -63,7 +78,9 @@ export function Dialog({
         event.preventDefault()
         onClose()
       }}
-      className={`dialog w-full ${sheet ? 'dialog--sheet' : ''} ${className}`}
+      // Telefono: le larghezze qui, come classi (vincono su w-full): foglio staccato 8 px dai bordi,
+      // finestra al centro 12 px
+      className={`dialog w-full ${sheet ? 'dialog--sheet max-md:w-[calc(100%-1rem)]' : 'max-md:w-[calc(100%-1.5rem)]'} ${className}`}
     >
       <TilePanel solid as="div" className="dialog__panel">
         <button

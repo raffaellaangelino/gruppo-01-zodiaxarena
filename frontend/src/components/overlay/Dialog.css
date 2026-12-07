@@ -4,6 +4,13 @@
    ===================================================================== */
 
 @layer components {
+  /* Pagina ferma sotto una finestra aperta (vedi Dialog.tsx) */
+  html.dialog-open,
+  html.dialog-open body {
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+
   .dialog {
     margin: auto;
     padding: 0;
@@ -43,9 +50,11 @@
     }
 
     /* Foglio: attaccato in basso, alto quanto il contenuto (al massimo il 90% dello schermo) */
+    /* Staccato di 8 px dai bordi e dal fondo (più l'area sicura): la cornice si vede intera,
+       angoli bassi compresi (attaccato al bordo dello schermo li tagliava) */
     .dialog.dialog--sheet {
-      margin: auto 0 0;
-      width: 100%;
+      margin: auto 0.5rem calc(0.5rem + env(safe-area-inset-bottom));
+      width: calc(100% - 1rem);
       height: fit-content; /* auto allungherebbe il <dialog> a tutto lo schermo */
       max-height: 90dvh;
       animation: za-sheet-in var(--za-dur-slow) var(--za-ease-out) both;
@@ -56,7 +65,7 @@
       max-height: 90dvh;
     }
     .dialog--sheet .dialog__body {
-      padding-bottom: env(safe-area-inset-bottom);
+      max-height: calc(90dvh - env(safe-area-inset-bottom));
     }
   }
 

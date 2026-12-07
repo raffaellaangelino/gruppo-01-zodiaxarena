@@ -100,12 +100,14 @@ export function CollectionPage() {
   const openIndex = openId === null ? -1 : filtered.findIndex((e) => e.card.id === openId)
   const openEntry: CollectionEntry | undefined = filtered[openIndex]
 
-  const tile = (entry: CollectionEntry) => (
+  // Le prime carte del primo schermo si scaricano con priorità (sono l'elemento principale, LCP)
+  const tile = (entry: CollectionEntry, index: number, first: boolean) => (
     <CollectionTile
       key={entry.card.id}
       entry={entry}
       withName={filteredView}
       onOpen={() => setOpenId(entry.card.id)}
+      priority={first && index < 4}
     />
   )
 
@@ -234,11 +236,11 @@ export function CollectionPage() {
           />
         ) : filteredView ? (
           <ul aria-label={COPY.albumLabel} className={GRID}>
-            {filtered.map(tile)}
+            {filtered.map((entry, i) => tile(entry, i, true))}
           </ul>
         ) : (
           <div aria-label={COPY.albumLabel} className="flex flex-col gap-8">
-            {groups.map((group) => (
+            {groups.map((group, g) => (
               <section
                 key={group.key}
                 aria-labelledby={`gruppo-${group.key}`}
@@ -262,7 +264,9 @@ export function CollectionPage() {
                     {COPY.groupCount(group.owned, group.entries.length)}
                   </span>
                 </div>
-                <CardRow label={group.title}>{group.entries.map(tile)}</CardRow>
+                <CardRow label={group.title}>
+                  {group.entries.map((entry, i) => tile(entry, i, g === 0))}
+                </CardRow>
               </section>
             ))}
           </div>

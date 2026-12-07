@@ -1,6 +1,7 @@
-import { useMutation, useQueryClient, useSuspenseQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-query'
 import { useCatalog } from '@/features/cards/queries'
-import { useCollection } from '@/features/collection/queries'
+import { collectionQuery } from '@/features/collection/queries'
+import { shouldUseMocks } from '@/config/env'
 import { HOME_KEY } from '@/features/home/keys'
 import { playerSummaryQuery, usePlayerSummary } from '@/features/player/queries'
 import { fetchOpening, fetchShop, purchasePack, type ShopSampleContext } from '@/features/shop/api'
@@ -9,12 +10,16 @@ import type { PackOpening } from '@/features/shop/types'
 /** Chiave della cache del Negozio. */
 export const SHOP_KEY = ['shop'] as const
 
-/** Il contesto dei dati di esempio, dai dati veri già in memoria. */
+/**
+ * Il contesto dei dati di esempio, dai dati veri già in memoria. La collezione serve solo ai dati
+ * di esempio: si legge senza sospendere e solo in quella modalità. Prima la pagina aspettava la
+ * collezione prima di chiedere i pacchetti, anche con i dati veri (una richiesta in catena).
+ */
 function useSampleContext(): ShopSampleContext {
   const { credits } = usePlayerSummary()
   const catalog = useCatalog()
-  const { owned } = useCollection()
-  return { credits, catalog, owned: new Set(owned.keys()) }
+  const owned = useQuery({ ...collectionQuery, enabled: shouldUseMocks() }).data?.owned
+  return { credits, catalog, owned: new Set(owned?.keys() ?? []) }
 }
 
 /**

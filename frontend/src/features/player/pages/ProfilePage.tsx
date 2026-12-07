@@ -90,7 +90,7 @@ export function ProfilePage() {
       <PorticoBackdrop />
       <ProfileHeader />
 
-      <div className="mt-6 grid items-start gap-8 xl:grid-cols-[minmax(0,1fr)_27rem]">
+      <div className="mt-6 grid grid-cols-[minmax(0,1fr)] items-start gap-8 xl:grid-cols-[minmax(0,1fr)_27rem]">
         <div className="flex min-w-0 flex-col gap-6">
           {/* Chi sei */}
           <div className="flex items-center gap-5">

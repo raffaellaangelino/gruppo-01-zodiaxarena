@@ -1,3 +1,5 @@
+import { MEDIA } from '@/config/breakpoints'
+import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { PATHS, playChallengePath } from '@/app/paths'
 import { CardFan } from '@/components/game/CardFan'
 import { DeckValidity } from '@/components/game/DeckValidity'
@@ -68,9 +70,10 @@ export function ReceivedChallengeRow({
 }: ReceivedChallengeRowProps) {
   const { opponent } = challenge
   const invalid = deck?.valid === false
+  const isPhone = !useMediaQuery(MEDIA.tablet)
   return (
     // relative: i testi per gli screen reader restano dentro la lista che scorre
-    <li className="relative flex flex-wrap items-center gap-x-4 gap-y-3 border-t border-line-soft py-4">
+    <li className="relative flex flex-wrap items-center gap-x-4 gap-y-3 border-t border-line-soft py-4 max-sm:gap-x-3 max-sm:py-3">
       <PlayerAvatar player={opponent} size={44} />
       <span className="flex min-w-0 flex-1 flex-col">
         <PlayerName nickname={opponent.nickname} />
@@ -79,8 +82,10 @@ export function ReceivedChallengeRow({
           {challengeTiming(challenge, 'ricevuta')}
         </span>
       </span>
-      <span className="ml-auto flex flex-wrap items-center gap-3 max-sm:w-full max-sm:justify-end">
+      {/* Telefono: Rifiuta e Accetta sulla stessa riga, Accetta largo quanto resta */}
+      <span className="ml-auto flex flex-wrap items-center gap-3 max-sm:w-full max-sm:flex-nowrap max-sm:justify-end max-sm:gap-2">
         <TertiaryButton
+          size={isPhone ? 's' : 'm'}
           tone="risk"
           icon="chiudi"
           onClick={onDecline}
@@ -90,14 +95,17 @@ export function ReceivedChallengeRow({
           {CHALLENGES_COPY.decline}
         </TertiaryButton>
         {invalid ? (
-          <GoldLink to={PATHS.deck} className="w-52">
+          <GoldLink
+            to={PATHS.deck}
+            className="w-52 max-sm:w-auto max-sm:min-w-0 max-sm:flex-1 max-sm:px-3"
+          >
             {CHALLENGES_COPY.fixSky}
           </GoldLink>
         ) : (
           <GoldLink
             to={playChallengePath(challenge.id)}
             aria-label={`${CHALLENGES_COPY.accept}: ${opponent.nickname}`}
-            className="w-52"
+            className="w-52 max-sm:w-auto max-sm:min-w-0 max-sm:flex-1 max-sm:px-3"
           >
             {CHALLENGES_COPY.accept}
           </GoldLink>

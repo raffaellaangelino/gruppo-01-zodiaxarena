@@ -53,6 +53,12 @@ export interface GameCardProps {
   selected?: boolean
   /** Rende la carta un pulsante (si alza al passaggio del mouse). */
   onSelect?: () => void
+  /**
+   * Carta visibile subito all'apertura della pagina (le prime della Collezione): si scarica con
+   * priorità invece di aspettare (le altre restano `loading="lazy"`). È spesso l'elemento più
+   * grande del primo schermo (LCP).
+   */
+  priority?: boolean
   className?: string
 }
 
@@ -78,6 +84,7 @@ export function GameCard({
   selected = false,
   onSelect,
   className = '',
+  priority = false,
 }: GameCardProps) {
   const width = SIZES[size]
   const withMarks = size !== 'xs'
@@ -97,7 +104,8 @@ export function GameCard({
         alt={onSelect ? '' : accessibleName}
         width={width}
         height={Math.round(width * 1.4)}
-        loading="lazy"
+        loading={priority ? 'eager' : 'lazy'}
+        fetchPriority={priority ? 'high' : 'auto'}
         decoding="async"
         className={`game-card__image ${missing ? 'game-card__image--missing' : ''}`}
       />

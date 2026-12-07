@@ -69,8 +69,11 @@ function PartnerRow({
  * il tavolo con l'amico già scelto, oppure "In attesa" se c'è già una tua proposta. Il campo
  * filtra gli amici per nome, qui stesso. Senza amici il pannello porta alla pagina Amici. La
  * lista scorre dentro il pannello.
+ *
+ * `inSheet` (telefono e tablet, rev. 07/12): gli stessi contenuti senza il pannello, dentro il
+ * foglio che apre «Proponi uno scambio».
  */
-export function TradeWithPanel() {
+export function TradeWithPanel({ inSheet = false }: { inSheet?: boolean }) {
   const collection = useCollection()
   const catalog = useCatalog()
   const friends = useFriends()
@@ -123,26 +126,40 @@ export function TradeWithPanel() {
     </>
   )
 
+  const rows =
+    friends.length === 0 ? (
+      <li className="flex flex-col items-start gap-1 py-4">
+        <span className="text-text type-body-strong">{TRADES_COPY.noFriends}</span>
+        <span className="text-text-soft type-body">{TRADES_COPY.noFriendsHint}</span>
+        <Link
+          to={PATHS.friends}
+          className="hit-area relative mt-2 text-gold-bright no-underline type-meta-strong hover:text-text"
+        >
+          {TRADES_COPY.goToFriends} ›
+        </Link>
+      </li>
+    ) : shown.length === 0 ? (
+      <li className="py-3 text-text-muted type-meta">{TRADES_COPY.noFriendMatch}</li>
+    ) : (
+      shown.map(({ player }) => (
+        <PartnerRow key={player.id} player={player} pending={waiting.has(player.id)} />
+      ))
+    )
+
+  if (inSheet)
+    return (
+      <div className="flex flex-col px-5 pt-6 pb-4">
+        <h2 className="pr-14 type-h3 tracking-[0.08em] text-text uppercase">
+          {TRADES_COPY.tradeWith}
+        </h2>
+        {header}
+        <ul className="mt-2">{rows}</ul>
+      </div>
+    )
+
   return (
     <ScrollPanel title={TRADES_COPY.tradeWith} header={header}>
-      {friends.length === 0 ? (
-        <li className="flex flex-col items-start gap-1 py-4">
-          <span className="text-text type-body-strong">{TRADES_COPY.noFriends}</span>
-          <span className="text-text-soft type-body">{TRADES_COPY.noFriendsHint}</span>
-          <Link
-            to={PATHS.friends}
-            className="hit-area relative mt-2 text-gold-bright no-underline type-meta-strong hover:text-text"
-          >
-            {TRADES_COPY.goToFriends} ›
-          </Link>
-        </li>
-      ) : shown.length === 0 ? (
-        <li className="py-3 text-text-muted type-meta">{TRADES_COPY.noFriendMatch}</li>
-      ) : (
-        shown.map(({ player }) => (
-          <PartnerRow key={player.id} player={player} pending={waiting.has(player.id)} />
-        ))
-      )}
+      {rows}
     </ScrollPanel>
   )
 }

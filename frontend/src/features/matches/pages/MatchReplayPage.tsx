@@ -24,6 +24,8 @@ import { VerdictCta } from '@/features/matches/components/arena/VerdictCta'
 import { useReplay } from '@/features/matches/hooks/useReplay'
 import { ReplayMotionContext } from '@/features/matches/hooks/useReplayMotion'
 import { MATCH_COPY } from '@/features/matches/messages'
+import { useCatalog } from '@/features/cards/queries'
+import { matchCardImage } from '@/features/matches/hooks/useMatchCardImage'
 import { MOTION } from '@/features/matches/motion'
 import { MATCH_IS_SAMPLE, useMarkMatchSeen, useMatch } from '@/features/matches/queries'
 import { buildReplay, firstStepOfRound } from '@/features/matches/replay'
@@ -67,6 +69,19 @@ export function MatchReplayPage() {
 function MatchReplay({ match }: { match: Match }) {
   useMarkMatchSeen(match.id)
   const steps = useMemo(() => buildReplay(match), [match])
+  // Le carte del primo round si scaricano appena arrivano i dati: quando l'animazione le distribuisce
+  // sono già pronte (prima l'immagine si chiedeva solo in quel momento e la carta compariva in
+  // ritardo, soprattutto su rete lenta)
+  const { cards: catalogCards } = useCatalog()
+  useEffect(() => {
+    const first = steps.find((s) => s.creatures.A && s.creatures.B)
+    if (!first) return
+    for (const side of ['A', 'B'] as const) {
+      const creature = first.creatures[side]
+      const url = creature && matchCardImage(creature.card, catalogCards)
+      if (url) new Image().src = url
+    }
+  }, [steps, catalogCards])
   const controls = useReplay(steps)
   const { step, atEnd, index, seek, pause, animate, speed } = controls
   const [chronicleOpen, setChronicleOpen] = useState(false)

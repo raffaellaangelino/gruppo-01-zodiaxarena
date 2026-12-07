@@ -182,7 +182,7 @@ export function RulesGuide({ variant }: RulesGuideProps) {
       />
       {/* Su desktop la pagina è ferma: testata, indice, titolo del capitolo e Indietro/Avanti restano;
           scorre solo la colonna del capitolo che non ci sta */}
-      <div className="mt-6 grid gap-10 xl:min-h-0 xl:flex-1 xl:grid-cols-[16rem_minmax(0,1fr)]">
+      <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-10 xl:min-h-0 xl:flex-1 xl:grid-cols-[16rem_minmax(0,1fr)]">
         <aside className="self-start max-xl:hidden xl:max-h-full xl:overflow-y-auto">
           {index(show)}
         </aside>

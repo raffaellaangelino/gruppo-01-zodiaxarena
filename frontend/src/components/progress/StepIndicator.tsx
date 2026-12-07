@@ -16,7 +16,7 @@ export interface StepIndicatorProps {
  */
 export function StepIndicator({ steps, current, className = '' }: StepIndicatorProps) {
   return (
-    <ol aria-label="Passi" className={`flex items-center gap-3 ${className}`}>
+    <ol aria-label="Passi" className={`flex items-center gap-3 max-[22.5rem]:gap-2 ${className}`}>
       {steps.map((label, i) => {
         const done = i < current
         const active = i === current
@@ -24,7 +24,7 @@ export function StepIndicator({ steps, current, className = '' }: StepIndicatorP
           <Fragment key={label}>
             <li
               aria-current={active ? 'step' : undefined}
-              className={`flex shrink-0 items-center gap-2 tracking-[0.06em] type-badge ${active ? 'text-nav-ink-active' : done ? 'text-text' : 'text-text-muted'}`}
+              className={`max-[22.5rem]:tracking-normal flex shrink-0 items-center gap-2 tracking-[0.06em] type-badge max-[22.5rem]:gap-1.5 ${active ? 'text-nav-ink-active' : done ? 'text-text' : 'text-text-muted'}`}
             >
               <span
                 aria-hidden="true"

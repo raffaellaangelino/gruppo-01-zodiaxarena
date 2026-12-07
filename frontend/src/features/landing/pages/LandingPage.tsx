@@ -313,6 +313,7 @@ export function LandingPage() {
                 key={i}
                 src={src}
                 alt=""
+                fetchPriority={i >= 3 ? 'high' : 'auto'}
                 className="absolute bottom-0 left-1/2 -ml-14.75 w-29.5 origin-bottom rounded-[7px] drop-shadow-[0_10px_14px_rgba(0,0,0,0.55)]"
                 style={{ transform: t }}
               />
@@ -320,6 +321,7 @@ export function LandingPage() {
             <img
               src={mobileCard3}
               alt=""
+              fetchPriority="high"
               className="absolute bottom-0 left-1/2 -ml-16.5 w-33 rounded-[7px] drop-shadow-[0_10px_14px_rgba(0,0,0,0.55)]"
               style={{ transform: 'translate(0,-58px)' }}
             />

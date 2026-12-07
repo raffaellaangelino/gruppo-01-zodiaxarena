@@ -7,6 +7,8 @@ export interface CollectionTileProps {
   /** Griglia filtrata: il nome sotto la carta (tavola Collezione-Filtrata). Nell'album no. */
   withName: boolean
   onOpen: () => void
+  /** Tra le prime carte visibili: l'immagine si scarica con priorità. */
+  priority?: boolean
 }
 
 /**
@@ -14,7 +16,7 @@ export interface CollectionTileProps {
  * mancante con il numero di catalogo, così il giocatore sa cosa cercare. Toccandola si apre il
  * dettaglio.
  */
-export function CollectionTile({ entry, withName, onOpen }: CollectionTileProps) {
+export function CollectionTile({ entry, withName, onOpen, priority = false }: CollectionTileProps) {
   const { card, owned, number } = entry
   return (
     <li className="flex min-w-0 flex-col items-center gap-2">
@@ -28,6 +30,7 @@ export function CollectionTile({ entry, withName, onOpen }: CollectionTileProps)
         isNew={owned?.isNew ?? false}
         copies={owned?.quantity ?? 1}
         onSelect={onOpen}
+        priority={priority}
       />
       {withName && (
         <span

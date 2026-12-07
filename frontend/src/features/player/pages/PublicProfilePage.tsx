@@ -111,7 +111,7 @@ function Profile({ profile }: { profile: PublicProfile }) {
         </div>
       </header>
 
-      <div className="mt-6 grid items-start gap-8 xl:grid-cols-[minmax(0,1fr)_27rem]">
+      <div className="mt-6 grid grid-cols-[minmax(0,1fr)] items-start gap-8 xl:grid-cols-[minmax(0,1fr)_27rem]">
         <div className="flex min-w-0 flex-col gap-6">
           <ProfileStats stats={profile.stats} className="border-y border-line-soft py-5" />
 

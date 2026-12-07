@@ -69,6 +69,8 @@ export const SKY_COPY = {
     afterSave: 'Bonus del Cielo dopo il salvataggio',
     /** Telefono: la casella compatta (griglia 4 × 2). */
     empty: 'Scegli',
+    /** Sotto i 360 px «Ascendente» non entra nella colonna. */
+    ascendantShortLabel: 'Ascend.',
     /** @param name Casella (es. "Sole"). @param card Carta o null. */
     open: (name: string, card: string | null) =>
       card ? `${name}: ${card}, cambia` : `${name}: scegli la carta`,

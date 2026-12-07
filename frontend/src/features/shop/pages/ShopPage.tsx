@@ -8,6 +8,7 @@ import { PackPanel } from '@/features/shop/components/PackPanel'
 import { ShopMobile } from '@/features/shop/components/ShopMobile'
 import { MEDIA } from '@/config/breakpoints'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
+import { randomId } from '@/lib/uuid'
 import { TrustBand } from '@/features/shop/components/TrustBand'
 import { SHOP_COPY } from '@/features/shop/messages'
 import { usePurchasePack, useShop } from '@/features/shop/queries'
@@ -35,7 +36,7 @@ export function ShopPage() {
   const reopen = (location.state as { reopen?: string } | null)?.reopen
   const [chosen, setChosen] = useState<{ pack: ShopPack; key: string } | null>(() => {
     const pack = shop.packs.find((p) => p.code === reopen && p.available)
-    return pack ? { pack, key: crypto.randomUUID() } : null
+    return pack ? { pack, key: randomId() } : null
   })
   // Poi la richiesta si toglie dalla navigazione, così non si riapre ricaricando
   useEffect(() => {
@@ -45,7 +46,7 @@ export function ShopPage() {
   const open = (pack: ShopPack) => {
     purchase.reset()
     // Una chiave per tentativo dell'utente: un doppio clic non compra due volte (contratto §6.2)
-    setChosen({ pack, key: crypto.randomUUID() })
+    setChosen({ pack, key: randomId() })
   }
 
   const confirm = () => {

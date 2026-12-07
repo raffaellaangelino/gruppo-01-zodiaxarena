@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Dialog } from '@/components/overlay/Dialog'
 import { Meridian } from '@/components/progress/Meridian'
 import { CreditAmount } from '@/components/ui/CreditAmount'
@@ -33,6 +33,13 @@ export function ShopMobile({
   const rail = useRef<HTMLDivElement>(null)
   const [current, setCurrent] = useState(0)
   const [details, setDetails] = useState(false)
+  // Le buste ai lati si scaricano dopo quella al centro: insieme si dividevano la banda e la busta
+  // che si vede arrivava tardi quanto le altre (al più 1,5 s dopo, se quella al centro tarda)
+  const [sidesReady, setSidesReady] = useState(false)
+  useEffect(() => {
+    const t = window.setTimeout(() => setSidesReady(true), 1500)
+    return () => window.clearTimeout(t)
+  }, [])
   const pack = shop.packs[current] ?? shop.packs[0]
   const sunLeft = shop.sunCounter.total - shop.sunCounter.done
 
@@ -70,9 +77,12 @@ export function ShopMobile({
             className="flex w-[60vw] shrink-0 cursor-pointer snap-center justify-center border-0 bg-transparent p-0"
           >
             <img
-              src={packArt(p.code)}
+              src={i === 0 || sidesReady ? packArt(p.code) : undefined}
+              onLoad={i === 0 ? () => setSidesReady(true) : undefined}
               alt=""
-              className={`h-[clamp(9rem,calc(100dvh-30rem),20rem)] w-auto drop-shadow-[0_18px_24px_rgb(0_0_0/55%)] transition-[transform,opacity] duration-(--za-dur-base) ${
+              // La busta al centro all'apertura è l'elemento principale del primo schermo (LCP)
+              fetchPriority={i === 0 ? 'high' : 'low'}
+              className={`aspect-[480/744] h-[clamp(9rem,calc(100dvh-30rem),20rem)] w-auto drop-shadow-[0_18px_24px_rgb(0_0_0/55%)] transition-[transform,opacity] duration-(--za-dur-base) ${
                 i === current ? 'scale-100 opacity-100' : 'scale-[0.78] opacity-45'
               }`}
             />
