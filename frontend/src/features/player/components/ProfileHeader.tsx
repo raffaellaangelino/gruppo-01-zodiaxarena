@@ -21,7 +21,8 @@ export function ProfileHeader() {
         />
       }
       aside={
-        <SecondaryLink to={PATHS.settings} className="w-52 max-sm:w-full">
+        // Su telefono Impostazioni sta nel menu dell'avatar, in alto: qui sarebbe una seconda volta
+        <SecondaryLink to={PATHS.settings} className="w-52 max-sm:hidden">
           Impostazioni
         </SecondaryLink>
       }

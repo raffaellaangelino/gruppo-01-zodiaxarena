@@ -11,8 +11,13 @@
   .profile-menu {
     position: relative;
   }
+  /* Telefono: senza la riga di testo del blocco l'avatar resta al centro come capsula e campanella */
+  .profile-menu--mobile {
+    display: flex;
+  }
 
   .profile-menu__trigger {
+    position: relative;
     display: inline-flex;
     align-items: center;
     gap: 0.75rem;

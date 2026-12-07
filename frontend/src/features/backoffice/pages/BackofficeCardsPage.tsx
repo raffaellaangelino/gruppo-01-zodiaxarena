@@ -99,6 +99,7 @@ export function BackofficeCardsPage({ kind }: { kind: 'CREATURE' | 'ASCENDANT' }
   const creatureColumns: Column<BackofficeCard>[] = [
     {
       header: COPY.columns.house,
+      phoneHidden: true,
       render: ({ card }) => (
         <span className="font-display text-text-soft type-meta-strong">{card.house}</span>
       ),
@@ -114,6 +115,7 @@ export function BackofficeCardsPage({ kind }: { kind: 'CREATURE' | 'ASCENDANT' }
     },
     {
       header: COPY.columns.card,
+      primary: true,
       render: ({ card, active }) => (
         <span className="flex min-w-0 items-center gap-3">
           <GameCard size="xs" imageUrl={card.imageUrl} label={card.name} dimmed={!active} />
@@ -132,6 +134,7 @@ export function BackofficeCardsPage({ kind }: { kind: 'CREATURE' | 'ASCENDANT' }
     },
     {
       header: COPY.columns.element,
+      phoneHidden: true,
       render: ({ card }) => (
         <span className="flex items-center gap-1.5 text-text-soft type-meta">
           <Icon name={ELEMENT_ICON[card.element]} size={16} className="text-gold" />

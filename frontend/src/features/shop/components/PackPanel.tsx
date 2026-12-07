@@ -28,11 +28,11 @@ export function PackPanel({ pack, balance, onOpen }: PackPanelProps) {
   const ok = pack.available
   return (
     <TilePanel as="article" aria-label={pack.name} className="md:flex-1">
-      <div className="flex h-full flex-col items-center gap-3 px-7 pt-6 pb-5 text-center [@media(max-height:50rem)]:gap-2 [@media(max-height:50rem)]:pt-4 [@media(max-height:50rem)]:pb-4">
+      <div className="flex h-full flex-col items-center gap-3 px-4 pt-6 pb-5 text-center xl:px-7 [@media(max-height:50rem)]:gap-2 [@media(max-height:50rem)]:pt-4 [@media(max-height:50rem)]:pb-4">
         <img
           src={packArt(pack.code)}
           alt={`Pacchetto ${pack.name}, ${pack.cardCount} carte`}
-          className="h-[13.5rem] w-auto drop-shadow-[0_18px_24px_rgb(0_0_0/55%)] xl:h-[clamp(5rem,calc(100dvh-44.5rem),13.5rem)]"
+          className="h-[11.5rem] w-auto drop-shadow-[0_18px_24px_rgb(0_0_0/55%)] sm:h-[13.5rem] xl:h-[clamp(5rem,calc(100dvh-44.5rem),13.5rem)]"
         />
         <div className="flex flex-col items-center gap-1">
           <h2 className="type-h3 tracking-[0.08em] text-gold-bright uppercase">{pack.name}</h2>
@@ -61,7 +61,7 @@ export function PackPanel({ pack, balance, onOpen }: PackPanelProps) {
 }
 
 /** Sotto APRI: il saldo dopo l'acquisto, oppure perché non si può aprire. */
-function PackState({ pack, balance }: { pack: ShopPack; balance: number }) {
+export function PackState({ pack, balance }: { pack: ShopPack; balance: number }) {
   if (pack.unavailableReason === 'LIMIT_REACHED') {
     const days = pack.availableAgainAt ? calendarDaysUntil(pack.availableAgainAt) : 0
     return (

@@ -134,7 +134,7 @@ function Reveal({
       <div className="flex h-12 items-center justify-between">
         <Link
           to={PATHS.shop}
-          className="inline-flex items-center gap-2 text-gold-bright no-underline type-meta-strong"
+          className="hit-area relative inline-flex items-center gap-2 text-gold-bright no-underline type-meta-strong"
         >
           <Icon name="indietro" size={16} />
           {COPY.back}

@@ -125,6 +125,8 @@ export interface ReplayPlateProps {
   fellNow?: boolean
   /** Specchiata: l'avversario, a destra, con lo stemma sul lato esterno. */
   mirror?: boolean
+  /** Telefono: piastra a tutta larghezza, più bassa, con i PV a destra. */
+  compact?: boolean
 }
 
 /**
@@ -141,6 +143,7 @@ export function ReplayPlate({
   tokens,
   fellNow = false,
   mirror = false,
+  compact = false,
 }: ReplayPlateProps) {
   const { animate, speed, runKey } = useReplayMotion()
   // I PV scendono contando insieme alle stelle che si spengono.
@@ -158,6 +161,39 @@ export function ReplayPlate({
   const inPlay = tokens.filter((t) => t === 'inPlay').length
   const fallen = tokens.length - left - inPlay
   const { god, element } = player.faction
+  if (compact)
+    return (
+      <section
+        aria-label={`${player.nickname}${isMe ? ` · ${COPY.you}` : ''}`}
+        className="flex w-full items-center gap-3 rounded-full bg-[rgba(10,15,34,0.82)] py-1.5 pr-4 pl-1.5 shadow-[inset_0_0_0_1px_rgba(217,185,124,0.55)]"
+      >
+        <span aria-hidden="true" className="shrink-0">
+          <Medallion size={40}>
+            <ElementEmblem element={element} size={32} />
+          </Medallion>
+        </span>
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="truncate font-display text-[0.9375rem] font-bold text-text">
+            {player.nickname}
+            {isMe && ` · ${COPY.you}`}
+          </span>
+          <span className="flex items-center gap-2">
+            <DeckTokens tokens={tokens} fellNow={fellNow} />
+            <span className="sr-only">{COPY.deckLabel(left, inPlay, fallen)}</span>
+            <span aria-hidden="true" className="truncate text-[0.6875rem] text-text-muted">
+              {GOD_LABELS[god].name}
+            </span>
+          </span>
+        </span>
+        <b className="shrink-0 font-display text-[1.25rem] whitespace-nowrap text-text tabular-nums">
+          <span className="sr-only">{COPY.hpLabel(hp, hpTotal)}</span>
+          <span aria-hidden="true">
+            {shownHp}
+            <span className="ml-1 text-[0.75rem] text-text-muted">PV</span>
+          </span>
+        </b>
+      </section>
+    )
   return (
     <section
       aria-label={`${player.nickname}${isMe ? ` · ${COPY.you}` : ''}`}

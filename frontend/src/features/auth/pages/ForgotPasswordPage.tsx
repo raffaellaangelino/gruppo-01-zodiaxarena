@@ -29,7 +29,7 @@ export function ForgotPasswordPage() {
   const [email, setEmail] = useState(prefilled)
   const [touched, setTouched] = useState(false)
   const [sending, setSending] = useState(false)
-  const [failure, setFailure] = useState<'network' | 'server' | null>(null)
+  const [failure, setFailure] = useState<'network' | 'tooMany' | 'server' | null>(null)
   const [sentTo, setSentTo] = useState<string | null>(null)
   const [wait, setWait] = useState(0)
 
@@ -51,7 +51,14 @@ export function ForgotPasswordPage() {
       setSentTo(to)
       setWait(RESEND_AFTER_S)
     } catch (error) {
-      setFailure(error instanceof ApiError && error.isNetworkError ? 'network' : 'server')
+      // 429: il backend limita le richieste per indirizzo (5 ogni 15 minuti)
+      setFailure(
+        error instanceof ApiError && error.isNetworkError
+          ? 'network'
+          : error instanceof ApiError && error.status === 429
+            ? 'tooMany'
+            : 'server',
+      )
     } finally {
       setSending(false)
     }
@@ -82,7 +89,7 @@ export function ForgotPasswordPage() {
           </SecondaryButton>
           <Link
             to={PATHS.login}
-            className="self-center text-gold-bright no-underline type-meta-strong hover:underline"
+            className="hit-area relative self-center text-gold-bright no-underline type-meta-strong hover:underline"
           >
             {COPY.backToLogin}
           </Link>

@@ -37,7 +37,7 @@ export function TrustBand({ sunCounter }: { sunCounter: Progress }) {
             {COPY.starNote}{' '}
             <Link
               to={`${PATHS.guide}#collezione`}
-              className="font-bold text-gold-bright no-underline"
+              className="hit-area relative font-bold text-gold-bright no-underline"
             >
               {COPY.allOdds}
             </Link>

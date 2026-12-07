@@ -1,17 +1,20 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useParams } from 'react-router'
+import { Link, useParams } from 'react-router'
 import { MockDataNotice } from '@/app/shell/MockDataNotice'
 import { PATHS, matchVerdictPath } from '@/app/paths'
 import { ArenaBackdrop } from '@/components/arena/ArenaBackdrop'
 import { ArenaTopBar } from '@/components/arena/ArenaTopBar'
 import { SecondaryLink } from '@/components/ui/SecondaryButton'
+import { Icon } from '@/components/ui/Icon'
+import { MEDIA } from '@/config/breakpoints'
+import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { MatchNotFound } from '@/features/matches/components/MatchNotFound'
 import {
   ArenaCreatureCard,
   type CardMotion,
   type OpenStat,
 } from '@/features/matches/components/arena/ArenaCreatureCard'
-import { ReplayChronicle } from '@/features/matches/components/arena/ReplayChronicle'
+import { ReplayChronicle, Sentence } from '@/features/matches/components/arena/ReplayChronicle'
 import { ReplayControls } from '@/features/matches/components/arena/ReplayControls'
 import { ReplayPlate } from '@/features/matches/components/arena/ReplayPlate'
 import { RoundSeal } from '@/features/matches/components/arena/RoundSeal'
@@ -21,6 +24,7 @@ import { VerdictCta } from '@/features/matches/components/arena/VerdictCta'
 import { useReplay } from '@/features/matches/hooks/useReplay'
 import { ReplayMotionContext } from '@/features/matches/hooks/useReplayMotion'
 import { MATCH_COPY } from '@/features/matches/messages'
+import { MOTION } from '@/features/matches/motion'
 import { MATCH_IS_SAMPLE, useMarkMatchSeen, useMatch } from '@/features/matches/queries'
 import { buildReplay, firstStepOfRound } from '@/features/matches/replay'
 import type { Match, MatchSide } from '@/features/matches/types'
@@ -42,6 +46,12 @@ const POOL_X: Record<'me' | 'opponent', string> = {
   opponent: 'xl:left-[70.1%]',
 }
 const CARD_TOP = 'xl:top-[calc(54.2%-min(18.9rem,33.6dvh)+0.375rem)]'
+
+/**
+ * Telefono: le due carte si fronteggiano in verticale e dividono l'altezza che resta tolte barra,
+ * piastre, sigillo e comandi (circa 28rem): così la partita sta sempre in uno schermo.
+ */
+const CARD_WIDTH_MOBILE = 'w-[min(36vw,calc((100dvh-28rem)/2.8))]'
 
 /**
  * Il Rotolo di Lachesi (S10, tavole Sfide-Rotolo e Sfide-Rotolo-Cronaca): la partita raccontata
@@ -69,6 +79,21 @@ function MatchReplay({ match }: { match: Match }) {
   const openCreature = breakdown ? step.creatures[breakdown.side] : null
   const motionState = useMemo(() => ({ animate, speed, runKey: index }), [animate, speed, index])
   const { change } = step
+  const isDesktop = useMediaQuery(MEDIA.desktop)
+
+  // Telefono: una vibrazione breve all'impatto (più lunga se una carta cade), dove il browser la
+  // permette (Android) e se il giocatore non ha chiesto di ridurre il movimento
+  useEffect(() => {
+    if (isDesktop || !animate || step.kind !== 'clash') return
+    if (typeof navigator === 'undefined' || typeof navigator.vibrate !== 'function') return
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const fell = change.fell.A || change.fell.B
+    const timer = window.setTimeout(
+      () => navigator.vibrate(fell ? [20, 60, 40] : 18),
+      MOTION.clash.impact / speed,
+    )
+    return () => window.clearTimeout(timer)
+  }, [index, isDesktop, animate, speed, step.kind, change.fell.A, change.fell.B])
 
   /** Cosa fa la creatura di un lato in questo momento (i movimenti della carta). */
   const cardMotion = (side: MatchSide): CardMotion => {
@@ -133,6 +158,176 @@ function MatchReplay({ match }: { match: Match }) {
         motion={cardMotion(side)}
         className={CARD_WIDTH}
       />
+    )
+  }
+
+  if (!isDesktop) {
+    const sideCard = (side: MatchSide) => {
+      const current = step.creatures[side]
+      if (!current)
+        return <div aria-hidden="true" className={`aspect-[5/7] ${CARD_WIDTH_MOBILE}`} />
+      const mine = side === me
+      return (
+        <ArenaCreatureCard
+          creature={current}
+          justFell={step.kind === 'clash' && current.fallen}
+          openStat={breakdown?.side === side ? breakdown.stat : null}
+          onToggleStat={(stat) => toggleStat(side, stat)}
+          side={mine ? 'left' : 'right'}
+          motion={cardMotion(side)}
+          className={CARD_WIDTH_MOBILE}
+          // L'avversario in alto a destra con nome e bonus a sinistra; tu in basso a sinistra
+          infoSide={mine ? 'end' : 'start'}
+          lungeAxis={mine ? 'up' : 'down'}
+          plateDirection={mine ? 'down' : 'up'}
+        />
+      )
+    }
+    const compactPlate = (side: MatchSide) => (
+      <ReplayPlate
+        player={match.players[side]}
+        isMe={side === me}
+        hp={step.hp[side]}
+        hpLost={step.hpLost[side]}
+        hpTotal={hpTotal}
+        tokens={step.tokens[side]}
+        fellNow={change.fell[side]}
+        compact
+      />
+    )
+    const exitLink = (
+      <Link
+        to={PATHS.challenges}
+        aria-label={COPY.exit}
+        className="flex h-11 items-center gap-1.5 text-gold-bright no-underline text-shadow-scene type-meta-strong"
+      >
+        <Icon name="indietro" size={16} />
+        {COPY.exitShort}
+      </Link>
+    )
+    const skipLink = (
+      <Link
+        to={verdict}
+        aria-label={MATCH_COPY.skip}
+        className="flex h-11 items-center rounded-pill bg-[rgba(10,15,34,0.82)] px-4 font-display text-[0.75rem] font-bold tracking-[0.12em] text-gold-bright uppercase no-underline shadow-[inset_0_0_0_1px_rgba(217,185,124,0.55)]"
+      >
+        {COPY.skipShort}
+      </Link>
+    )
+    const seal = (
+      <RoundSeal
+        round={step.round}
+        advantage={step.advantage}
+        roundChanged={index > 0 && steps[index - 1].round !== step.round}
+        advantageNow={step.kind === 'advantage'}
+        compact
+      />
+    )
+    // La riga della Cronaca: la frase del passo; un tocco mette in pausa e apre la Cronaca intera.
+    // Alla fine al suo posto c'è «Vai al verdetto».
+    const ticker = atEnd ? (
+      <VerdictCta to={verdict} className="inline-flex" />
+    ) : (
+      <button
+        type="button"
+        aria-label={COPY.openChronicle}
+        onClick={() => {
+          pause()
+          setChronicleOpen(true)
+        }}
+        className="flex w-full cursor-pointer items-center gap-3 rounded-control border-0 bg-[rgba(10,15,34,0.82)] px-4 py-2.5 text-left text-text shadow-[inset_0_0_0_1px_rgba(217,185,124,0.35)] type-meta"
+      >
+        <Icon name="rotolo" size={18} className="shrink-0 text-gold-bright" />
+        <span className="line-clamp-2 min-w-0 flex-1">
+          <Sentence segments={step.text} />
+        </span>
+        <Icon name="espandi" size={16} className="shrink-0 rotate-180 text-gold-bright" />
+      </button>
+    )
+    const track = (
+      <RoundTrack
+        turn={step.turn}
+        round={step.round}
+        total={match.rounds}
+        onSeekRound={seekRound}
+        cut={atEnd}
+      />
+    )
+    const overlays = (
+      <>
+        {breakdown && openCreature && (
+          <StatBreakdown
+            creature={openCreature}
+            stat={breakdown.stat}
+            onClose={() => setBreakdown(null)}
+            className="fixed inset-x-4 bottom-44 z-20"
+          />
+        )}
+
+        {/* La Cronaca intera sale dal basso, sopra la partita */}
+        {chronicleOpen && (
+          <div className="fixed inset-0 z-30 flex flex-col items-center justify-end">
+            <button
+              type="button"
+              aria-label={COPY.closeChronicle}
+              onClick={() => setChronicleOpen(false)}
+              className="absolute inset-0 cursor-default border-0 bg-[rgba(5,7,15,0.85)]"
+            />
+            <ReplayChronicle
+              steps={steps}
+              index={index}
+              open
+              onToggle={() => setChronicleOpen(false)}
+              onSeek={seek}
+              className="relative h-[62dvh] w-[calc(100%-1rem)] max-w-[36rem] motion-safe:animate-enter"
+            />
+          </div>
+        )}
+
+        {MATCH_IS_SAMPLE && <MockDataNotice />}
+      </>
+    )
+    const heading = (
+      <>
+        <title>{`${MATCH_COPY.chronicleTitle} · Zodiax Arena`}</title>
+        <ArenaBackdrop />
+        <h1 className="sr-only">
+          {COPY.title(match.players[me].nickname, match.players[opponent].nickname)}
+        </h1>
+      </>
+    )
+
+    return (
+      <ReplayMotionContext value={motionState}>
+        {/* Telefono e tablet: la partita a schermo intero, ferma; si gioca con il pollice in basso */}
+        <main className="relative flex h-dvh flex-col overflow-hidden">
+          {heading}
+          <div className="relative z-10 flex shrink-0 items-center justify-between px-4 pt-[max(0.75rem,env(safe-area-inset-top))]">
+            {exitLink}
+            {skipLink}
+          </div>
+
+          <div className="relative z-10 mt-2 shrink-0 px-3">{compactPlate(opponent)}</div>
+
+          {/* Margini larghi: le carte cadute si inclinano e non devono uscire dallo schermo */}
+          <div className="relative flex min-h-0 flex-1 flex-col justify-evenly px-7">
+            <div className="flex justify-end">{sideCard(opponent)}</div>
+            {seal}
+            <div className="flex justify-start">{sideCard(me)}</div>
+          </div>
+
+          <div className="relative z-10 shrink-0 px-3">{compactPlate(me)}</div>
+
+          <div className="relative z-10 flex shrink-0 flex-col items-center gap-3 px-3 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+            {ticker}
+            <div className="pt-4">{track}</div>
+            <div className="-translate-x-8">
+              <ReplayControls controls={controls} />
+            </div>
+          </div>
+          {overlays}
+        </main>
+      </ReplayMotionContext>
     )
   }
 

@@ -40,7 +40,7 @@ export function LoginForm() {
       <Link
         to={PATHS.forgotPassword}
         state={{ email: fieldProps('email').value.trim() }}
-        className="-mt-2 self-end text-gold-bright no-underline type-meta-strong hover:underline"
+        className="hit-area relative -mt-2 self-end text-gold-bright no-underline type-meta-strong hover:underline"
       >
         {RESET_COPY.forgotLink}
       </Link>

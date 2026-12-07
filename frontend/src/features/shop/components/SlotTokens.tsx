@@ -18,7 +18,7 @@ const SLOT_BG: Record<Exclude<SlotType, 'STAR'>, string> = {
  */
 export function SlotTokens({ slots, size = 18 }: { slots: readonly SlotType[]; size?: number }) {
   return (
-    <span aria-hidden="true" className="flex flex-wrap justify-center gap-1">
+    <span aria-hidden="true" className="flex flex-wrap justify-center gap-0.5 sm:gap-1">
       {slots.map((slot, i) =>
         slot === 'STAR' ? (
           <span

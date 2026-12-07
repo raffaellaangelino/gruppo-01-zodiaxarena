@@ -153,7 +153,7 @@ function NotFound() {
       <p className="max-w-[28.75rem] text-text-muted type-body">{COPY.notFound.text}</p>
       <Link
         to={PATHS.friends}
-        className="text-gold-bright no-underline type-meta-strong hover:underline"
+        className="hit-area relative text-gold-bright no-underline type-meta-strong hover:underline"
       >
         {COPY.notFound.back} ›
       </Link>

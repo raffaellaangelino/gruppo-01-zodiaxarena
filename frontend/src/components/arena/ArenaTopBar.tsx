@@ -20,7 +20,7 @@ export function ArenaTopBar({ backTo, backLabel, action }: ArenaTopBarProps) {
     <div className="absolute inset-x-4 top-4 z-10 flex min-h-12 items-center justify-between gap-4 md:inset-x-8 md:top-6">
       <Link
         to={backTo}
-        className="flex items-center gap-2 whitespace-nowrap text-gold-bright no-underline text-shadow-scene type-meta-strong"
+        className="hit-area relative flex items-center gap-2 whitespace-nowrap text-gold-bright no-underline text-shadow-scene type-meta-strong"
       >
         <Icon name="indietro" size={16} />
         {backLabel}

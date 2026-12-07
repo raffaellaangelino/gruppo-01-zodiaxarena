@@ -50,7 +50,7 @@ export function TertiaryButton({
     <button
       ref={setElement}
       type={type}
-      className={`tertiary type-label ${SIZE_CLASSES[size]} ${TONE_CLASSES[tone]} ${className}`}
+      className={`tertiary hit-area type-label ${SIZE_CLASSES[size]} ${TONE_CLASSES[tone]} ${className}`}
       {...rest}
     >
       <TertiaryOrnament element={element} />
@@ -72,7 +72,7 @@ export function TertiaryLink({
   return (
     <Link
       ref={setElement}
-      className={`tertiary type-label ${SIZE_CLASSES[size]} ${TONE_CLASSES[tone]} ${className}`}
+      className={`tertiary hit-area type-label ${SIZE_CLASSES[size]} ${TONE_CLASSES[tone]} ${className}`}
       {...rest}
     >
       <TertiaryOrnament element={element} />

@@ -20,6 +20,8 @@ export interface RoundSealProps {
   advantageNow?: boolean
   /** Sotto il medaglione, al posto del vantaggio (a fine partita: "Vai al Verdetto"). */
   children?: ReactNode
+  /** Telefono: medaglione più piccolo e vantaggio a fianco, su una riga sola fra le due carte. */
+  compact?: boolean
 }
 
 /**
@@ -33,6 +35,7 @@ export function RoundSeal({
   roundChanged = false,
   advantageNow = false,
   children,
+  compact = false,
 }: RoundSealProps) {
   const numberRef = useRef<HTMLElement>(null)
   const winnerRef = useRef<HTMLSpanElement>(null)
@@ -68,36 +71,48 @@ export function RoundSeal({
     { run: advantageNow, duration: MOTION.advantage.pulse, easing: EASE_INOUT },
   )
   return (
-    <div className="flex w-24 flex-col items-center gap-3 text-center sm:w-40 xl:w-70">
-      <div className="flex size-18 flex-col items-center justify-center rounded-full bg-[radial-gradient(circle,#222C4F,#0B0E35)] shadow-[0_0_0_1.5px_var(--za-gold),0_0_0_5px_rgba(11,14,53,0.85),0_0_0_6px_rgba(232,176,75,0.45)] xl:size-23">
-        <span className="font-display text-[0.75rem] font-bold tracking-[0.1em] text-gold uppercase">
+    <div
+      className={
+        compact
+          ? 'flex items-center justify-center gap-3 text-left'
+          : 'flex w-24 flex-col items-center gap-3 text-center sm:w-40 xl:w-70'
+      }
+    >
+      <div
+        className={`flex shrink-0 flex-col items-center justify-center rounded-full bg-[radial-gradient(circle,#222C4F,#0B0E35)] shadow-[0_0_0_1.5px_var(--za-gold),0_0_0_5px_rgba(11,14,53,0.85),0_0_0_6px_rgba(232,176,75,0.45)] ${compact ? 'size-14' : 'size-18 xl:size-23'}`}
+      >
+        <span
+          className={`font-display font-bold tracking-[0.1em] text-gold uppercase ${compact ? 'text-[0.5625rem]' : 'text-[0.75rem]'}`}
+        >
           {COPY.round}
         </span>
         <b
           ref={numberRef}
-          className="font-display text-[1.75rem] leading-none text-text xl:text-[2rem]"
+          className={`font-display leading-none text-text ${compact ? 'text-[1.375rem]' : 'text-[1.75rem] xl:text-[2rem]'}`}
         >
           {round}
         </b>
       </div>
       {children}
       {!children && advantage && (
-        <div className="flex flex-col items-center gap-2 text-shadow-scene">
-          <span aria-hidden="true" className="flex items-center gap-2.5">
+        <div
+          className={`flex text-shadow-scene ${compact ? 'items-center gap-2.5' : 'flex-col items-center gap-2'}`}
+        >
+          <span aria-hidden="true" className="flex shrink-0 items-center gap-2.5">
             <span ref={winnerRef} className="flex">
-              <ElementEmblem element={advantage.winner} size={28} />
+              <ElementEmblem element={advantage.winner} size={compact ? 24 : 28} />
             </span>
             <span ref={arrowRef} className="flex">
               <Icon name="avanti" size={16} className="text-gold-bright" />
             </span>
             <span className="opacity-70">
-              <ElementEmblem element={advantage.loser} size={28} />
+              <ElementEmblem element={advantage.loser} size={compact ? 24 : 28} />
             </span>
           </span>
           <p className="text-[0.75rem] font-bold text-text sm:type-meta-strong">
             {capitalize(ELEMENT_WITH_ARTICLE[advantage.winner])} batte{' '}
             {ELEMENT_WITH_ARTICLE[advantage.loser]}
-            <br />
+            {compact ? ' · ' : <br />}
             <span className="text-gold-bright">
               +{advantage.amount} ATK a {advantage.card.name}
             </span>

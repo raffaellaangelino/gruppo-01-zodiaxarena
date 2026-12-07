@@ -20,7 +20,7 @@ export function Switch({ checked, onChange, children, className = '' }: SwitchPr
       role="switch"
       aria-checked={checked}
       onClick={() => onChange(!checked)}
-      className={`flex h-9 shrink-0 cursor-pointer items-center gap-3 border-0 bg-transparent p-0 text-text type-meta-strong ${className}`}
+      className={`hit-area relative flex h-9 shrink-0 cursor-pointer items-center gap-3 border-0 bg-transparent p-0 text-text type-meta-strong ${className}`}
     >
       <span
         aria-hidden="true"

@@ -38,6 +38,8 @@ export const RESET_COPY = {
   invalidText:
     'Il link per cambiare la password scade presto e si può usare una volta sola. Chiedine un altro: arriva in un attimo.',
   askAgain: 'Chiedi un altro link',
+  /** 429 di POST /api/auth/password-reset: più di 5 richieste in 15 minuti dallo stesso indirizzo. */
+  tooMany: 'Hai chiesto il link troppe volte. Aspetta qualche minuto e riprova.',
   network: 'Non riusciamo a raggiungere il server. Controlla la connessione e riprova.',
   server: 'Qualcosa non ha funzionato da parte nostra. Riprova tra poco.',
 }

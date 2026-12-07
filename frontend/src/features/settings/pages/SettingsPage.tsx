@@ -116,7 +116,7 @@ export function SettingsPage() {
                 action={
                   <Link
                     to={PATHS.gamePrivacy}
-                    className="text-gold-bright no-underline type-meta-strong hover:underline"
+                    className="hit-area relative text-gold-bright no-underline type-meta-strong hover:underline"
                   >
                     Leggi ›
                   </Link>

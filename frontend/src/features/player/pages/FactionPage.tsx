@@ -63,6 +63,26 @@ export function FactionPage() {
   const inSky = (god: GodCode) => creatures.filter((c) => c.element === GOD_ELEMENT[god]).length
   const choice = canChange && selected && selected !== current ? selected : null
 
+  // Telefono: i Dei scorrono di lato come i pacchetti del Negozio; all'apertura al centro c'è il
+  // tuo, e i rombi sotto dicono quale stai guardando
+  const rail = useRef<HTMLUListElement>(null)
+  const [shown, setShown] = useState(() => Math.max(0, GODS.indexOf(current ?? 'EFESTO')))
+  useEffect(() => {
+    const el = rail.current?.children[shown] as HTMLElement | undefined
+    if (el && rail.current && rail.current.scrollWidth > rail.current.clientWidth)
+      rail.current.scrollLeft = el.offsetLeft - (rail.current.clientWidth - el.offsetWidth) / 2
+    // solo all'apertura
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  const onRailScroll = () => {
+    const el = rail.current
+    const first = el?.firstElementChild as HTMLElement | null
+    if (!el || !first) return
+    setShown(
+      Math.min(GODS.length - 1, Math.max(0, Math.round(el.scrollLeft / (first.offsetWidth + 12)))),
+    )
+  }
+
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-[90rem] flex-col px-4 pt-(--shell-top) pb-[calc(var(--shell-bottom)+2rem)] xl:px-8">
       <title>Fazione · Zodiax Arena</title>
@@ -74,7 +94,11 @@ export function FactionPage() {
         <StatusLine state={state} canChange={canChange} nextFullMoon={nextFullMoon} />
       </PageHeader>
 
-      <ul className="mt-6 grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
+      <ul
+        ref={rail}
+        onScroll={onRailScroll}
+        className="mt-6 grid gap-6 max-md:-mx-4 max-md:flex max-md:snap-x max-md:snap-mandatory max-md:[scrollbar-width:none] max-md:gap-3 max-md:overflow-x-auto max-md:px-[8%] max-md:pt-1 md:grid-cols-2 xl:grid-cols-4 max-md:[&::-webkit-scrollbar]:hidden"
+      >
         {GODS.map((god) => {
           const mine = current === god
           const picked = choice === god
@@ -83,7 +107,7 @@ export function FactionPage() {
           return (
             <li
               key={god}
-              className={`relative flex flex-col ${mine || picked || selectable ? '' : 'opacity-75'}`}
+              className={`relative flex flex-col max-md:w-[84%] max-md:shrink-0 max-md:snap-center ${mine || picked || selectable ? '' : 'opacity-75'}`}
             >
               {(mine || picked) && (
                 // Il segno sta dentro il ritratto, lontano dalla cornice
@@ -125,6 +149,15 @@ export function FactionPage() {
           )
         })}
       </ul>
+
+      <div aria-hidden="true" className="mt-4 flex justify-center gap-3 md:hidden">
+        {GODS.map((god, i) => (
+          <span
+            key={god}
+            className={`size-2 rotate-45 border border-gold transition-colors ${i === shown ? 'bg-gold-bright' : ''}`}
+          />
+        ))}
+      </div>
 
       {/* La barra della scelta sta in fondo, sotto i Dei */}
       <div className="flex-1" />

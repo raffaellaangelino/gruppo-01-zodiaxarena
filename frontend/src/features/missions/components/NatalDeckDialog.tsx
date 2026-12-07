@@ -146,7 +146,7 @@ export function NatalDeckDialog({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <Dialog label={COPY.dialogTitle} onClose={onClose} className="max-w-[36rem]">
+    <Dialog sheet label={COPY.dialogTitle} onClose={onClose} className="max-w-[36rem]">
       {preview ? (
         <div className="flex flex-col gap-5 px-6 pt-8 pb-6 md:px-8">
           <div className="flex flex-col gap-2">
@@ -162,7 +162,7 @@ export function NatalDeckDialog({ onClose }: { onClose: () => void }) {
           {failure && <FormAlert>{COPY[failure]}</FormAlert>}
           <PreviewCards deck={preview.deck} />
           <p className="border-t border-line-soft pt-4 text-text-muted type-meta">{COPY.final}</p>
-          <div className="flex flex-wrap items-center justify-end gap-3">
+          <div className="flex flex-wrap items-center justify-end gap-3 max-sm:flex-nowrap max-sm:[&>*]:min-w-0 max-sm:[&>*]:flex-1">
             <SecondaryButton onClick={() => setPreview(null)} disabled={busy} className="w-36">
               {COPY.back}
             </SecondaryButton>
@@ -211,7 +211,7 @@ export function NatalDeckDialog({ onClose }: { onClose: () => void }) {
               {ascendantError ?? COPY.ascendantHint}
             </FieldMessage>
           </div>
-          <div className="flex flex-wrap items-center justify-end gap-3">
+          <div className="flex flex-wrap items-center justify-end gap-3 max-sm:flex-nowrap max-sm:[&>*]:min-w-0 max-sm:[&>*]:flex-1">
             <SecondaryButton onClick={onClose} className="w-36">
               {COPY.cancel}
             </SecondaryButton>

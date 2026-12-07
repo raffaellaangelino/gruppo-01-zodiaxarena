@@ -1,4 +1,7 @@
 import type { ReactNode } from 'react'
+import { useNavigate } from 'react-router'
+import { PATHS } from '@/app/paths'
+import { Icon } from '@/components/ui/Icon'
 import keyartUrl from '@/assets/images/keyart-home.webp'
 import { Logo } from '@/components/brand/Logo'
 import { GoldClasp } from '@/components/ornaments/GoldClasp'
@@ -25,8 +28,18 @@ export interface AuthLayoutProps {
  *
  * Su mobile (tavola non ancora disegnata) la colonna occupa tutta la larghezza, il bordo e la
  * scena spariscono.
+ *
+ * In alto a sinistra «Indietro» (rev. 07/12, richiesta dell'utente: senza, da qui non si usciva):
+ * torna alla pagina di prima, o alla landing se la pagina è stata aperta da un collegamento diretto.
  */
 export function AuthLayout({ children, scene }: AuthLayoutProps) {
+  const navigate = useNavigate()
+  const back = () => {
+    // React Router numera le voci della cronologia: idx 0 = si è entrati qui direttamente
+    const canGoBack = ((window.history.state as { idx?: number } | null)?.idx ?? 0) > 0
+    if (canGoBack) navigate(-1)
+    else navigate(PATHS.home)
+  }
   return (
     <div className="relative min-h-dvh bg-scene-base">
       <img
@@ -43,7 +56,17 @@ export function AuthLayout({ children, scene }: AuthLayoutProps) {
       )}
 
       <div className="relative flex min-h-dvh w-full flex-col bg-(image:--za-column-fill) px-4 py-10 backdrop-blur-glass md:w-(--za-column-w) md:px-14">
-        <Logo height={52} className="self-center" />
+        <div className="relative flex items-center justify-center">
+          <button
+            type="button"
+            onClick={back}
+            className="hit-area absolute left-0 flex cursor-pointer items-center gap-1.5 border-0 bg-transparent p-0 text-gold-bright type-meta-strong hover:underline"
+          >
+            <Icon name="indietro" size={16} />
+            Indietro
+          </button>
+          <Logo height={52} />
+        </div>
         <div className="flex flex-1 flex-col justify-center py-10">{children}</div>
 
         <div aria-hidden="true" className="hidden md:block">

@@ -8,7 +8,7 @@ const COPY = MATCH_COPY.arena
 const LIST_ID = 'za-cronaca'
 
 /** Una frase della Cronaca, con le parti in evidenza e il danno ai PV in rosso. */
-function Sentence({ segments }: { segments: TextSegment[] }) {
+export function Sentence({ segments }: { segments: TextSegment[] }) {
   return segments.map((segment, i) =>
     segment.tone === 'strong' ? (
       <b key={i}>{segment.text}</b>

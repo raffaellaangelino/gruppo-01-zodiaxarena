@@ -69,7 +69,7 @@ export function DeckSwitcher({
         aria-controls={panelId}
         aria-label={`${name}: i tuoi Cieli`}
         onClick={() => setOpen((v) => !v)}
-        className="flex cursor-pointer items-center gap-2 border-0 bg-transparent p-0 font-display text-[1.25rem] font-bold tracking-[0.08em] text-text uppercase hover:text-gold-bright"
+        className="hit-area relative flex cursor-pointer items-center gap-2 border-0 bg-transparent p-0 font-display text-[1.25rem] font-bold tracking-[0.08em] text-text uppercase hover:text-gold-bright"
       >
         {name}
         <Icon

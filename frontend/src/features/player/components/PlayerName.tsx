@@ -9,7 +9,7 @@ export function PlayerName({ nickname, className = '' }: { nickname: string; cla
   return (
     <Link
       to={playerProfilePath(nickname)}
-      className={`truncate text-text no-underline type-body-strong hover:text-gold-bright hover:underline ${className}`}
+      className={`inline-block max-w-full min-w-11 truncate align-bottom text-text no-underline type-body-strong hover:text-gold-bright hover:underline max-md:-my-2.5 max-md:py-2.5 ${className}`}
     >
       {nickname}
     </Link>

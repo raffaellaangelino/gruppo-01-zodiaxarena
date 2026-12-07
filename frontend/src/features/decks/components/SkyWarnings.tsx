@@ -49,7 +49,7 @@ export function SkyWarnings({ warnings, serverProblems, onFix }: SkyWarningsProp
         <button
           type="button"
           onClick={action.run}
-          className="cursor-pointer border-0 bg-transparent p-0 text-gold-bright type-meta-strong"
+          className="hit-area relative cursor-pointer border-0 bg-transparent p-0 text-gold-bright type-meta-strong"
         >
           {action.label} ›
         </button>

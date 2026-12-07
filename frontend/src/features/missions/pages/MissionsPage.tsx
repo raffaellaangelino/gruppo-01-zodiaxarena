@@ -1,3 +1,6 @@
+import { useState } from 'react'
+import { MEDIA } from '@/config/breakpoints'
+import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { newChallengePath } from '@/app/paths'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { PorticoBackdrop } from '@/components/layout/PorticoBackdrop'
@@ -83,8 +86,10 @@ function SpecialPanel({ special, now }: { special: SpecialMission; now: number }
   return (
     <TilePanel aria-label={COPY.special} className="shrink-0">
       <div className="flex flex-col gap-3 px-6 pt-5 pb-5">
-        <div className="flex items-center gap-4">
-          <LineTitle stretch>{COPY.special}</LineTitle>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          <LineTitle stretch textClassName="type-panel-title whitespace-nowrap">
+            {COPY.special}
+          </LineTitle>
           <Renews prefix={COPY.renewOne} when={renewsLabel(special.renewsAt, now)} />
         </div>
         <p className="text-text type-body-strong">{special.title}</p>
@@ -153,6 +158,12 @@ export function MissionsPage() {
   const { daily, weekly, special, monthly, rewardedChallenges } = board
   // "Adesso" è l'ora dei dati (niente orologio durante il disegno)
   const now = updatedAt
+  // Telefono: una scheda alla volta (Oggi, Settimana, Speciali) invece di cinque pannelli impilati
+  const isTablet = useMediaQuery(MEDIA.tablet)
+  const [tab, setTab] = useState<'day' | 'week' | 'special'>('day')
+  const show = (t: typeof tab) => isTablet || tab === t
+  const doneOf = (items: { completed: boolean }[]) =>
+    `${items.filter((m) => m.completed).length}/${items.length}`
 
   return (
     <main className="mx-auto flex w-full max-w-360 flex-col px-4 pt-(--shell-top) pb-(--shell-bottom) xl:h-dvh xl:px-8">
@@ -179,32 +190,69 @@ export function MissionsPage() {
           <span>{COPY.rulesText}</span>
         </p>
       </PageHeader>
-      <div className="mt-6 grid min-h-0 flex-1 grid-cols-1 gap-8 pb-4 xl:grid-cols-[minmax(0,1fr)_25rem] xl:pb-8">
+      {!isTablet && (
+        <div role="tablist" aria-label={COPY.tabs.label} className="mt-5 flex gap-5">
+          {(
+            [
+              ['day', COPY.tabs.day, doneOf(daily.items)],
+              ['week', COPY.tabs.week, doneOf(weekly.items)],
+              ['special', COPY.tabs.special, null],
+            ] as const
+          ).map(([key, label, count]) => (
+            <button
+              key={key}
+              type="button"
+              role="tab"
+              aria-selected={tab === key}
+              onClick={() => setTab(key)}
+              className={`relative inline-flex min-h-11 cursor-pointer items-center gap-2 border-0 bg-transparent p-0 type-button tracking-[0.12em] uppercase ${tab === key ? 'text-nav-ink-active' : 'text-tab-ink'}`}
+            >
+              {label}
+              {count && (
+                <span className="font-sans text-text-muted normal-case tabular-nums type-caption">
+                  {count}
+                </span>
+              )}
+              {tab === key && (
+                <span
+                  aria-hidden="true"
+                  className="absolute inset-x-0 bottom-0 h-0.5 bg-(image:--za-tab-underline)"
+                />
+              )}
+            </button>
+          ))}
+        </div>
+      )}
+      <div className="mt-6 grid min-h-0 flex-1 grid-cols-1 gap-8 pb-4 max-md:mt-4 xl:grid-cols-[minmax(0,1fr)_25rem] xl:pb-8">
         <div className="flex min-h-0 flex-col gap-6 xl:h-full">
-          <ScrollPanel
-            title={COPY.daily}
-            aside={<Renews prefix={COPY.renew} when={renewsLabel(daily.renewsAt, now)} />}
-          >
-            {daily.items.length === 0 ? (
-              <li className="py-3 text-text-muted type-body">{COPY.empty}</li>
-            ) : (
-              daily.items.map((m) => <MissionRow key={m.id} mission={m} />)
-            )}
-          </ScrollPanel>
-          <ScrollPanel
-            title={COPY.weekly}
-            aside={<Renews prefix={COPY.renew} when={renewsLabel(weekly.renewsAt, now)} />}
-          >
-            {weekly.items.length === 0 ? (
-              <li className="py-3 text-text-muted type-body">{COPY.empty}</li>
-            ) : (
-              weekly.items.map((m) => <MissionRow key={m.id} mission={m} />)
-            )}
-          </ScrollPanel>
-          <NatalDeckPanel />
+          {show('day') && (
+            <ScrollPanel
+              title={COPY.daily}
+              aside={<Renews prefix={COPY.renew} when={renewsLabel(daily.renewsAt, now)} />}
+            >
+              {daily.items.length === 0 ? (
+                <li className="py-3 text-text-muted type-body">{COPY.empty}</li>
+              ) : (
+                daily.items.map((m) => <MissionRow key={m.id} mission={m} />)
+              )}
+            </ScrollPanel>
+          )}
+          {show('week') && (
+            <ScrollPanel
+              title={COPY.weekly}
+              aside={<Renews prefix={COPY.renew} when={renewsLabel(weekly.renewsAt, now)} />}
+            >
+              {weekly.items.length === 0 ? (
+                <li className="py-3 text-text-muted type-body">{COPY.empty}</li>
+              ) : (
+                weekly.items.map((m) => <MissionRow key={m.id} mission={m} />)
+              )}
+            </ScrollPanel>
+          )}
+          {show('special') && <NatalDeckPanel />}
         </div>
 
-        <div className="flex min-h-0 flex-col gap-6 xl:h-full">
+        <div className={`flex min-h-0 flex-col gap-6 xl:h-full ${show('special') ? '' : 'hidden'}`}>
           {special && <SpecialPanel special={special} now={now} />}
           {monthly && monthly.items.length > 0 && (
             <ScrollPanel

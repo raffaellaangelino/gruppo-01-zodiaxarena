@@ -34,7 +34,7 @@ export function TradeFriendPicker({ card, onBack }: { card: CardDefinition; onBa
       <button
         type="button"
         onClick={onBack}
-        className="inline-flex cursor-pointer items-center gap-1 self-start border-0 bg-transparent p-0 text-gold-bright type-meta-strong hover:underline"
+        className="hit-area relative inline-flex cursor-pointer items-center gap-1 self-start border-0 bg-transparent p-0 text-gold-bright type-meta-strong hover:underline"
       >
         <Icon name="indietro" size={14} />
         {card.name}

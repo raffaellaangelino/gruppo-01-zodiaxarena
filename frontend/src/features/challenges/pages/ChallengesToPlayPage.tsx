@@ -53,7 +53,7 @@ export function ChallengesToPlayPage() {
       <span>{CHALLENGES_COPY.replaysWaiting(replays.length)}</span>
       <Link
         to={PATHS.challengesHistory}
-        className="text-gold-bright no-underline type-meta-strong hover:underline"
+        className="hit-area relative text-gold-bright no-underline type-meta-strong hover:underline"
       >
         {CHALLENGES_COPY.inHistory} ›
       </Link>

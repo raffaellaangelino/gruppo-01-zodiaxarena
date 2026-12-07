@@ -15,21 +15,10 @@ import {
   type EntryState,
 } from '@/features/collection/album'
 import { COLLECTION_COPY } from '@/features/collection/messages'
+import { TIER_COLOR, toggle } from '@/features/collection/filterStyle'
 import { usePresence } from '@/hooks/usePresence'
 
 const COPY = COLLECTION_COPY.filters
-
-/** Colore del rombo di ogni rarità (token dei tier delle carte). */
-const TIER_COLOR: Record<Tier, string> = {
-  COMMON: 'var(--za-tier-comune)',
-  RARE: 'var(--za-tier-rara)',
-  EPIC: 'var(--za-tier-epica)',
-  LEGENDARY: 'var(--za-tier-leggendaria)',
-  ASCENDANT: 'var(--za-tier-ascendente)',
-}
-
-const toggle = <T,>(list: T[], value: T): T[] =>
-  list.includes(value) ? list.filter((x) => x !== value) : [...list, value]
 
 /** Proprietà di {@link CollectionToolbar}. */
 export interface CollectionToolbarProps {
@@ -78,11 +67,65 @@ export function CollectionToolbar({
   const setSign = (s: SignCode | null) => onChange({ ...filters, sign: s })
   const setState = (s: EntryState) => onChange({ ...filters, state: s })
 
+  // Segno e stato, nella tendina di "Altri filtri" (su telefono c'è CollectionFilterSheet)
+  const moreFilters = (
+    <div id="collezione-altri-filtri" className="flex flex-col gap-4 p-4 max-sm:px-5 max-sm:pb-6">
+      <fieldset className="flex flex-col gap-2 xl:hidden">
+        <legend className="mb-2 type-eyebrow tracking-[0.12em] text-text-muted uppercase">
+          {COPY.sign}
+        </legend>
+        <div className="grid grid-cols-6 gap-1.5">
+          {SIGN_ORDER.map((s) => (
+            <button
+              key={s}
+              type="button"
+              aria-pressed={filters.sign === s}
+              aria-label={SIGN_LABELS[s]}
+              title={SIGN_LABELS[s]}
+              onClick={() => setSign(filters.sign === s ? null : s)}
+              className={`rounded-md flex h-9 cursor-pointer items-center justify-center border-0 text-[1.125rem] max-sm:h-11 ${
+                filters.sign === s
+                  ? 'bg-gold-bright/15 text-gold-bright shadow-[inset_0_0_0_1px_var(--za-gold)]'
+                  : 'bg-surface-2/60 text-text-soft'
+              }`}
+            >
+              {SIGN_GLYPHS[s]}
+            </button>
+          ))}
+        </div>
+      </fieldset>
+      <fieldset className="flex flex-col gap-2">
+        <legend className="mb-2 type-eyebrow tracking-[0.12em] text-text-muted uppercase">
+          {COPY.state}
+        </legend>
+        <div className="flex flex-wrap gap-1.5">
+          {(Object.keys(STATE_LABELS) as EntryState[]).map((s) => (
+            <button
+              key={s}
+              type="button"
+              aria-pressed={filters.state === s}
+              onClick={() => setState(s)}
+              className={`h-8 cursor-pointer rounded-pill border-0 px-3 type-meta-strong max-sm:h-10 max-sm:px-4 ${
+                filters.state === s
+                  ? 'bg-gold-bright/15 text-gold-bright shadow-[inset_0_0_0_1px_var(--za-gold)]'
+                  : 'bg-surface-2/60 text-text-soft'
+              }`}
+            >
+              {STATE_LABELS[s]}
+            </button>
+          ))}
+        </div>
+      </fieldset>
+    </div>
+  )
+
   return (
-    <fieldset className="m-0 flex min-w-0 flex-wrap items-center gap-x-6 gap-y-4 border-0 p-0">
+    <fieldset className="m-0 flex min-w-0 flex-wrap items-center gap-x-4 gap-y-3 border-0 p-0 sm:gap-x-6 sm:gap-y-4">
       <legend className="sr-only">{COPY.label}</legend>
-      <div className="flex items-center gap-3">
-        <span className="type-eyebrow tracking-[0.12em] text-text-muted uppercase">
+      {/* Telefono: elemento e rarità sulla stessa riga, senza le etichette (restano per chi usa
+          un lettore di schermo); "Altri filtri" e "Solo possedute" sulla seconda */}
+      <div className="flex items-center gap-2 sm:gap-3">
+        <span className="type-eyebrow tracking-[0.12em] text-text-muted uppercase max-sm:sr-only">
           {COPY.element}
         </span>
         {ELEMENT_ORDER.map((el) => {
@@ -108,8 +151,8 @@ export function CollectionToolbar({
 
       <span aria-hidden="true" className="hidden h-8 w-px bg-line-soft md:block" />
 
-      <div className="flex items-center gap-3">
-        <span className="type-eyebrow tracking-[0.12em] text-text-muted uppercase">
+      <div className="flex items-center gap-1 sm:gap-3">
+        <span className="type-eyebrow tracking-[0.12em] text-text-muted uppercase max-sm:sr-only">
           {COPY.tier}
         </span>
         {TIER_ORDER.map((t) => {
@@ -122,7 +165,7 @@ export function CollectionToolbar({
               aria-label={TIER_LABELS[t]}
               title={TIER_LABELS[t]}
               onClick={() => setTier(t)}
-              className="flex size-8 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent p-0"
+              className="hit-area relative flex size-7 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent p-0 sm:size-8"
             >
               <span
                 aria-hidden="true"
@@ -163,59 +206,12 @@ export function CollectionToolbar({
             aria-label={COPY.more}
             className={`absolute top-full left-0 z-20 mt-2 w-[min(22rem,calc(100vw-2rem))] origin-top-left ${pop.closing ? 'pointer-events-none motion-safe:animate-pop-out' : 'motion-safe:animate-pop-in'}`}
           >
-            <div id="collezione-altri-filtri" className="flex flex-col gap-4 p-4">
-              <fieldset className="flex flex-col gap-2 xl:hidden">
-                <legend className="mb-2 type-eyebrow tracking-[0.12em] text-text-muted uppercase">
-                  {COPY.sign}
-                </legend>
-                <div className="grid grid-cols-6 gap-1.5">
-                  {SIGN_ORDER.map((s) => (
-                    <button
-                      key={s}
-                      type="button"
-                      aria-pressed={filters.sign === s}
-                      aria-label={SIGN_LABELS[s]}
-                      title={SIGN_LABELS[s]}
-                      onClick={() => setSign(filters.sign === s ? null : s)}
-                      className={`rounded-md flex h-9 cursor-pointer items-center justify-center border-0 text-[1.125rem] ${
-                        filters.sign === s
-                          ? 'bg-gold-bright/15 text-gold-bright shadow-[inset_0_0_0_1px_var(--za-gold)]'
-                          : 'bg-surface-2/60 text-text-soft'
-                      }`}
-                    >
-                      {SIGN_GLYPHS[s]}
-                    </button>
-                  ))}
-                </div>
-              </fieldset>
-              <fieldset className="flex flex-col gap-2">
-                <legend className="mb-2 type-eyebrow tracking-[0.12em] text-text-muted uppercase">
-                  {COPY.state}
-                </legend>
-                <div className="flex flex-wrap gap-1.5">
-                  {(Object.keys(STATE_LABELS) as EntryState[]).map((s) => (
-                    <button
-                      key={s}
-                      type="button"
-                      aria-pressed={filters.state === s}
-                      onClick={() => setState(s)}
-                      className={`h-8 cursor-pointer rounded-pill border-0 px-3 type-meta-strong ${
-                        filters.state === s
-                          ? 'bg-gold-bright/15 text-gold-bright shadow-[inset_0_0_0_1px_var(--za-gold)]'
-                          : 'bg-surface-2/60 text-text-soft'
-                      }`}
-                    >
-                      {STATE_LABELS[s]}
-                    </button>
-                  ))}
-                </div>
-              </fieldset>
-            </div>
+            {moreFilters}
           </TilePanel>
         )}
       </div>
 
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-3 xl:ml-auto">
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-3 max-sm:contents xl:ml-auto">
         <Switch
           checked={filters.onlyOwned}
           onChange={(onlyOwned) => onChange({ ...filters, onlyOwned })}

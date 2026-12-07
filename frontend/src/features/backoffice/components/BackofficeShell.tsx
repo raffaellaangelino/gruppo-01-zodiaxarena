@@ -5,7 +5,9 @@ import { PageErrorBoundary } from '@/app/PageErrorBoundary'
 import { PageLoading } from '@/app/PageLoading'
 import { DesktopBarFrame } from '@/app/shell/BarFrame'
 import { ElementEmblem } from '@/components/game/ElementEmblem'
+import { GoldClasp } from '@/components/ornaments/GoldClasp'
 import { Icon, type IconName } from '@/components/ui/Icon'
+import '@/app/shell/navigation.css'
 import { Medallion } from '@/components/ui/Medallion'
 import { GuardedLink, UnsavedGuardProvider } from '@/features/backoffice/components/UnsavedGuard'
 import { BACKOFFICE_COPY as COPY } from '@/features/backoffice/messages'
@@ -19,6 +21,8 @@ interface NavItem {
   icon: IconName
   /** Percorsi che accendono la voce, oltre a `to`. */
   also?: string[]
+  /** Nella barra in basso del telefono, se il nome intero non ci sta. */
+  short?: string
 }
 
 /** Il menu del backoffice, per gruppi (come i pannelli admin classici). */
@@ -59,12 +63,20 @@ const NAV: { group: string; items: NavItem[] }[] = [
   },
   {
     group: COPY.groups.access,
-    items: [{ to: PATHS.backofficeAdmins, label: COPY.tabs.admins, icon: 'profilo' }],
+    items: [
+      {
+        to: PATHS.backofficeAdmins,
+        label: COPY.tabs.admins,
+        short: COPY.tabs.adminsShort,
+        icon: 'profilo',
+      },
+    ],
   },
 ]
 
-/** Lo spazio della barra in alto: una sola, alta 64, a ogni larghezza. */
-const SHELL_SPACE = { '--shell-top': 'var(--za-bar-h)', '--shell-bottom': '0px' } as CSSProperties
+/** Lo spazio della barra in alto: una sola, alta 64, a ogni larghezza. In basso, sotto i 1024 px,
+ * la barra delle voci (64 più l'area sicura); da lì in su il menu è a sinistra. */
+const SHELL_SPACE = { '--shell-top': 'var(--za-bar-h)' } as CSSProperties
 
 /** La voce è accesa sulla sua pagina e sulle pagine che le appartengono. */
 function useIsActive(): (item: NavItem) => boolean {
@@ -96,7 +108,10 @@ function ShellLayout() {
   const items = NAV.flatMap((g) => g.items)
 
   return (
-    <div className="min-h-dvh bg-bg-deep" style={SHELL_SPACE}>
+    <div
+      className="min-h-dvh bg-bg-deep [--shell-bottom:calc(4rem+env(safe-area-inset-bottom))] lg:[--shell-bottom:0px]"
+      style={SHELL_SPACE}
+    >
       <DesktopBarFrame>
         <span className="ml-5 inline-flex h-7 items-center self-center rounded-pill px-3 tracking-[0.14em] text-gold-bright uppercase type-badge inset-ring inset-ring-gold/70">
           {COPY.pill}
@@ -119,7 +134,7 @@ function ShellLayout() {
           {/* Su telefono e tablet il menu laterale non c'è: l'uscita sta qui */}
           <GuardedLink
             to={PATHS.home}
-            className="inline-flex items-center gap-1.5 text-gold-bright no-underline type-meta-strong hover:underline lg:hidden"
+            className="hit-area relative inline-flex items-center gap-1.5 text-gold-bright no-underline type-meta-strong hover:underline lg:hidden"
           >
             <Icon name="home" size={16} />
             {COPY.backToGame}
@@ -176,32 +191,39 @@ function ShellLayout() {
         </div>
       </nav>
 
-      {/* Telefono e tablet: le voci in una riga che scorre */}
-      <nav
-        aria-label={COPY.menuLabel}
-        className="flex gap-2 overflow-x-auto px-4 pt-[calc(var(--shell-top)+0.75rem)] pb-1 lg:hidden"
-      >
-        {items.map((item) => {
-          const active = isActive(item)
-          return (
-            <GuardedLink
-              key={item.to}
-              to={item.to}
-              aria-current={active ? 'page' : undefined}
-              className={`inline-flex h-9 shrink-0 items-center gap-2 rounded-pill px-3.5 no-underline type-meta-strong ${
-                active
-                  ? 'bg-surface-3 text-gold-bright inset-ring inset-ring-gold/60'
-                  : 'text-text-soft inset-ring inset-ring-line-soft'
-              }`}
-            >
-              <Icon name={item.icon} size={16} />
-              {item.label}
-            </GuardedLink>
-          )
-        })}
+      {/* Telefono e tablet (rev. 07/12, richiesta dell'utente): le voci in una barra in basso, come
+          la barra del gioco: icona, etichetta, fermaglio sulla voce accesa */}
+      <nav aria-label={COPY.menuLabel} className="fixed inset-x-0 bottom-0 z-40 pb-safe lg:hidden">
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-(image:--za-bar-fill-m) backdrop-blur-glass"
+        />
+        <span
+          aria-hidden="true"
+          className="absolute inset-x-0 top-0 h-0.5 bg-(image:--za-gold-line-h)"
+        />
+        <span aria-hidden="true" className="absolute inset-x-0 top-1.5 h-px bg-edge-thin" />
+        <div className="relative flex px-1">
+          {items.map((item) => {
+            const active = isActive(item)
+            return (
+              <GuardedLink
+                key={item.to}
+                to={item.to}
+                aria-label={item.label}
+                aria-current={active ? 'page' : undefined}
+                className="tab-item"
+              >
+                <Icon name={item.icon} size={24} active={active} />
+                {item.short ?? item.label}
+                {active && <GoldClasp className="tab-item__clasp" />}
+              </GuardedLink>
+            )
+          })}
+        </div>
       </nav>
 
-      <div className="lg:pl-60">
+      <div className="pt-[calc(var(--shell-top)+0.75rem)] pb-(--shell-bottom) lg:pt-0 lg:pl-60">
         <PageErrorBoundary>
           <Suspense fallback={<PageLoading />}>
             <Outlet />

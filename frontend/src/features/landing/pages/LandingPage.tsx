@@ -350,7 +350,12 @@ export function LandingPage() {
             className="zl-rise absolute inset-x-0 bottom-18.5 z-4 flex flex-col items-center gap-3 text-center max-[54rem]:relative max-[54rem]:bottom-auto max-[54rem]:mt-8 max-[54rem]:w-full"
             style={{ animationDelay: '.8s' }}
           >
-            <GoldLink hero size="l" to={PATHS.register} className="min-w-75">
+            <GoldLink
+              hero
+              size="l"
+              to={PATHS.register}
+              className="max-w-[calc(100vw-2rem)] min-w-75 max-sm:min-w-0 max-sm:px-6 max-sm:tracking-[0.1em]"
+            >
               Prendi il tuo Sole
             </GoldLink>
             <p className="text-text-soft text-shadow-scene type-meta-strong">
@@ -451,29 +456,33 @@ export function LandingPage() {
               text="Il Sole del tuo segno è tuo dal primo istante, e nessuno può portartelo via. Gli altri sei pianeti e l'Ascendente li scegli tu: gli astri propongono, tu disponi."
             />
             <p className="text-text-muted type-meta">Tocca una carta per guardarla da vicino.</p>
-            <ul className="mt-5 grid w-full max-w-230 grid-cols-4 gap-4.5 max-sm:-mx-4 max-sm:flex max-sm:w-auto max-sm:snap-x max-sm:snap-mandatory max-sm:gap-3 max-sm:overflow-x-auto max-sm:px-4 max-sm:pb-3.5">
-              {DECK.map((card, i) => (
-                <Reveal
-                  as="li"
-                  key={card.alt}
-                  delay={i * 70}
-                  className="min-w-0 max-sm:flex-[0_0_46%] max-sm:snap-center"
-                >
-                  <button
-                    type="button"
-                    onClick={() => setInspect(i)}
-                    aria-label={`Guarda da vicino: ${card.alt}`}
-                    className="block w-full cursor-zoom-in rounded-[9px] border-0 bg-transparent p-0 transition-transform duration-(--za-dur-base) ease-(--za-ease-out) hover:-translate-y-1.5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold-bright motion-reduce:transition-none"
+            {/* Telefono: la fila scorre di lato e compare tutta insieme (prima ogni carta si animava
+                entrando di lato, mentre il dito la portava dentro); su desktop le carte a scaglioni */}
+            <Reveal className="w-full max-w-230 sm:contents">
+              <ul className="mt-5 grid w-full max-w-230 grid-cols-4 gap-4.5 max-sm:-mx-4 max-sm:flex max-sm:w-auto max-sm:snap-x max-sm:snap-mandatory max-sm:scroll-px-4 max-sm:[scrollbar-width:none] max-sm:gap-3 max-sm:overflow-x-auto max-sm:px-4 max-sm:pb-3.5 max-sm:[&::-webkit-scrollbar]:hidden">
+                {DECK.map((card, i) => (
+                  <Reveal
+                    as="li"
+                    key={card.alt}
+                    delay={i * 70}
+                    className="min-w-0 max-sm:flex-[0_0_46%] max-sm:translate-y-0 max-sm:snap-start max-sm:opacity-100 max-sm:transition-none"
                   >
-                    <img
-                      src={card.thumb}
-                      alt=""
-                      className="block w-full rounded-[9px] shadow-[0_10px_20px_rgba(0,0,0,0.55)]"
-                    />
-                  </button>
-                </Reveal>
-              ))}
-            </ul>
+                    <button
+                      type="button"
+                      onClick={() => setInspect(i)}
+                      aria-label={`Guarda da vicino: ${card.alt}`}
+                      className="block w-full cursor-zoom-in rounded-[9px] border-0 bg-transparent p-0 transition-transform duration-(--za-dur-base) ease-(--za-ease-out) hover:-translate-y-1.5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold-bright motion-reduce:transition-none"
+                    >
+                      <img
+                        src={card.thumb}
+                        alt=""
+                        className="block w-full rounded-[9px] shadow-[0_10px_20px_rgba(0,0,0,0.55)]"
+                      />
+                    </button>
+                  </Reveal>
+                ))}
+              </ul>
+            </Reveal>
           </div>
         </section>
 
@@ -599,7 +608,12 @@ export function LandingPage() {
             <h2 className="mt-2.5 text-text uppercase type-display-m xl:type-display">
               Diventa un Astromante
             </h2>
-            <GoldLink hero size="l" to={PATHS.register} className="mt-2.5 min-w-75">
+            <GoldLink
+              hero
+              size="l"
+              to={PATHS.register}
+              className="mt-2.5 max-w-[calc(100vw-2rem)] min-w-75 max-sm:min-w-0 max-sm:px-6 max-sm:tracking-[0.1em]"
+            >
               Reclama il tuo Sole
             </GoldLink>
             <p className="text-text type-body-strong">

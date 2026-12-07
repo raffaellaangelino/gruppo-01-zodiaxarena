@@ -154,12 +154,16 @@ export function NewChallengePage() {
             <div className="mt-2">
               <ChallengeSummary opponent={opponent} faction={player.faction} sky={sky} />
             </div>
-            <div className="mt-auto flex flex-col gap-3 pt-6">
+            {/* Telefono: avvisi e «Lancia la sfida» fermi in fondo, sotto il pollice; «Annulla» non serve,
+                la X in alto chiude già */}
+            <div className="max-sm:backdrop-blur-sm mt-auto flex flex-col gap-3 pt-6 max-sm:sticky max-sm:bottom-0 max-sm:z-10 max-sm:-mx-5 max-sm:border-t max-sm:border-line-soft max-sm:bg-surface max-sm:px-5 max-sm:pt-3 max-sm:pb-3">
               {deckId === null && <FormAlert>{NEW_CHALLENGE_COPY.noDeck}</FormAlert>}
               {skyInvalid && <FormAlert>{NEW_CHALLENGE_COPY.failures.deckInvalid}</FormAlert>}
               {failure && <FormAlert>{NEW_CHALLENGE_COPY.failures[failure]}</FormAlert>}
               <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-                <SecondaryButton onClick={close}>{NEW_CHALLENGE_COPY.cancel}</SecondaryButton>
+                <SecondaryButton onClick={close} className="max-sm:hidden">
+                  {NEW_CHALLENGE_COPY.cancel}
+                </SecondaryButton>
                 <GoldButton
                   type="submit"
                   disabled={!opponent || deckId === null || skyInvalid}

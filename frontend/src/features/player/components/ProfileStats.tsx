@@ -23,13 +23,17 @@ export function ProfileStats({
     { value: stats.draws, label: COPY.draws(stats.draws) },
     { value: rate, label: COPY.rate },
   ]
+  // Telefono: i cinque numeri su una riga sola (prima la percentuale andava a capo da sola)
   return (
-    <dl aria-label={COPY.label} className={`flex flex-wrap gap-x-12 gap-y-3 ${className}`}>
+    <dl
+      aria-label={COPY.label}
+      className={`grid grid-cols-5 gap-x-3 sm:flex sm:flex-wrap sm:gap-x-12 sm:gap-y-3 ${className}`}
+    >
       {items.map((item) => (
-        <div key={item.label} className="flex flex-col-reverse">
-          <dt className="text-text-soft type-meta">{item.label}</dt>
+        <div key={item.label} className="flex flex-col-reverse justify-end gap-1 sm:gap-0">
+          <dt className="text-text-soft type-caption sm:type-meta">{item.label}</dt>
           <dd
-            className={`m-0 font-display text-[2rem] leading-none font-bold tabular-nums [@media(max-height:50rem)]:text-[1.625rem] ${item.tone ?? 'text-text'}`}
+            className={`m-0 font-display text-[1.625rem] leading-none font-bold tabular-nums sm:text-[2rem] [@media(max-height:50rem)]:text-[1.625rem] ${item.tone ?? 'text-text'}`}
           >
             {item.value}
           </dd>

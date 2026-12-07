@@ -371,7 +371,7 @@ function Gone({
           <Link
             to={newTradePath(trade.counterpart.id)}
             state={{ draft: { counterpart: trade.counterpart, give: [], receive: [] } }}
-            className="text-gold-bright no-underline type-meta-strong hover:underline"
+            className="hit-area relative text-gold-bright no-underline type-meta-strong hover:underline"
           >
             Proponi un altro scambio a {who}
           </Link>

@@ -31,7 +31,8 @@ export function ChallengesEmptyState({
       <h2 className="type-h2 tracking-[0.08em] text-text uppercase">{title}</h2>
       <p className="max-w-[28.75rem] text-text-muted type-body">{text}</p>
       {withAction && (
-        <GoldLink hero size="l" to={newChallengePath()} className="mt-2 w-64">
+        // Su telefono «Nuova sfida» c'è già in cima, sotto il titolo: qui sarebbe il secondo
+        <GoldLink hero size="l" to={newChallengePath()} className="mt-2 w-64 max-sm:hidden">
           {CHALLENGES_COPY.newChallenge}
         </GoldLink>
       )}

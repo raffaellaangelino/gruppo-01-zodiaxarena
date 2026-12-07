@@ -148,7 +148,7 @@ export function NewTradePage() {
   const back = (
     <Link
       to={PATHS.trades}
-      className="inline-flex shrink-0 items-center gap-1 self-start text-gold-bright no-underline type-meta-strong hover:underline"
+      className="hit-area relative inline-flex shrink-0 items-center gap-1 self-start text-gold-bright no-underline type-meta-strong hover:underline"
     >
       <Icon name="indietro" size={14} />
       {TRADES_COPY.title}
@@ -173,7 +173,7 @@ export function NewTradePage() {
           <Link
             to={PATHS.trades}
             aria-label="Cambia giocatore: torna agli Scambi"
-            className="text-gold-bright no-underline type-meta-strong hover:underline"
+            className="hit-area relative text-gold-bright no-underline type-meta-strong hover:underline"
           >
             Cambia
           </Link>

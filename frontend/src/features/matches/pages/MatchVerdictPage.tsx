@@ -87,13 +87,18 @@ function MatchVerdict({ match }: { match: Match }) {
   const opponentHp = useAnimatedValue(hpOf(opponent))
 
   return (
-    <main className="verdict relative flex min-h-dvh flex-col items-center gap-8 overflow-hidden px-4 pt-24 pb-10 md:block md:p-0">
+    <main className="verdict relative flex min-h-dvh flex-col items-center gap-8 overflow-hidden px-4 pt-24 pb-44 md:block md:p-0">
       <title>{`${word} · Zodiax Arena`}</title>
       <ArenaBackdrop glow={won} />
       <ArenaTopBar
         backTo={PATHS.challenges}
         backLabel={MATCH_COPY.back}
-        action={<SecondaryLink to={matchPath(match.id)}>{MATCH_COPY.replay}</SecondaryLink>}
+        action={
+          <SecondaryLink to={matchPath(match.id)} aria-label={MATCH_COPY.replay}>
+            <span className="sm:hidden">{MATCH_COPY.replayShort}</span>
+            <span className="max-sm:hidden">{MATCH_COPY.replay}</span>
+          </SecondaryLink>
+        }
       />
 
       <header className="flex flex-col items-center gap-3 text-center text-shadow-scene md:absolute md:inset-x-0 md:top-[11.5%]">
@@ -187,7 +192,8 @@ function MatchVerdict({ match }: { match: Match }) {
           </div>
         )}
         <div
-          className="verdict-rise flex flex-col-reverse items-center gap-4 sm:flex-row"
+          // Telefono: le due azioni ferme in fondo, sotto il pollice; sopra scorre il riepilogo
+          className="verdict-rise flex flex-col-reverse items-center gap-3 max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-20 max-md:bg-[linear-gradient(to_top,var(--za-bg-deep)_65%,transparent)] max-md:px-6 max-md:pt-8 max-md:pb-[max(1rem,env(safe-area-inset-bottom))] sm:flex-row md:gap-4 max-md:[&>*]:w-full max-md:[&>*]:max-w-sm"
           style={at('actions')}
         >
           {won ? (

@@ -3,6 +3,7 @@ import { BrowserRouter } from 'react-router'
 import { AppRoutes } from '@/app/AppRoutes'
 import { queryClient } from '@/app/queryClient'
 import { ScrollToTop } from '@/app/ScrollToTop'
+import { RotateNotice } from '@/components/layout/RotateNotice'
 import { ToastProvider } from '@/components/overlay/Toaster'
 import { AuthProvider } from '@/features/auth/AuthProvider'
 import { readToken } from '@/features/auth/tokenStorage'
@@ -24,6 +25,7 @@ export function App() {
           <ToastProvider>
             <AppRoutes />
           </ToastProvider>
+          <RotateNotice />
         </BrowserRouter>
       </AuthProvider>
     </QueryClientProvider>

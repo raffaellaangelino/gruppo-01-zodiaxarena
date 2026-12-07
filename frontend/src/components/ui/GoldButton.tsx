@@ -30,7 +30,7 @@ export type GoldLinkProps = GoldCommonProps & LinkProps
 const SIZE_CLASSES = {
   l: 'h-14 type-button-l',
   m: 'h-11 type-button',
-  s: 'h-9 type-button text-[0.8125rem]! tracking-[0.1em] px-5',
+  s: 'h-9 hit-area type-button text-[0.8125rem]! tracking-[0.1em] px-5',
 } as const
 
 /**

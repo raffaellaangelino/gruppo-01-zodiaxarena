@@ -6,7 +6,7 @@ const COPY = MATCH_COPY.arena
 
 /** Pulsante tondo del passo (40), con il filo d'oro. */
 const STEP_BUTTON =
-  'flex size-10 cursor-pointer items-center justify-center rounded-full border-0 bg-[rgba(16,23,43,0.85)] text-gold-bright shadow-[inset_0_0_0_1px_var(--za-gold)] disabled:cursor-default disabled:opacity-40'
+  'hit-area relative flex size-10 cursor-pointer items-center justify-center rounded-full border-0 bg-[rgba(16,23,43,0.85)] text-gold-bright shadow-[inset_0_0_0_1px_var(--za-gold)] disabled:cursor-default disabled:opacity-40'
 
 /** Proprietà di {@link ReplayControls}. */
 export interface ReplayControlsProps {
@@ -52,7 +52,7 @@ export function ReplayControls({ controls }: ReplayControlsProps) {
         type="button"
         aria-label={COPY.speed(speed)}
         onClick={toggleSpeed}
-        className="absolute left-full ml-4 h-10 cursor-pointer rounded-full border-0 bg-[rgba(16,23,43,0.85)] px-4 font-extrabold whitespace-nowrap text-text shadow-[inset_0_0_0_1px_rgba(243,235,221,0.2)] type-meta"
+        className="hit-area absolute left-full ml-4 h-10 cursor-pointer rounded-full border-0 bg-[rgba(16,23,43,0.85)] px-4 font-extrabold whitespace-nowrap text-text shadow-[inset_0_0_0_1px_rgba(243,235,221,0.2)] type-meta"
       >
         {speed}×
       </button>
