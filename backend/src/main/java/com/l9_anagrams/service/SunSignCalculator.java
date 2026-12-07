@@ -6,6 +6,7 @@ import java.util.List;
 
 import org.springframework.stereotype.Component;
 
+/** Segno solare di una data, con i confini fissi dei segni tropicali (senza anno né ora). */
 @Component
 public class SunSignCalculator {
 	private static final List<DateRange> RANGES = List.of(
@@ -22,6 +23,10 @@ public class SunSignCalculator {
 			new DateRange("Scorpione", MonthDay.of(10, 23), MonthDay.of(11, 21)),
 			new DateRange("Sagittario", MonthDay.of(11, 22), MonthDay.of(12, 21)));
 
+	/**
+	 * @return il nome come in {@code sign.name}, ad esempio {@code Leone}
+	 * @throws IllegalArgumentException se la data è {@code null}
+	 */
 	public String calculateName(LocalDate birthDate) {
 		if (birthDate == null) {
 			throw new IllegalArgumentException("Birth date is required");
@@ -38,6 +43,8 @@ public class SunSignCalculator {
 	/**
 	 * Primo giorno della stagione zodiacale che contiene la data
 	 * (es. 2027-01-05 → 2026-12-22, inizio del Capricorno).
+	 *
+	 * @throws IllegalArgumentException se la data è {@code null}
 	 */
 	public LocalDate seasonStart(LocalDate date) {
 		if (date == null) {

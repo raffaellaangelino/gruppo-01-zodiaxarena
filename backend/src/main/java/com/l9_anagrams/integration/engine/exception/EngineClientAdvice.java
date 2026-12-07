@@ -4,6 +4,10 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
+/**
+ * Risposta per un {@link EngineClientException} che nessun servizio ha tradotto: stato dell'engine,
+ * giocatore coinvolto e messaggio.
+ */
 @RestControllerAdvice
 public class EngineClientAdvice {
 	@ExceptionHandler(EngineClientException.class)

@@ -1,8 +1,10 @@
 package com.l9_anagrams.enums;
 
 /**
- * Periodo di una missione, nella zona di zodiax.rewards.zone:
- * il giorno parte da mezzanotte, la settimana da lunedì, il mese dal giorno 1.
+ * Periodo di una missione, nella zona di {@code zodiax.rewards.zone}.
+ *
+ * <p>
+ * Il giorno parte da mezzanotte, la settimana da lunedì, il mese dal giorno 1.
  */
 public enum MissionPeriod {
 	DAILY,

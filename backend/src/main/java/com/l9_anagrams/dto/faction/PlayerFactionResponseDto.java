@@ -8,7 +8,7 @@ import com.l9_anagrams.enums.God;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 
-/** GET /api/players/me/faction (contratto §11.2). */
+/** Fazione del giocatore, finestra di cambio e impatto su ogni Cielo (contratto §11.2). */
 @Schema(description = "The player's faction, the full-moon change window and the impact of each god on the player's decks")
 public record PlayerFactionResponseDto(
 		@Schema(description = "Current faction. Null until the first choice", nullable = true)

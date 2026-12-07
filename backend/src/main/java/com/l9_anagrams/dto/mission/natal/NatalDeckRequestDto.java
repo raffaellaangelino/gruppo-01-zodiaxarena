@@ -12,8 +12,8 @@ import jakarta.validation.constraints.Past;
  * Dati per calcolare il mazzo natale. Non si salvano: restano solo le carte obiettivo.
  *
  * @param birthDate data di nascita; deve dare il segno solare registrato
- * @param birthTime ora locale italiana (Europe/Rome); null se non si conosce (si usa mezzogiorno)
- * @param ascendant segno dell'Ascendente, dichiarato dal giocatore (es. "TORO")
+ * @param birthTime ora locale italiana ({@code Europe/Rome}); {@code null} se non si conosce (si usa mezzogiorno)
+ * @param ascendant segno dell'Ascendente, dichiarato dal giocatore (es. {@code TORO})
  */
 @Schema(description = "Birth data for the natal deck; only the resulting target cards are stored")
 public record NatalDeckRequestDto(

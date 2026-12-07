@@ -21,7 +21,9 @@ import com.l9_anagrams.service.AfterCommit;
 
 /**
  * Recupero della password: un token monouso (32 byte casuali, base64url) inviato per email.
- * Nel DB c'è solo l'hash SHA-256.
+ *
+ * <p>
+ * Nel DB c'è solo l'hash SHA-256 del token.
  */
 @Service
 public class PasswordResetService {
@@ -68,8 +70,9 @@ public class PasswordResetService {
 	/**
 	 * Se l'email appartiene a un utente, sostituisce i suoi token aperti con uno nuovo e lo invia
 	 * dopo il commit. Se non esiste non fa nulla: chi chiama non deve poterlo capire.
+	 *
 	 * <p>
-	 * Limiti (B19): per IP in IpRateLimitFilter; per account, entro {@code cooldown} dall'ultima
+	 * Limiti (B19): per IP in {@link com.l9_anagrams.auth.ratelimit.IpRateLimitFilter}; per account, entro {@code cooldown} dall'ultima
 	 * richiesta non parte nessuna email e il token già inviato resta valido. Così nessuno può
 	 * riempire di email la casella di un altro né invalidare di continuo il suo link. Anche in
 	 * questo caso la risposta non cambia (204).
@@ -91,7 +94,7 @@ public class PasswordResetService {
 	}
 
 	/**
-	 * Imposta la nuova password e chiude tutte le sessioni.
+	 * Imposta la nuova password, cancella tutti i token di recupero dell'utente e chiude tutte le sessioni.
 	 *
 	 * @throws ApiException 400 RESET_TOKEN_INVALID se il token è sconosciuto, già usato o scaduto
 	 */

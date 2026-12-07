@@ -14,9 +14,7 @@ import com.l9_anagrams.auth.jwt.JwtService;
 import com.l9_anagrams.auth.userdetails.AppUserPrincipal;
 import com.l9_anagrams.service.NotificationSseRegistry;
 
-/**
- * Apertura, rinnovo e chiusura della sessione: access token JWT + refresh token, entrambi in cookie HttpOnly.
- */
+/** Apertura, rinnovo e chiusura della sessione: access token JWT e refresh token, entrambi in cookie HttpOnly. */
 @Service
 public class AuthSessionService {
 	private final JwtService jwtService;
@@ -38,7 +36,13 @@ public class AuthSessionService {
 		this.sseRegistry = sseRegistry;
 	}
 
-	/** Sessione emessa: token e expiresIn per il body, cookie da mettere nell'header Set-Cookie. */
+	/**
+	 * Sessione emessa al login o dopo un cambio di credenziali.
+	 *
+	 * @param accessToken   JWT, va anche nel body per i client che non usano i cookie
+	 * @param expiresIn     durata dell'access token in secondi
+	 * @param cookieHeaders {@code Set-Cookie} per {@code za_access} e {@code za_refresh}
+	 */
 	public record AuthSession(String accessToken, long expiresIn, boolean admin, HttpHeaders cookieHeaders) {
 	}
 
@@ -54,7 +58,12 @@ public class AuthSessionService {
 		return session(user, refreshTokenService.issue(user.userId(), sessionId), sessionId);
 	}
 
-	/** Rotazione del refresh token. Vuoto se il token è assente, sconosciuto, scaduto o revocato. */
+	/**
+	 * Rotazione del refresh token: il vecchio non vale più, la sessione ({@code sid}) resta la stessa.
+	 *
+	 * @param refreshToken dal cookie {@code za_refresh}, {@code null} ammesso
+	 * @return vuoto se il token è assente, sconosciuto, scaduto o revocato
+	 */
 	public Optional<AuthSession> refresh(String refreshToken) {
 		if (!(refreshTokenService.rotate(refreshToken) instanceof Rotated rotated)) {
 			return Optional.empty();
@@ -72,7 +81,7 @@ public class AuthSessionService {
 				session.userId(), session.sessionId(), NotificationSseRegistry.REASON_LOGOUT));
 	}
 
-	/** Header Set-Cookie che cancellano za_access e za_refresh (Max-Age=0). */
+	/** Header {@code Set-Cookie} che cancellano {@code za_access} e {@code za_refresh} ({@code Max-Age=0}). */
 	public HttpHeaders clearedCookieHeaders() {
 		return headers(cookies.clearAccess(), cookies.clearRefresh());
 	}

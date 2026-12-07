@@ -34,6 +34,13 @@ import com.l9_anagrams.repo.PlayerRepo;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
+/**
+ * Partite giocate: Rotolo (replay), storico e lettura del replay.
+ *
+ * <p>
+ * Si vedono solo le partite READY di cui il giocatore è uno dei due partecipanti: le altre danno 404.
+ * Esito e dettagli vengono sempre dal {@code GameResult} salvato, mai ricalcolati.
+ */
 @Service
 public class MatchService {
 	private static final JsonMapper PAYLOAD_MAPPER = JsonMapper.builder().build();
@@ -53,6 +60,12 @@ public class MatchService {
 		this.missionService = missionService;
 	}
 
+	/**
+	 * Rotolo di una partita: i due giocatori, il {@code GameResult} completo e i premi di chi guarda.
+	 *
+	 * @throws ResourceNotFoundException 404 RESOURCE_NOT_FOUND se la partita non esiste, non è READY
+	 *                                   o il giocatore non vi ha partecipato
+	 */
 	@Transactional(readOnly = true)
 	public MatchResponseDto get(Long userId, Long matchId) {
 		Player viewer = currentPlayer(userId);
@@ -75,14 +88,21 @@ public class MatchService {
 	}
 
 	/**
-	 * Storico (§8.1): partite READY di chi guarda, dalla più recente. Filtri prima della paginazione.
-	 * Se la partita non è ancora vista da chi guarda, result, endReason, finalHp e rounds sono null.
-	 * Gli altri campi vengono da Match.outcome e dal GameResult salvato (engine_payload), mai ricalcolati.
+	 * Storico (§8.1): partite READY di chi guarda, dalla più recente.
 	 *
-	 * @param result     WIN, LOSS o DRAW dal punto di vista di chi guarda (anche partite non viste); null = tutte
-	 * @param opponentId solo le partite contro questo giocatore; null = tutte
-	 * @param cursor     nextCursor della pagina precedente
-	 * @param limit      1-50, default 20
+	 * <p>
+	 * I filtri si applicano prima della paginazione. Se la partita non è ancora vista da chi guarda,
+	 * {@code result}, {@code endReason}, {@code finalHp} e {@code rounds} sono {@code null}, per non
+	 * rovinare il Rotolo. Gli altri campi vengono da {@code Match.outcome} e dal {@code GameResult} salvato.
+	 *
+	 * @param result     {@code WIN}, {@code LOSS} o {@code DRAW} per chi guarda, anche sulle partite non viste;
+	 *                   {@code null} per tutte
+	 * @param opponentId solo le partite contro questo giocatore; {@code null} per tutte
+	 * @param cursor     {@code nextCursor} della pagina precedente; {@code null} per la prima
+	 * @param limit      da 1 a 50, default 20
+	 * @return {@code nextCursor} è {@code null} sull'ultima pagina
+	 * @throws IllegalArgumentException 400 VALIDATION_ERROR se {@code limit}, {@code result} o {@code cursor}
+	 *                                  non sono validi
 	 */
 	@Transactional(readOnly = true)
 	public MatchHistoryDto history(Long userId, String result, Long opponentId, String cursor, Integer limit) {
@@ -153,14 +173,17 @@ public class MatchService {
 		}
 	}
 
-	/** Le date di Match sono LocalDateTime nel fuso del server: in uscita diventano istanti UTC (§1.1). */
+	/** Le date di Match sono {@code LocalDateTime} nel fuso del server: in uscita diventano istanti UTC (§1.1). */
 	static Instant toInstant(LocalDateTime dateTime) {
 		return dateTime == null ? null : dateTime.atZone(ZoneId.systemDefault()).toInstant();
 	}
 
 	/**
-	 * Cursore dello storico: l'ultima riga della pagina, (completedAt, id). Opaco per il frontend
-	 * (base64url di "completedAt|id"): righe con lo stesso completedAt si distinguono per id.
+	 * Cursore dello storico: l'ultima riga della pagina, ({@code completedAt}, {@code id}).
+	 *
+	 * <p>
+	 * Opaco per il frontend: è il base64url di {@code completedAt|id}. Righe con lo stesso
+	 * {@code completedAt} si distinguono per id.
 	 */
 	record Cursor(LocalDateTime completedAt, Long id) {
 		/** Valori segnaposto per la prima pagina (la query li ignora). */
@@ -175,6 +198,10 @@ public class MatchService {
 			return Base64.getUrlEncoder().withoutPadding().encodeToString(raw.getBytes(StandardCharsets.UTF_8));
 		}
 
+		/**
+		 * @return {@code null} se il cursore è vuoto (prima pagina)
+		 * @throws IllegalArgumentException se il cursore non è stato prodotto da {@link #encode}
+		 */
 		static Cursor parse(String cursor) {
 			if (cursor == null || cursor.isBlank()) {
 				return null;
@@ -194,8 +221,13 @@ public class MatchService {
 	}
 
 	/**
-	 * Il giocatore ha aperto il Rotolo: la partita esce da "Da giocare" / "Ti aspettano".
-	 * La prima volta fa avanzare le missioni WATCH_REPLAYS; le volte successive non cambia nulla.
+	 * Il giocatore ha aperto il Rotolo: la partita esce da "Da giocare" e "Ti aspettano".
+	 *
+	 * <p>
+	 * La prima volta fa avanzare le missioni {@code WATCH_REPLAYS}; le volte successive non cambia nulla.
+	 *
+	 * @throws ResourceNotFoundException 404 RESOURCE_NOT_FOUND se la partita non esiste, non è READY
+	 *                                   o il giocatore non vi ha partecipato
 	 */
 	@Transactional
 	public void markSeen(Long userId, Long matchId) {

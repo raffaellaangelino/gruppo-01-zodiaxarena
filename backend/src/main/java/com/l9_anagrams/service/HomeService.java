@@ -37,10 +37,11 @@ import com.l9_anagrams.repo.DeckRepo;
 import lombok.RequiredArgsConstructor;
 
 /**
- * GET /api/home (contratto §3.2): compone la Home dai servizi che esistono già
- * (sfide, scambi, mazzi, negozio), con gli stessi filtri che usava il frontend.
+ * Home del giocatore, {@code GET /api/home} (contratto §3.2).
  *
- * Volutamente senza @Transactional: ogni servizio apre la sua transazione. Così un errore
+ * <p>
+ * Si compone dai servizi che esistono già (sfide, scambi, mazzi, negozio), con gli stessi filtri
+ * che usava il frontend. Volutamente senza @Transactional: ogni servizio apre la sua transazione. Così un errore
  * dell'engine in getDeck non segna rollback-only una transazione comune e non fa fallire
  * tutta la Home.
  */
@@ -59,6 +60,11 @@ public class HomeService {
 	private final MissionService missionService;
 	private final LunarCalendar lunarCalendar;
 
+	/**
+	 * Compone la Home. Se l'engine non risponde, la Home arriva lo stesso senza il Cielo.
+	 *
+	 * @param playerId da {@code AppUserPrincipal.userId()}; {@code email} identifica lo stesso giocatore
+	 */
 	public HomeResponseDto getHome(String email, Long playerId) {
 		return new HomeResponseDto(
 				missionService.rewardedChallengesToday(playerId),
@@ -96,7 +102,7 @@ public class HomeService {
 		return waiting;
 	}
 
-	/** give/receive sono dal punto di vista di chi guarda: "ricevi" sono le carte offerte. */
+	/** {@code give} e {@code receive} sono dal punto di vista di chi guarda: "ricevi" sono le carte offerte. */
 	private WaitingItemDto tradeReceived(TradeItemDto trade) {
 		return WaitingItemDto.tradeReceived(trade.id(), trade.counterpart(),
 				quantity(trade.receive()), quantity(trade.give()), trade.expiresAt());
@@ -108,7 +114,11 @@ public class HomeService {
 
 	// -------------------------------------------------------------------- Cielo
 
-	/** Il mazzo modificato più di recente (il primo di GET /decks); null se non ne ha. */
+	/**
+	 * Il mazzo modificato più di recente, il primo di {@code GET /decks}.
+	 *
+	 * @return {@code null} se il giocatore non ha mazzi o l'engine non risponde
+	 */
 	private HomeDeckDto deck(String email, Long playerId) {
 		Deck latest = deckRepo.findByPlayerId(playerId).stream()
 				.max(Comparator.comparing(Deck::getUpdatedAt, Comparator.nullsFirst(Comparator.naturalOrder())))
@@ -147,7 +157,11 @@ public class HomeService {
 
 	// --------------------------------------------------------------- Pacchetti
 
-	/** Pacchetti base acquistabili = saldo / prezzo del più economico; null se il negozio è vuoto. */
+	/**
+	 * Quanti pacchetti si possono comprare: saldo diviso il prezzo del più economico.
+	 *
+	 * @return {@code null} se il negozio non ha pacchetti a pagamento
+	 */
 	private HomePacksDto packs(Long playerId) {
 		ShopPacksResponseDto shop = shopService.listPacks(playerId);
 		int cheapest = shop.packs().stream()

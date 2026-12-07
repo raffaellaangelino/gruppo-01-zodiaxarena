@@ -24,11 +24,11 @@ public record TradeDetailDto(
 	public record Consequences(List<ReceiveConsequence> receive, List<GiveConsequence> give) {
 	}
 
-	/** newForMe: oggi chi guarda non ne possiede nessuna copia. */
+	/** @param newForMe oggi chi guarda non ne possiede nessuna copia */
 	public record ReceiveConsequence(Long cardId, boolean newForMe) {
 	}
 
-	/** lastCopy: dopo lo scambio chi guarda non ne avrebbe più nessuna copia. */
+	/** @param lastCopy dopo lo scambio chi guarda non ne avrebbe più nessuna copia */
 	public record GiveConsequence(Long cardId, boolean lastCopy) {
 	}
 }

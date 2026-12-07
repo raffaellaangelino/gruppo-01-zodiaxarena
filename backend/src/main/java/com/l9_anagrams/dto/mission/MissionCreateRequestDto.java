@@ -14,8 +14,11 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 /**
- * Nuova missione (backoffice). I parametri dipendono dal tipo:
- * maxRounds solo per WIN_WITHIN_ROUNDS, minPv solo per WIN_WITH_MARGIN, element solo per WIN_WITH_ELEMENT.
+ * Nuova missione (backoffice).
+ *
+ * <p>
+ * I parametri dipendono dal tipo: {@code maxRounds} solo per {@code WIN_WITHIN_ROUNDS}, {@code minPv} solo per
+ * {@code WIN_WITH_MARGIN}, {@code element} solo per {@code WIN_WITH_ELEMENT}. La coerenza la controlla il service.
  */
 @Schema(description = "New mission. Parameters depend on type: maxRounds for WIN_WITHIN_ROUNDS, minPv for WIN_WITH_MARGIN, element for WIN_WITH_ELEMENT; other types take none")
 public record MissionCreateRequestDto(

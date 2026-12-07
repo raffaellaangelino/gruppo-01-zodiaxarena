@@ -36,6 +36,7 @@ import com.l9_anagrams.service.BackofficeAuditLogger.Action;
 import com.l9_anagrams.service.BackofficeAuditLogger.Entity;
 import com.l9_anagrams.service.BackofficePackService;
 
+/** Implementa {@link BackofficePackService}. */
 @Service
 public class BackofficePackServiceImpl implements BackofficePackService {
 
@@ -280,6 +281,7 @@ public class BackofficePackServiceImpl implements BackofficePackService {
         return reachable;
     }
 
+    /** Ogni rarità raggiungibile deve avere almeno una carta attiva, altrimenti il pescaggio fallisce. */
     private void requireDrawableRarities(Set<CardRarity> reachable) {
         Set<CardRarity> available = cardDefinitionRepo.findByActiveTrue().stream()
                 .map(CardRarity::of)

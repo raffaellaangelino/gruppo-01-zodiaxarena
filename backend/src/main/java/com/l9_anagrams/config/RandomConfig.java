@@ -6,6 +6,7 @@ import java.util.random.RandomGenerator;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+/** Generatore casuale del Negozio. */
 @Configuration
 public class RandomConfig {
 

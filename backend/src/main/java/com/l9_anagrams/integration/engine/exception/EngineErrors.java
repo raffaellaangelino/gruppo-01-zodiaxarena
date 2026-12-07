@@ -11,8 +11,11 @@ public final class EngineErrors {
 	}
 
 	/**
-	 * 400 dell'engine (mazzo rifiutato) → 422 DECK_INVALID con il motivo dell'engine;
-	 * risposta illeggibile → 502 INVALID_ENGINE_RESPONSE; tutto il resto → 503 ENGINE_UNAVAILABLE.
+	 * Traduce un errore dell'engine in un {@link ApiException}.
+	 *
+	 * <p>
+	 * Il {@code 400} dell'engine (mazzo rifiutato) diventa 422 DECK_INVALID con il motivo dell'engine,
+	 * una risposta illeggibile 502 INVALID_ENGINE_RESPONSE, tutto il resto 503 ENGINE_UNAVAILABLE.
 	 */
 	public static ApiException toApiException(EngineClientException exception) {
 		if (exception.status() == HttpStatus.BAD_REQUEST) {
@@ -27,6 +30,7 @@ public final class EngineErrors {
 				exception.getMessage());
 	}
 
+	/** 502 INVALID_ENGINE_RESPONSE, per una risposta che il backend non sa interpretare. */
 	public static ApiException invalidResponse(String message) {
 		return new ApiException(HttpStatus.BAD_GATEWAY, ApiErrorCode.INVALID_ENGINE_RESPONSE, message);
 	}

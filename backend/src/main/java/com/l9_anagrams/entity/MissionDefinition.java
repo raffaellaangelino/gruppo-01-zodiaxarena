@@ -10,9 +10,11 @@ import lombok.Getter;
 import lombok.Setter;
 
 /**
- * Una missione (giornaliera, settimanale, speciale, mensile), caricata da data.sql o creata dal backoffice.
+ * Una missione (giornaliera, settimanale, speciale, mensile), caricata da {@code data.sql} o creata dal backoffice.
+ *
+ * <p>
  * Obiettivo, ricompensa, tipo e parametri non si modificano: si disattiva e se ne crea una nuova,
- * perché PlayerMissionProgress punta all'id. Per lo stesso motivo non si cancella.
+ * perché {@code PlayerMissionProgress} punta all'id. Per lo stesso motivo non si cancella.
  */
 @Entity
 @Table(name = "mission_definition")
@@ -37,15 +39,15 @@ public class MissionDefinition {
 	@Column(nullable = false)
 	private MissionType type;
 
-	/** Solo WIN_WITHIN_ROUNDS. */
+	/** Solo {@code WIN_WITHIN_ROUNDS}. */
 	@Column(name = "max_rounds")
 	private Integer maxRounds;
 
-	/** Solo WIN_WITH_MARGIN. */
+	/** Solo {@code WIN_WITH_MARGIN}. */
 	@Column(name = "min_pv")
 	private Integer minPv;
 
-	/** Solo WIN_WITH_ELEMENT. */
+	/** Solo {@code WIN_WITH_ELEMENT}. */
 	@Enumerated(EnumType.STRING)
 	@Column(name = "element")
 	private SignType element;
@@ -59,10 +61,10 @@ public class MissionDefinition {
 	@Column(nullable = false)
 	private boolean active = true;
 
-	/** null = senza limite. */
+	/** {@code null} se non c'è un inizio. */
 	private LocalDate validFrom;
 
-	/** null = senza limite (compreso). */
+	/** Ultimo giorno valido, compreso; {@code null} se non c'è una fine. */
 	private LocalDate validTo;
 
 	/** Ordine di visualizzazione nel periodo. */

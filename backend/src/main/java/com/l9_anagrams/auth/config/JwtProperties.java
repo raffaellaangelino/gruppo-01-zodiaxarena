@@ -9,9 +9,12 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
 /**
- * @param accessTtl    durata dell'access token JWT (e del cookie za_access)
- * @param refreshTtl   durata del refresh token (e del cookie za_refresh)
- * @param cookieSecure attributo Secure dei cookie: false solo in sviluppo su http
+ * Token e cookie di sessione ({@code zodiax.jwt.*}).
+ *
+ * @param secretKey    chiave HMAC in base64
+ * @param accessTtl    durata dell'access token JWT e del cookie {@code za_access}
+ * @param refreshTtl   durata del refresh token e del cookie {@code za_refresh}
+ * @param cookieSecure attributo {@code Secure} dei cookie: {@code false} solo in sviluppo su http
  */
 @ConfigurationProperties(prefix = "zodiax.jwt")
 @Validated

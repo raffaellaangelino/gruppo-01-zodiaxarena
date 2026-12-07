@@ -16,16 +16,19 @@ public interface RefreshTokenRepo extends JpaRepository<RefreshToken, Long> {
 	@EntityGraph(attributePaths = "appUser")
 	Optional<RefreshToken> findByTokenHash(String tokenHash);
 
+	/** Revoca i token ancora attivi dell'utente: risposta al riuso di un token revocato. */
 	@Modifying
 	@Query("update RefreshToken t set t.revokedAt = :now "
 			+ "where t.appUser.id = :userId and t.revokedAt is null")
 	int revokeAllActive(@Param("userId") Long userId, @Param("now") Instant now);
 
+	/** Pulizia al login: i token che non servono più, revocati o scaduti. */
 	@Modifying
 	@Query("delete from RefreshToken t "
 			+ "where t.appUser.id = :userId and (t.revokedAt is not null or t.expiresAt <= :now)")
 	int deleteExpiredOrRevoked(@Param("userId") Long userId, @Param("now") Instant now);
 
+	/** Cancella tutti i token dell'utente, attivi compresi: chiude tutte le sessioni. */
 	@Modifying
 	@Query("delete from RefreshToken t where t.appUser.id = :userId")
 	int deleteAllByUser(@Param("userId") Long userId);

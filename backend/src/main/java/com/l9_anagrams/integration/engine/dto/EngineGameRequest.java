@@ -6,6 +6,7 @@ import java.util.Optional;
 import com.l9_anagrams.enums.God;
 import com.l9_anagrams.enums.House;
 
+/** Corpo di {@code POST /api/play-game}, nel vocabolario dell'engine. */
 public record EngineGameRequest(EnginePlayer player1, EnginePlayer player2, Optional<Long> seed) {
 	public EngineGameRequest {
 		seed = seed == null ? Optional.empty() : seed;

@@ -20,10 +20,17 @@ import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
+/**
+ * Autentica la richiesta con l'access token, dall'header {@code Authorization} o dal cookie {@code za_access}.
+ *
+ * <p>
+ * Un token non valido o emesso prima di un cambio di credenziali lascia la richiesta anonima:
+ * il 401 lo decide Spring Security, non questo filtro.
+ */
 @Component
 public class JwtAuthFilter extends OncePerRequestFilter {
 	private static final String BEARER_PREFIX = "Bearer ";
-	/** Attributo della richiesta con il sid dell'access token (lo usa lo stream SSE). */
+	/** Attributo della richiesta con il {@code sid} dell'access token (lo usa lo stream SSE). */
 	public static final String SESSION_ID_ATTRIBUTE = "zodiax.sessionId";
 
 	private final JwtService jwtService;
@@ -70,8 +77,10 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 	}
 
 	/**
-	 * Header "Authorization: Bearer" se presente (compatibilità: frontend attuale, Swagger, test),
-	 * altrimenti il cookie HttpOnly za_access.
+	 * Header {@code Authorization: Bearer} se presente (compatibilità: frontend attuale, Swagger, test),
+	 * altrimenti il cookie HttpOnly {@code za_access}.
+	 *
+	 * @return {@code null} se non c'è nessun token
 	 */
 	private static String resolveToken(HttpServletRequest req) {
 		String header = req.getHeader("Authorization");

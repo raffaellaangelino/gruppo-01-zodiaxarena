@@ -12,13 +12,14 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 
 /**
- * Protezioni delle richieste (zodiax.security.*).
+ * Protezioni delle richieste ({@code zodiax.security.*}).
  *
- * @param allowedOrigins     origini (schema://host[:porta]) da cui il browser può mandare richieste che
- *                           modificano dati con i cookie di sessione: controllo CSRF di {@code OriginCheckFilter}
- * @param nicknameRateLimit  richieste per IP ammesse in una finestra su GET /api/auth/nickname-available
- * @param nicknameRateWindow durata della finestra del limite
- * @param passwordResetRateLimit  richieste per IP ammesse in una finestra su POST /api/auth/password-reset
+ * @param allowedOrigins          origini ({@code schema://host[:porta]}) da cui il browser può mandare richieste
+ *                                che modificano dati con i cookie di sessione: controllo CSRF di
+ *                                {@code OriginCheckFilter}
+ * @param nicknameRateLimit       richieste per IP ammesse in una finestra su {@code GET /api/auth/nickname-available}
+ * @param nicknameRateWindow      durata della finestra del limite
+ * @param passwordResetRateLimit  richieste per IP ammesse in una finestra su {@code POST /api/auth/password-reset}
  * @param passwordResetRateWindow durata della finestra del limite
  */
 @ConfigurationProperties(prefix = "zodiax.security")

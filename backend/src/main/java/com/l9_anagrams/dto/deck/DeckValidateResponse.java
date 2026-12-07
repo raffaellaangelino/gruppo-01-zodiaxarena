@@ -9,9 +9,10 @@ import com.l9_anagrams.entity.SignType;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 /**
- * Esito ufficiale di un Cielo non salvato (POST /api/decks/validate, contratto §5.4).
- * problems ha gli stessi codici di GET /api/decks/{id}; in più V1 FACTION_MISSING, in testa,
- * se il giocatore non ha ancora scelto la Fazione (senza non si gioca una sfida).
+ * Esito ufficiale di un Cielo non salvato (contratto §5.4).
+ *
+ * @param problems gli stessi codici di {@code GET /api/decks/{id}}; in più V1 {@code FACTION_MISSING}, in testa,
+ *                 se il giocatore non ha ancora scelto la Fazione (senza non si gioca una sfida)
  */
 @Schema(description = "Official result for an unsaved Cielo: same problems as a saved one, plus V1")
 public record DeckValidateResponse(

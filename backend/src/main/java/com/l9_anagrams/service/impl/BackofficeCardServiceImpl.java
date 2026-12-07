@@ -30,6 +30,7 @@ import com.l9_anagrams.service.BackofficeAuditLogger.Entity;
 import com.l9_anagrams.service.BackofficeCardService;
 import com.l9_anagrams.service.TrainingService;
 
+/** Implementa {@link BackofficeCardService} e protegge le carte senza le quali il gioco si rompe. */
 @Service
 public class BackofficeCardServiceImpl implements BackofficeCardService {
 
@@ -135,6 +136,11 @@ public class BackofficeCardServiceImpl implements BackofficeCardService {
     private record Target(CardType type, House house, Sign sign, Planet planet) {
     }
 
+    /**
+     * Controlla la richiesta e trova segno e pianeta.
+     *
+     * @param excludedCardId la carta che si sta modificando, da non contare come duplicato; {@code null} in creazione
+     */
     private Target resolve(CardType type, House house, Long signId, Long planetId, Long excludedCardId) {
         Sign sign = signRepo.findById(signId)
                 .orElseThrow(() -> new ResourceNotFoundException("Sign not found"));

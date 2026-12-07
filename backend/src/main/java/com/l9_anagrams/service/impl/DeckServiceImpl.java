@@ -19,13 +19,13 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.l9_anagrams.dto.DeckValidationDto;
-import com.l9_anagrams.dto.deck.DeckListResponse;
+import com.l9_anagrams.dto.deck.DeckCandidatesResponse.Candidate;
+import com.l9_anagrams.dto.deck.DeckCandidatesResponse;
 import com.l9_anagrams.dto.deck.DeckListResponse.DeckSummary;
-import com.l9_anagrams.dto.deck.DeckResponse;
+import com.l9_anagrams.dto.deck.DeckListResponse;
 import com.l9_anagrams.dto.deck.DeckResponse.DeckProblem;
 import com.l9_anagrams.dto.deck.DeckResponse.EffectiveStats;
-import com.l9_anagrams.dto.deck.DeckCandidatesResponse;
-import com.l9_anagrams.dto.deck.DeckCandidatesResponse.Candidate;
+import com.l9_anagrams.dto.deck.DeckResponse;
 import com.l9_anagrams.dto.deck.DeckSaveRequest;
 import com.l9_anagrams.dto.deck.DeckValidateResponse;
 import com.l9_anagrams.entity.CardDefinition;
@@ -37,6 +37,7 @@ import com.l9_anagrams.entity.SignType;
 import com.l9_anagrams.enums.CardType;
 import com.l9_anagrams.enums.God;
 import com.l9_anagrams.exception.ApiErrorCode;
+import com.l9_anagrams.exception.ApiException;
 import com.l9_anagrams.exception.ConflictException;
 import com.l9_anagrams.exception.ResourceNotFoundException;
 import com.l9_anagrams.exception.RuleViolationException;
@@ -55,12 +56,11 @@ import com.l9_anagrams.service.DeckService;
 import lombok.RequiredArgsConstructor;
 
 /**
- * Mazzi del giocatore (contratto §5, fino a 3 mazzi in fase 1).
+ * Implementa {@link DeckService}.
  *
- * Il backend controlla solo i dati dell'utente: giocatore dal token, proprietà del mazzo,
- * limite di 3, possesso delle carte (V6) e tipo di carta per chiave (INVALID_SLOT).
- * Le regole di gioco (valid, problems, elementBalance) e le statistiche effettive le decide
- * l'engine: il backend non ripete le regole.
+ * <p>
+ * Le regole di gioco ({@code valid}, {@code problems}, {@code elementBalance}) e le statistiche
+ * effettive le decide l'engine: il backend non ripete le regole.
  */
 @Service
 @RequiredArgsConstructor
@@ -141,11 +141,6 @@ public class DeckServiceImpl implements DeckService {
 
 	// ------------------------------------------------------------- validazione
 
-	/**
-	 * Usata dalle sfide (ChallengeDeckService) prima di salvare il mazzo nella sfida.
-	 * Stesse regole della risposta del mazzo: violations contiene i codici dei problemi,
-	 * ad esempio "V8: ELEMENT_MISSING EARTH" o "V4: PLANET_MISSING SOLE".
-	 */
 	@Override
 	@Transactional(readOnly = true)
 	public DeckValidationDto validateDeck(Player player, Deck deck) {
@@ -158,11 +153,6 @@ public class DeckServiceImpl implements DeckService {
 		return new DeckValidationDto(validation.valid(), violations);
 	}
 
-	/**
-	 * Valida un Cielo senza salvarlo (§5.4): stessi controlli di PUT (V6 CARD_NOT_OWNED e
-	 * INVALID_SLOT danno 422), poi l'esito dell'engine. Non crea né modifica mazzi: il mazzo esiste
-	 * solo in memoria. In più di GET aggiunge V1 FACTION_MISSING se manca la Fazione.
-	 */
 	@Override
 	@Transactional(readOnly = true)
 	public DeckValidateResponse validateDraft(String email, DeckSaveRequest request) {
@@ -193,8 +183,12 @@ public class DeckServiceImpl implements DeckService {
 
 	/**
 	 * Le regole di gioco (V2, V3, V4, V8) le decide l'engine, a ogni lettura e salvataggio.
-	 * Se l'engine non risponde la richiesta fallisce con 503 ENGINE_UNAVAILABLE: in un
-	 * salvataggio la transazione viene annullata e il mazzo non viene salvato.
+	 *
+	 * <p>
+	 * Se l'engine non risponde la richiesta fallisce: in un salvataggio la transazione viene
+	 * annullata e il mazzo non viene salvato.
+	 *
+	 * @throws ApiException 503 ENGINE_UNAVAILABLE se l'engine non risponde
 	 */
 	private Validation validate(Deck deck) {
 		return validate(deckSnapshotMapper.toSnapshot(deck));
@@ -214,7 +208,11 @@ public class DeckServiceImpl implements DeckService {
 		return new Validation(result.valid(), problems, result.elementBalance());
 	}
 
-	/** Il pianeta indicato dall'engine ("SOLE") è la chiave dello slot del contratto. */
+	/**
+	 * Il pianeta indicato dall'engine ({@code SOLE}) è la chiave dello slot del contratto.
+	 *
+	 * @throws ApiException 502 INVALID_ENGINE_RESPONSE se il pianeta non corrisponde a uno slot
+	 */
 	private DeckSlot slotOfPlanet(String planet) {
 		try {
 			DeckSlot slot = DeckSlot.valueOf(planet);
@@ -229,14 +227,6 @@ public class DeckServiceImpl implements DeckService {
 
 	// ---------------------------------------------------------------- candidate
 
-	/**
-	 * Carte per uno slot di un Cielo salvato (§5.3), con l'anteprima: statistiche effettive in questo
-	 * Cielo, equilibrio degli elementi e regole che la scelta farebbe violare. Tutto dall'engine;
-	 * il Cielo salvato non cambia.
-	 *
-	 * Senza includeMissing solo le carte possedute. Con includeMissing anche le altre carte attive del
-	 * catalogo, con owned=false: servono a pianificare, il salvataggio le rifiuta (422 CARD_NOT_OWNED).
-	 */
 	@Override
 	@Transactional(readOnly = true)
 	public DeckCandidatesResponse candidates(String email, Long deckId, DeckSlot slot, boolean includeMissing) {
@@ -344,8 +334,13 @@ public class DeckServiceImpl implements DeckService {
 	}
 
 	/**
-	 * Bonus fissi delle carte (Fazione, Ascendente, elemento, Casa I), uno per carta e nello stesso
-	 * ordine. Li calcola l'engine con le abilità della partita: se non risponde, 503 ENGINE_UNAVAILABLE.
+	 * Bonus fissi delle carte (Fazione, Ascendente, elemento, Casa I), uno per carta e nello stesso ordine.
+	 *
+	 * <p>
+	 * Li calcola l'engine con le abilità della partita.
+	 *
+	 * @throws ApiException 503 ENGINE_UNAVAILABLE se l'engine non risponde
+	 * @throws ApiException 502 INVALID_ENGINE_RESPONSE se le statistiche non sono una per carta
 	 */
 	private List<EffectiveStats> stats(God god, CardDefinition ascendant, List<CardDefinition> creatures) {
 		List<EffectiveStats> stats;
@@ -384,17 +379,18 @@ public class DeckServiceImpl implements DeckService {
 	}
 
 	/**
-	 * Traduce gli id del catalogo (CardDefinition) in copie possedute (PlayerCard).
+	 * Traduce gli id del catalogo ({@code CardDefinition}) in copie possedute ({@code PlayerCard}).
 	 *
-	 * Il mazzo non salva gli slot: è un Ascendente più un insieme di carte. Una creatura nella
-	 * chiave di un altro pianeta non è un errore: si salva, e l'engine la segnala come problema
+	 * <p>
+	 * Il mazzo non salva gli slot: è un Ascendente più un insieme di carte. Una creatura nello slot
+	 * di un altro pianeta non è un errore: si salva, e l'engine la segnala come problema
 	 * (V4: ad esempio 2 Lune e 0 Soli). Il mazzo resta una bozza (§5.2).
+	 * Per ogni carta si usano prima le copie più vecchie.
 	 *
-	 * Errori, in quest'ordine:
-	 * - CARD_NOT_OWNED (V6, §5.2): una carta che il giocatore non possiede, o la stessa carta
-	 *   indicata più volte delle copie possedute;
-	 * - INVALID_SLOT: una carta nella chiave del tipo sbagliato, cioè un Ascendente in una
-	 *   chiave pianeta o una creatura nella chiave ASCENDANT.
+	 * @throws RuleViolationException 422 CARD_NOT_OWNED se una carta non è posseduta, o è indicata più volte
+	 *                                delle copie possedute (V6, §5.2); si controlla per primo
+	 * @throws RuleViolationException 422 INVALID_SLOT se un Ascendente è in uno slot pianeta o una creatura
+	 *                                nello slot {@code ASCENDANT}
 	 */
 	private ResolvedSlots resolveSlots(Player player, Map<DeckSlot, Long> slots) {
 		// Copie possedute per carta del catalogo, dalla più vecchia (id più basso)
@@ -452,7 +448,7 @@ public class DeckServiceImpl implements DeckService {
 		return card.getType() == CardType.CREATURE && card.getPlanet() != null;
 	}
 
-	/** Slot di una creatura: il nome del pianeta in maiuscolo ("Sole" -> SOLE). */
+	/** Slot di una creatura: il nome del pianeta in maiuscolo ({@code Sole} diventa {@code SOLE}). */
 	private DeckSlot slotOf(CardDefinition card) {
 		return DeckSlot.valueOf(card.getPlanet().getName().toUpperCase(Locale.ROOT));
 	}
@@ -482,7 +478,7 @@ public class DeckServiceImpl implements DeckService {
 				effectiveStatsOf(deck));
 	}
 
-	/** Anche la lista chiede l'esito all'engine: una chiamata per mazzo (al massimo MAX_DECKS). */
+	/** Anche la lista chiede l'esito all'engine: una chiamata per mazzo (al massimo {@code MAX_DECKS}). */
 	private DeckSummary toSummary(Deck deck) {
 		Validation validation = validate(deck);
 		return new DeckSummary(deck.getId(), deck.getName(), validation.valid(),
@@ -490,7 +486,9 @@ public class DeckServiceImpl implements DeckService {
 	}
 
 	/**
-	 * Sempre 8 chiavi, nell'ordine del regolamento; null = slot vuoto.
+	 * Sempre 8 chiavi, nell'ordine del regolamento; {@code null} per uno slot vuoto.
+	 *
+	 * <p>
 	 * Ogni creatura va nello slot del suo pianeta. Lo slot ha posto per una sola carta:
 	 * se ci sono più creature dello stesso pianeta, o carte che non sono creature, quelle
 	 * in più non compaiono qui. Restano salvate e le segnalano i problemi (V4, V7).
@@ -513,6 +511,8 @@ public class DeckServiceImpl implements DeckService {
 
 	/**
 	 * Bonus fissi di ogni creatura in questo Cielo (§5.1), per id della carta del catalogo.
+	 *
+	 * <p>
 	 * Senza i bonus che dipendono dalla partita (vantaggio di elemento, tiro dell'Aria).
 	 */
 	private Map<Long, EffectiveStats> effectiveStatsOf(Deck deck) {

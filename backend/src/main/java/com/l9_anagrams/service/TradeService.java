@@ -47,9 +47,10 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 
 /**
- * Scambi tra giocatori (contratto §9), sul modello delle Sfide.
+ * Scambi tra giocatori amici (contratto §9), sul modello delle Sfide.
  *
- * Nelle API si parla solo di carte del catalogo { cardId, quantity }; quali copie (PlayerCard)
+ * <p>
+ * Nelle API si parla solo di carte del catalogo {@code { cardId, quantity }}; quali copie ({@code PlayerCard})
  * passano di mano lo decide questo service, all'accettazione. Le copie offerte in scambi
  * PENDING non sono bloccate: vince il primo scambio accettato.
  */
@@ -97,7 +98,12 @@ public class TradeService {
 
 	// ------------------------------------------------------------------ elenchi
 
-	/** §9.1: RECEIVED e SENT sono gli scambi PENDING, CLOSED tutti gli altri. */
+	/**
+	 * Scambi di una casella (§9.1).
+	 *
+	 * @param box {@code RECEIVED} e {@code SENT}: gli scambi PENDING; {@code CLOSED}: tutti gli altri
+	 * @throws IllegalArgumentException 400 VALIDATION_ERROR se la casella non è una delle tre
+	 */
 	@Transactional(readOnly = true)
 	public TradeListResponseDto list(String email, String box) {
 		Player me = currentPlayer(email);
@@ -114,7 +120,12 @@ public class TradeService {
 		return new TradeListResponseDto(trades.stream().map(trade -> toItem(trade, me)).toList());
 	}
 
-	/** §9.2: le carte che un amico può dare, con il segno "TI MANCA". */
+	/**
+	 * Le carte che un amico può dare (§9.2), con il segno "TI MANCA" per quelle che chi guarda non ha.
+	 *
+	 * @throws ResourceNotFoundException 404 RESOURCE_NOT_FOUND se il giocatore non esiste
+	 * @throws ApiException              403 NOT_FRIENDS se i due non sono amici
+	 */
 	@Transactional(readOnly = true)
 	public List<TradableCardDto> tradableCards(String email, Long playerId) {
 		Player me = currentPlayer(email);
@@ -131,7 +142,11 @@ public class TradeService {
 				.toList();
 	}
 
-	/** §9.4: lo scambio con le conseguenze per chi guarda; 404 se non ne fa parte. */
+	/**
+	 * Lo scambio con le conseguenze per chi guarda (§9.4): carte che gli mancano e carte che finirebbe.
+	 *
+	 * @throws ResourceNotFoundException 404 RESOURCE_NOT_FOUND se lo scambio non esiste o il giocatore non ne fa parte
+	 */
 	@Transactional(readOnly = true)
 	public TradeDetailDto get(String email, Long tradeId) {
 		Player me = currentPlayer(email);
@@ -143,9 +158,19 @@ public class TradeService {
 	// ----------------------------------------------------------------- proposta
 
 	/**
-	 * §9.3. I controlli seguono quest'ordine: forma della richiesta (400), a sé stessi (409),
-	 * destinatario inesistente (404), non amici (403), dimensione (422), carte non scambiabili
-	 * (422), copie insufficienti (422). Nessun limite al numero di scambi PENDING.
+	 * Propone uno scambio (§9.3). Nessun limite al numero di scambi PENDING.
+	 *
+	 * <p>
+	 * I controlli seguono l'ordine dei {@code @throws}.
+	 *
+	 * @throws IllegalArgumentException  400 VALIDATION_ERROR se una carta è ripetuta nello stesso lato
+	 *                                   o ha quantità minore di 1
+	 * @throws ConflictException         409 CANNOT_TRADE_SELF se il destinatario è il giocatore stesso
+	 * @throws ResourceNotFoundException 404 RESOURCE_NOT_FOUND se il destinatario non esiste
+	 * @throws ApiException              403 NOT_FRIENDS se i due non sono amici
+	 * @throws ApiException              422 TRADE_SIZE se un lato non ha da 1 a 5 carte
+	 * @throws ApiException              422 CARD_NOT_TRADABLE se una carta offerta è in un mazzo o è il Sole iniziale
+	 * @throws ApiException              422 NOT_ENOUGH_COPIES se uno dei due non ha abbastanza copie scambiabili
 	 */
 	@Transactional
 	public TradeDetailDto create(String email, TradeCreateRequestDto request) {
@@ -204,9 +229,19 @@ public class TradeService {
 	// ---------------------------------------------------------------- risposte
 
 	/**
-	 * §9.5. Tutto in una transazione: o si muovono tutte le carte o nessuna.
-	 * noRollbackFor: quando le carte non ci sono più, lo stato INVALID va salvato anche
-	 * se la risposta è un 409.
+	 * Accetta uno scambio ricevuto (§9.5): o si muovono tutte le carte o nessuna.
+	 *
+	 * <p>
+	 * Le copie ricontrollate ora devono coprire ancora entrambi i lati. {@code noRollbackFor}: quando
+	 * le carte non ci sono più, lo stato INVALID va salvato anche se la risposta è un 409.
+	 * Le carte ricevute risultano nuove e possono completare il mazzo natale.
+	 *
+	 * @return le carte ricevute e date da chi accetta
+	 * @throws ResourceNotFoundException 404 RESOURCE_NOT_FOUND se lo scambio non esiste o non è rivolto al giocatore
+	 * @throws ApiException              409 TRADE_NO_LONGER_VALID se non è PENDING ({@code reason} è lo stato,
+	 *                                   anche {@code EXPIRED}), se i due non sono più amici
+	 *                                   ({@code NO_LONGER_FRIENDS}) o se mancano le copie
+	 *                                   ({@code CARD_NO_LONGER_AVAILABLE}, e lo scambio diventa INVALID)
 	 */
 	@Transactional(noRollbackFor = ApiException.class)
 	public TradeAcceptResponseDto accept(String email, Long tradeId) {
@@ -264,7 +299,12 @@ public class TradeService {
 		return new TradeAcceptResponseDto(toCards(offered), toCards(requested));
 	}
 
-	/** Solo il recipient, solo PENDING. */
+	/**
+	 * Rifiuta uno scambio ricevuto.
+	 *
+	 * @throws ResourceNotFoundException 404 RESOURCE_NOT_FOUND se lo scambio non esiste o non è rivolto al giocatore
+	 * @throws ApiException              409 TRADE_NO_LONGER_VALID se non è più PENDING, con lo stato in {@code reason}
+	 */
 	@Transactional
 	public void decline(String email, Long tradeId) {
 		Player me = currentPlayer(email);
@@ -279,7 +319,12 @@ public class TradeService {
 				NotificationRefDto.trade(trade.getId()));
 	}
 
-	/** Solo il proposer, solo PENDING. */
+	/**
+	 * Ritira uno scambio proposto.
+	 *
+	 * @throws ResourceNotFoundException 404 RESOURCE_NOT_FOUND se lo scambio non esiste o non è del giocatore
+	 * @throws ApiException              409 TRADE_NO_LONGER_VALID se non è più PENDING, con lo stato in {@code reason}
+	 */
 	@Transactional
 	public void withdraw(String email, Long tradeId) {
 		Player me = currentPlayer(email);
@@ -295,14 +340,18 @@ public class TradeService {
 	}
 
 	/**
-	 * Riciclo (§4.4, D-023): dopo che il giocatore ha riciclato copie delle carte indicate, gli scambi
-	 * PENDING in cui la sua parte contiene una di quelle carte e non è più coperta dalle sue copie
-	 * scambiabili diventano INVALID (CARD_NO_LONGER_AVAILABLE); l'altro giocatore viene avvisato.
-	 * Il riciclo non è bloccato dagli scambi aperti: è lo stesso controllo di accept, fatto subito.
+	 * Invalida gli scambi che un riciclo ha lasciato scoperti (§4.4, D-023).
 	 *
-	 * Va chiamato nella transazione del riciclo, con il giocatore già bloccato e le copie riciclate
-	 * già scritte sul DB (flush): l'inventario le esclude grazie a @SQLRestriction su PlayerCard.
-	 * accept blocca entrambi i giocatori, quindi non può accettare in parallelo uno di questi scambi.
+	 * <p>
+	 * Diventano INVALID ({@code CARD_NO_LONGER_AVAILABLE}) gli scambi PENDING in cui la parte del giocatore
+	 * contiene una carta riciclata e non è più coperta dalle sue copie scambiabili; l'altro giocatore viene
+	 * avvisato. Il riciclo non è bloccato dagli scambi aperti: è lo stesso controllo di {@link #accept},
+	 * fatto subito.
+	 *
+	 * <p>
+	 * Va chiamato nella transazione del riciclo, con il giocatore già bloccato e le copie riciclate già
+	 * scritte sul DB (flush): l'inventario le esclude grazie a {@code @SQLRestriction} su {@code PlayerCard}.
+	 * {@link #accept} blocca entrambi i giocatori, quindi non può accettare in parallelo uno di questi scambi.
 	 *
 	 * @return gli id degli scambi invalidati, in ordine crescente
 	 */
@@ -344,7 +393,7 @@ public class TradeService {
 
 	/**
 	 * Rilegge lo scambio con il blocco: vede l'ultimo stato salvato (anche EXPIRED appena scritto dal
-	 * job o da expireTrade) pure con REPEATABLE READ, e nessun altro lo cambia fino al commit.
+	 * job o da {@code expireTrade}) pure con REPEATABLE READ, e nessun altro lo cambia fino al commit.
 	 */
 	private void lock(Trade trade) {
 		entityManager.refresh(trade, LockModeType.PESSIMISTIC_WRITE);
@@ -361,7 +410,7 @@ public class TradeService {
 
 	// ------------------------------------------------------------- amicizia
 
-	/** 403 NOT_FRIENDS se i due giocatori non sono amici (gli scambi sono solo tra amici). */
+	/** @throws ApiException 403 NOT_FRIENDS se i due giocatori non sono amici */
 	private void requireFriends(Player me, Player other) {
 		if (!areFriends(me, other)) {
 			throw new ApiException(HttpStatus.FORBIDDEN, ApiErrorCode.NOT_FRIENDS, "Players are not friends");
@@ -369,8 +418,8 @@ public class TradeService {
 	}
 
 	/**
-	 * Amici = riga Friendship ACCEPTED tra i due (§19): una sola riga per coppia, con l'id più
-	 * basso in playerLow. Una richiesta ancora PENDING non basta.
+	 * Amici vuol dire una riga {@code Friendship} ACCEPTED tra i due (§19): una sola riga per coppia,
+	 * con l'id più basso in {@code playerLow}. Una richiesta ancora PENDING non basta.
 	 */
 	private boolean areFriends(Player first, Player second) {
 		long lowId = Math.min(first.getId(), second.getId());
@@ -382,7 +431,7 @@ public class TradeService {
 
 	// -------------------------------------------------------------- controlli
 
-	/** 400: stesso cardId ripetuto nella stessa lista o quantità minore di 1. */
+	/** @throws IllegalArgumentException 400 VALIDATION_ERROR se un {@code cardId} è ripetuto o ha quantità minore di 1 */
 	private void requireWellFormed(List<TradeCardDto> cards, String side) {
 		Set<Long> seen = new HashSet<>();
 		for (TradeCardDto card : cards) {
@@ -395,7 +444,7 @@ public class TradeService {
 		}
 	}
 
-	/** 422 TRADE_SIZE: la somma delle quantità di ogni lato deve stare tra 1 e 5. */
+	/** @throws ApiException 422 TRADE_SIZE se la somma delle quantità del lato non sta tra 1 e 5 */
 	private void requireSize(List<TradeCardDto> cards, String side) {
 		int total = cards.stream().mapToInt(TradeCardDto::quantity).sum();
 		if (total < MIN_CARDS_PER_SIDE || total > MAX_CARDS_PER_SIDE) {
@@ -408,6 +457,7 @@ public class TradeService {
 		return items.stream().allMatch(item -> item.getQuantity() <= owner.tradableCopies(item.getCardDefinition().getId()));
 	}
 
+	/** Cambia il proprietario delle copie senza cancellarle: {@code PackOpeningCard} le referenzia. */
 	private void transfer(List<TradeItem> items, Inventory from, Player to) {
 		for (TradeItem item : items) {
 			for (PlayerCard copy : from.pickCopiesToGive(item.getCardDefinition().getId(), item.getQuantity())) {
@@ -427,7 +477,7 @@ public class TradeService {
 		return new ApiException(HttpStatus.UNPROCESSABLE_CONTENT, code, message);
 	}
 
-	/** 409 TRADE_NO_LONGER_VALID con il motivo in fieldErrors.reason. */
+	/** 409 TRADE_NO_LONGER_VALID con il motivo in {@code fieldErrors.reason}. */
 	private ApiException noLongerValid(String reason) {
 		return new ApiException(HttpStatus.CONFLICT, ApiErrorCode.TRADE_NO_LONGER_VALID,
 				"The trade is no longer valid: " + reason, Map.of("reason", List.of(reason)));
@@ -458,7 +508,7 @@ public class TradeService {
 				new TradeDetailDto.Consequences(receive, give));
 	}
 
-	/** give/receive sempre dal punto di vista di chi guarda. */
+	/** {@code give} e {@code receive} sempre dal punto di vista di chi guarda. */
 	private record View(String direction, Player counterpart, List<TradeItem> give, List<TradeItem> receive) {
 	}
 

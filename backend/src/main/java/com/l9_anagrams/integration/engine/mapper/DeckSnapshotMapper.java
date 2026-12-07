@@ -28,7 +28,6 @@ public class DeckSnapshotMapper {
 	 * Solo le creature con pianeta diventano carte di gioco: una carta di altro tipo non si può
 	 * rappresentare nell'engine. Il salvataggio non la ammette; se un mazzo salvato in passato
 	 * ne contiene una, viene esclusa e l'engine segnala il mazzo come incompleto (V3, V4).
-	 * </p>
 	 */
 	public DeckSnapshot toSnapshot(Deck deck) {
 		Optional<AscendantSnapshot> ascendant = Optional.ofNullable(deck.getAscendant())

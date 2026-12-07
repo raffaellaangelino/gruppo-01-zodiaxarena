@@ -10,6 +10,7 @@ import org.springframework.stereotype.Component;
  * Unica fonte del calendario lunare del gioco: lune piene, ciclo lunare (da una luna piena alla
  * successiva) e orologio usato da Fazione, negozio (limite Luna Piena) e Home.
  *
+ * <p>
  * Le lune piene si calcolano con l'algoritmo di Jean Meeus (Astronomical Algorithms, 2ª ed.,
  * cap. 49): termini periodici e 14 correzioni planetarie, errore di pochi secondi rispetto
  * alle effemeridi. Il risultato è in Tempo Terrestre; per passare a UTC si toglie un ΔT fisso
@@ -30,7 +31,7 @@ public class LunarCalendar {
 		this.clock = clock;
 	}
 
-	/** Istante corrente dell'orologio di gioco (zodiax.clock.offset). */
+	/** Istante corrente dell'orologio di gioco, spostabile con {@code zodiax.clock.offset}. */
 	public Instant now() {
 		return clock.instant();
 	}
@@ -40,7 +41,7 @@ public class LunarCalendar {
 		return cycleAt(now());
 	}
 
-	/** Ciclo lunare che contiene l'istante: luna piena ≤ instant &lt; luna piena successiva. */
+	/** Ciclo lunare che contiene l'istante: {@code luna piena <= instant < luna piena successiva}. */
 	public LunarCycle cycleAt(Instant instant) {
 		double jd = instant.getEpochSecond() / 86400.0 + UNIX_EPOCH_JD;
 		// stima del ciclo, poi correzione: le lune piene vere oscillano di ±14 ore intorno a quelle medie
@@ -60,7 +61,9 @@ public class LunarCalendar {
 	}
 
 	/**
-	 * Istante UTC della luna piena numero k (k = n + 0.5; k = 0.5 è la prima luna piena del 2000).
+	 * Istante UTC della luna piena numero {@code k} (Meeus, cap. 49).
+	 *
+	 * @param k {@code n + 0.5}: {@code 0.5} è la prima luna piena del 2000, i negativi vanno all'indietro
 	 */
 	static Instant fullMoon(double k) {
 		double t = k / 1236.85;

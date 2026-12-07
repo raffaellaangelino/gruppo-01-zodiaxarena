@@ -12,6 +12,7 @@ import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 
+/** Sostituisce tutti i dati del pacchetto, slot e probabilità compresi: stessa forma della creazione. */
 public record BackofficePackUpdateDto(
         @NotBlank @Size(max = 30) String code,
         @NotBlank @Size(max = 40) String name,

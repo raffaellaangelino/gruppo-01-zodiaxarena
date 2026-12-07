@@ -9,8 +9,12 @@ final class MissionRules {
 	}
 
 	/**
-	 * @param seasonElement elemento del segno della stagione (WIN_WITH_SEASON_ELEMENT)
-	 * @param newOpponent   true se l'avversario non è ancora stato affrontato nel periodo (DISTINCT_OPPONENTS)
+	 * Avanzamento di una missione per una sfida premiata; {@code WATCH_REPLAYS} avanza solo col Rotolo.
+	 *
+	 * @param seasonElement elemento del segno della stagione ({@code WIN_WITH_SEASON_ELEMENT}); {@code null} ammesso
+	 * @param newOpponent   {@code true} se l'avversario non è ancora stato affrontato nel periodo
+	 *                      ({@code DISTINCT_OPPONENTS})
+	 * @return 0 se la partita non conta per la missione
 	 */
 	static int increment(MissionDefinition mission, MatchFacts facts, SignType seasonElement, boolean newOpponent) {
 		boolean won = facts.won();

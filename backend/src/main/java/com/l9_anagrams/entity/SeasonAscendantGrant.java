@@ -9,6 +9,8 @@ import lombok.Setter;
 
 /**
  * L'Ascendente della stagione ricevuto completando la missione speciale settimanale.
+ *
+ * <p>
  * Il vincolo unique garantisce al massimo un Ascendente per giocatore e stagione zodiacale.
  */
 @Entity

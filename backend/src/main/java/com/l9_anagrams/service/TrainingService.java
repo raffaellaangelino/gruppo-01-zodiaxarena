@@ -20,6 +20,7 @@ import com.l9_anagrams.enums.God;
 import com.l9_anagrams.exception.ApiErrorCode;
 import com.l9_anagrams.exception.ApiException;
 import com.l9_anagrams.exception.ResourceNotFoundException;
+import com.l9_anagrams.exception.RuleViolationException;
 import com.l9_anagrams.integration.engine.client.EngineClient;
 import com.l9_anagrams.integration.engine.exception.EngineClientException;
 import com.l9_anagrams.integration.engine.exception.EngineErrors;
@@ -31,6 +32,12 @@ import com.l9_anagrams.repo.SignRepo;
 
 import java.util.Optional;
 
+/**
+ * Allenamento contro Ermes, un avversario con un Cielo fisso.
+ *
+ * <p>
+ * La partita non si salva e non dà crediti né progressi nelle missioni.
+ */
 @Service
 public class TrainingService {
 	private final PlayerRepo playerRepo;
@@ -58,6 +65,15 @@ public class TrainingService {
 		this.engineMapper = engineMapper;
 	}
 
+	/**
+	 * Gioca una partita di allenamento con un proprio mazzo.
+	 *
+	 * @return un {@code matchId} fisso: l'esito dell'engine non viene salvato
+	 * @throws ResourceNotFoundException 404 RESOURCE_NOT_FOUND se il giocatore o il mazzo non esistono
+	 * @throws RuleViolationException    422 DECK_INVALID se manca la Fazione o il mazzo non è valido
+	 * @throws ApiException              500 INTERNAL_ERROR se una carta di Ermes manca dal catalogo attivo
+	 * @throws ApiException              503 ENGINE_UNAVAILABLE se l'engine non risponde
+	 */
 	@Transactional(readOnly = true)
 	public TrainingMatchResponseDto play(Long userId, Long deckId) {
 		// player.id = appUser.id (@MapsId)

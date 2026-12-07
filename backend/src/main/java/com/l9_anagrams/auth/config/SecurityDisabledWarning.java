@@ -7,6 +7,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
 
+/** Avviso nel log quando il profilo {@code securitydisabled} apre tutti gli endpoint. */
 @Configuration
 @Profile("securitydisabled")
 public class SecurityDisabledWarning {

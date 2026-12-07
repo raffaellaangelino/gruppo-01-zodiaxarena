@@ -8,9 +8,12 @@ import com.l9_anagrams.dto.PlayerReferenceDto;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 /**
- * Una voce di "Ti aspettano". I campi presenti dipendono da kind:
- * CHALLENGE_RECEIVED (id sfida, from, receivedAt), REPLAY_UNSEEN (id partita, opponent),
- * TRADE_RECEIVED (id scambio, from, cardsOffered, cardsRequested, expiresAt).
+ * Una voce di "Ti aspettano".
+ *
+ * <p>
+ * I campi presenti dipendono da {@code kind}: {@code CHALLENGE_RECEIVED} (id sfida, from, receivedAt),
+ * {@code REPLAY_UNSEEN} (id partita, opponent), {@code TRADE_RECEIVED} (id scambio, from, cardsOffered,
+ * cardsRequested, expiresAt).
  */
 @Schema(description = "Something waiting for the player; fields depend on kind")
 @JsonInclude(JsonInclude.Include.NON_NULL)

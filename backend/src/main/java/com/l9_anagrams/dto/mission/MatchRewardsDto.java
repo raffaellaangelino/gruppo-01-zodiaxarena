@@ -4,7 +4,7 @@ import java.util.List;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 
-/** Cosa ha ricevuto chi guarda da questa partita (GET /api/matches/{id}). */
+/** Cosa ha ricevuto chi guarda da questa partita, per il Rotolo. */
 @Schema(description = "What this match gave to the viewer")
 public record MatchRewardsDto(
 		@Schema(description = "End-of-challenge credits (0 if the challenge was not rewarded for the viewer). Mission credits are not included", example = "5") long credits,

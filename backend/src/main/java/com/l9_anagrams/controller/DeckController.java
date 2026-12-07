@@ -34,9 +34,11 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
 /**
- * I mazzi del giocatore autenticato. L'utente arriva sempre dal token, mai dalla
- * richiesta; il controllo di proprietà del mazzo lo fa il service (404 se non è suo).
- * Nessun try/catch: gli errori li gestisce il @RestControllerAdvice.
+ * I mazzi del giocatore autenticato.
+ *
+ * <p>
+ * L'utente arriva sempre dal token, mai dalla richiesta; la proprietà del mazzo la controlla il
+ * service (404 se non è suo). Gli errori li traduce {@link com.l9_anagrams.exception.GlobalExceptionHandler}.
  */
 @RestController
 @RequestMapping("/api/decks")

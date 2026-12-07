@@ -23,8 +23,10 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 /**
- * Un pacchetto in vendita nel Negozio. Prezzo, slot e probabilità della Stella stanno nel DB:
- * il backoffice li cambia senza toccare il codice.
+ * Un pacchetto in vendita nel Negozio.
+ *
+ * <p>
+ * Prezzo, slot e probabilità della Stella stanno nel DB: il backoffice li cambia senza toccare il codice.
  * Numero di carte e garanzie non si salvano: si ricavano dagli slot.
  */
 @Entity

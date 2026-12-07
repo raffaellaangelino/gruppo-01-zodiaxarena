@@ -12,9 +12,9 @@ import tools.jackson.databind.JsonNode;
  * Una partita giocata (forma ridotta per il SAL): il risultato dell'engine così com'è,
  * più i due giocatori e il lato di chi guarda.
  *
- * @param me      "A" se chi guarda è lo sfidante, "B" se è lo sfidato
+ * @param me      {@code A} se chi guarda è lo sfidante, {@code B} se è lo sfidato
  * @param players lato A (sfidante) e lato B (sfidato)
- * @param result  engine_payload: seed, outcome, reason, playerAPv, playerBPv, roundsPlayed, tieBreaker, log
+ * @param result  {@code engine_payload}: seed, outcome, reason, playerAPv, playerBPv, roundsPlayed, tieBreaker, log
  * @param rewards cosa ha ricevuto chi guarda: crediti di fine sfida, missioni completate, Ascendente della stagione
  */
 public record MatchResponseDto(
@@ -25,7 +25,7 @@ public record MatchResponseDto(
 		JsonNode result,
 		MatchRewardsDto rewards) {
 
-	/** god: la Fazione al momento della sfida (copia del mazzo), non quella attuale (D-015). */
+	/** @param god la Fazione al momento della sfida (copia del mazzo), non quella attuale (D-015) */
 	public record MatchPlayerDto(Long id, String nickname, God god) {
 	}
 }

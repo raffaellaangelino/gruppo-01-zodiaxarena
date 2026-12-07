@@ -56,12 +56,14 @@ public class Player {
     private LocalDateTime lastGodChange;
 
     /**
-     * Ultimo cambio di Fazione dopo la prima scelta (la prima scelta non lo valorizza):
-     * al massimo uno per ciclo lunare, nella finestra della luna piena. null = mai cambiata.
+     * Ultimo cambio di Fazione dopo la prima scelta, che non lo valorizza.
+     *
+     * <p>
+     * Al massimo uno per ciclo lunare, nella finestra della luna piena. {@code null} se mai cambiata.
      */
     private Instant factionChangedAt;
 
-    /** Impostazione "Note del Rotolo" (GET/PUT /api/players/me/settings). */
+    /** Impostazione "Note del Rotolo" (§14). */
     @ColumnDefault("true")
     @Column(nullable = false)
     private boolean replayNotes = true;
@@ -77,12 +79,14 @@ public class Player {
     @Column(name = "onboarding_step")
     private OnboardingStep onboardingStep;
 
-    /** Data d'iscrizione (joinedAt del profilo, contratto §10.3). */
+    /** Data d'iscrizione ({@code joinedAt} del profilo, contratto §10.3). */
     @Column(name = "created_at", updatable = false)
     private Instant createdAt;
 
     /**
-     * Vetrina del profilo (§10.3): fino a 6 carte del catalogo (id di CardDefinition), nell'ordine scelto.
+     * Vetrina del profilo (§10.3): fino a 6 carte del catalogo (id di {@code CardDefinition}), nell'ordine scelto.
+     *
+     * <p>
      * In lettura si mostrano solo quelle ancora possedute.
      */
     @ElementCollection

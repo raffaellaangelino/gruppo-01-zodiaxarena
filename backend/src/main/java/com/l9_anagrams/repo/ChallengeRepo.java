@@ -18,22 +18,22 @@ public interface ChallengeRepo extends JpaRepository<Challenge, Long> {
 	Optional<Challenge> findByIdAndChallengerId(Long id, Long challengerId);
 	Optional<Challenge> findByIdAndChallengedId(Long id, Long challengedId);
 
-	/** La sfida bloccata in scrittura (scadenza, B3). */
+	/** La sfida bloccata in scrittura, per la scadenza (B3). */
 	@Lock(LockModeType.PESSIMISTIC_WRITE)
 	@Query("select c from Challenge c where c.id = :id")
 	Optional<Challenge> findByIdForUpdate(@Param("id") Long id);
 
-	/** La sfida ricevuta, bloccata in scrittura: accept non corre in parallelo con la scadenza. */
+	/** La sfida ricevuta, bloccata in scrittura: l'accettazione non corre in parallelo con la scadenza. */
 	@Lock(LockModeType.PESSIMISTIC_WRITE)
 	@Query("select c from Challenge c where c.id = :id and c.challenged.id = :challengedId")
 	Optional<Challenge> findByIdAndChallengedIdForUpdate(@Param("id") Long id, @Param("challengedId") Long challengedId);
 
-	/** La sfida inviata, bloccata in scrittura (withdraw). */
+	/** La sfida inviata, bloccata in scrittura, per il ritiro. */
 	@Lock(LockModeType.PESSIMISTIC_WRITE)
 	@Query("select c from Challenge c where c.id = :id and c.challenger.id = :challengerId")
 	Optional<Challenge> findByIdAndChallengerIdForUpdate(@Param("id") Long id, @Param("challengerId") Long challengerId);
 
-	/** Sfide PENDING scadute (expiresAt <= now), per il job della scadenza. */
+	/** Id delle sfide PENDING scadute ({@code expiresAt <= now}), per il job della scadenza (B3). */
 	@Query("""
 			select c.id from Challenge c
 			where c.status = com.l9_anagrams.enums.ChallengeStatus.PENDING
@@ -42,7 +42,7 @@ public interface ChallengeRepo extends JpaRepository<Challenge, Long> {
 			""")
 	List<Long> findDueIds(@Param("now") LocalDateTime now);
 
-	/** Sfide PENDING scadute in cui il giocatore è sfidante o sfidato. */
+	/** Come {@link #findDueIds}, solo le sfide in cui il giocatore è sfidante o sfidato. */
 	@Query("""
 			select c.id from Challenge c
 			where c.status = com.l9_anagrams.enums.ChallengeStatus.PENDING
@@ -52,7 +52,6 @@ public interface ChallengeRepo extends JpaRepository<Challenge, Long> {
 			""")
 	List<Long> findDueIdsInvolving(@Param("playerId") Long playerId, @Param("now") LocalDateTime now);
 
-	/** Sfide create prima delle scadenze (expiresAt mancante): si completano una volta, dal job. */
 	List<Challenge> findByStatusAndExpiresAtIsNull(ChallengeStatus status);
 
 	boolean existsByChallengerIdAndChallengedIdAndStatus(Long challengerId, Long challengedId, ChallengeStatus status);
@@ -62,7 +61,12 @@ public interface ChallengeRepo extends JpaRepository<Challenge, Long> {
 	List<Challenge> findByChallengedIdOrderByCreatedAtDesc(Long challengedId);
 	List<Challenge> findByChallengerIdOrderByCreatedAtDesc(Long challengerId);
 
-	/** Sfide "Da giocare": ricevute in attesa + giocate non ancora viste (stesso criterio di TO_PLAY). */
+	/**
+	 * Sfide "Da giocare": ricevute PENDING più quelle PLAYED che lo sfidato non ha ancora visto.
+	 *
+	 * <p>
+	 * Stesso criterio del filtro {@code TO_PLAY} della lista.
+	 */
 	@Query("""
 			select count(c) from Challenge c
 			where c.challenged.id = :playerId
@@ -71,7 +75,7 @@ public interface ChallengeRepo extends JpaRepository<Challenge, Long> {
 			""")
 	long countToPlay(@Param("playerId") Long playerId);
 
-	/** Sfide PENDING tra due giocatori, in un verso o nell'altro (pendingChallengeId del profilo pubblico). */
+	/** Id delle sfide PENDING tra due giocatori, in entrambi i versi, dalla più recente ({@code pendingChallengeId} del profilo pubblico). */
 	@Query("""
 			select c.id from Challenge c
 			where c.status = com.l9_anagrams.enums.ChallengeStatus.PENDING

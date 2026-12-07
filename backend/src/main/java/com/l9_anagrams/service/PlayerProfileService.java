@@ -39,7 +39,10 @@ import com.l9_anagrams.repo.PlayerRepo;
 
 /**
  * Profilo personale e pubblico, vetrina e avversari recenti (contratto §10.2–10.4).
- * Statistiche e scontri diretti contano solo le partite READY salvate (Match.outcome), viste o no.
+ *
+ * <p>
+ * Statistiche e scontri diretti contano solo le partite READY salvate ({@code Match.outcome}), viste o no.
+ * Tutti i metodi danno 404 RESOURCE_NOT_FOUND se l'utente non ha un giocatore.
  */
 @Service
 public class PlayerProfileService {
@@ -61,7 +64,7 @@ public class PlayerProfileService {
 		this.playerCardService = playerCardService;
 	}
 
-	/** GET /api/players/me/profile (§10.3). */
+	/** Profilo del giocatore autenticato (§10.3), con la Fazione sempre visibile. */
 	@Transactional(readOnly = true)
 	public MyProfileDto myProfile(Long userId) {
 		Player me = currentPlayer(userId);
@@ -76,8 +79,11 @@ public class PlayerProfileService {
 	}
 
 	/**
-	 * PUT /api/players/me/showcase: sostituisce la vetrina. Al massimo 6 carte del catalogo, senza ripetizioni
-	 * (400 VALIDATION_ERROR), tutte possedute (422 CARD_NOT_OWNED, con gli id in fieldErrors.rules).
+	 * Sostituisce la vetrina con al massimo 6 carte del catalogo, nell'ordine dato.
+	 *
+	 * @throws ApiException           400 VALIDATION_ERROR se le carte sono più di 6, ripetute o {@code null}
+	 * @throws RuleViolationException 422 CARD_NOT_OWNED se una carta non è posseduta, con gli id in
+	 *                                {@code fieldErrors.rules}
 	 */
 	@Transactional
 	public ShowcaseDto updateShowcase(Long userId, ShowcaseDto request) {
@@ -104,8 +110,14 @@ public class PlayerProfileService {
 	}
 
 	/**
-	 * GET /api/players/{nickname} (§10.4): solo dati pubblici. Nickname inesistente: 404.
-	 * Sul proprio profilo headToHead e pendingChallengeId sono null e isMe è true.
+	 * Profilo pubblico (§10.4): solo dati pubblici.
+	 *
+	 * <p>
+	 * La Fazione si vede solo se i due si sono già affrontati (spoiler accettato). Sul proprio profilo
+	 * {@code headToHead} e {@code pendingChallengeId} sono {@code null} e {@code isMe} è {@code true}.
+	 *
+	 * @param nickname senza distinguere maiuscole e minuscole
+	 * @throws ResourceNotFoundException 404 RESOURCE_NOT_FOUND se il nickname non esiste
 	 */
 	@Transactional(readOnly = true)
 	public PublicProfileDto publicProfile(Long userId, String nickname) {
@@ -129,8 +141,11 @@ public class PlayerProfileService {
 	}
 
 	/**
-	 * GET /api/players/recent-opponents (§10.2): avversari delle partite READY, dall'ultima partita più recente,
-	 * ciascuno una volta sola, senza chi chiama. Sono tutti già affrontati: faction è quella attuale.
+	 * Avversari recenti (§10.2): avversari delle partite READY, dall'ultima partita più recente.
+	 *
+	 * <p>
+	 * Ciascuno compare una volta sola, al massimo 10, senza chi chiama. Sono tutti già affrontati:
+	 * {@code faction} è quella attuale.
 	 */
 	@Transactional(readOnly = true)
 	public RecentOpponentsDto recentOpponents(Long userId) {
@@ -183,7 +198,7 @@ public class PlayerProfileService {
 		return pending;
 	}
 
-	/** Codice del segno del Sole come nel contratto (LEONE); null se manca. */
+	/** Codice del segno del Sole come nel contratto ({@code LEONE}); {@code null} se manca. */
 	private static String signCode(Player player) {
 		return player.getSunSign() == null ? null : player.getSunSign().getName().toUpperCase(Locale.ROOT);
 	}
@@ -198,7 +213,7 @@ public class PlayerProfileService {
 				.orElseThrow(() -> new ResourceNotFoundException("Giocatore non trovato per l'utente corrente"));
 	}
 
-	/** Esiti contati dal punto di vista di un giocatore; righe [MatchOutcome, Long] delle query di MatchRepo. */
+	/** Esiti contati dal punto di vista di un giocatore, dalle righe {@code [MatchOutcome, Long]} di {@code MatchRepo}. */
 	private static final class Counts {
 		long wins;
 		long losses;

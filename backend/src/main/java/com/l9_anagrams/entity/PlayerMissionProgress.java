@@ -8,8 +8,11 @@ import lombok.Getter;
 import lombok.Setter;
 
 /**
- * Avanzamento di un giocatore in una missione, per periodo. La riga nasce al primo avanzamento
- * (senza riga, progress = 0); un nuovo periodo vuol dire una nuova riga, senza scheduler.
+ * Avanzamento di un giocatore in una missione, per periodo.
+ *
+ * <p>
+ * La riga nasce al primo avanzamento (senza riga l'avanzamento è 0); un nuovo periodo vuol dire una
+ * nuova riga, senza scheduler.
  */
 @Entity
 @Table(name = "player_mission_progress", uniqueConstraints = @UniqueConstraint(
@@ -37,7 +40,7 @@ public class PlayerMissionProgress {
 
 	private Instant completedAt;
 
-	/** La partita che ha completato la missione (esito in GET /api/matches/{id}); null se completata altrimenti. */
+	/** La partita che ha completato la missione, per i premi del Rotolo; {@code null} se completata altrimenti. */
 	@ManyToOne(fetch = FetchType.LAZY)
 	@JoinColumn(name = "completed_by_match_id")
 	private Match completedByMatch;

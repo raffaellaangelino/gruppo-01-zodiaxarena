@@ -4,7 +4,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 
-/** Una voce della richiesta di riciclo (Contratto API §4.4): quante copie di una carta riciclare. */
+/** Una voce della richiesta di riciclo (contratto §4.4): quante copie di una carta riciclare. */
 @Schema(description = "How many copies of a card to recycle")
 public record RecycleItemDto(
         @Schema(description = "Card definition id", example = "9")

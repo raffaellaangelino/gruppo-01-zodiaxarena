@@ -9,10 +9,12 @@ import lombok.Getter;
 import lombok.Setter;
 
 /**
- * Registro dei crediti guadagnati. I vincoli unique impediscono i premi doppi:
- * una sola riga per giocatore e partita, una sola per giocatore e missione completata,
- * una sola per il mazzo natale.
- * Il saldo si aggiorna con PlayerRepo.addCredits nella stessa transazione.
+ * Registro dei crediti guadagnati.
+ *
+ * <p>
+ * I vincoli unique impediscono i premi doppi: una sola riga per giocatore e partita, una sola per
+ * giocatore e missione completata, una sola per il mazzo natale. Il saldo si aggiorna con
+ * {@code PlayerRepo.addCredits} nella stessa transazione.
  */
 @Entity
 @Table(name = "credit_transaction", uniqueConstraints = {
@@ -38,17 +40,17 @@ public class CreditTransaction {
 	@Column(nullable = false)
 	private CreditReason reason;
 
-	/** La sfida premiata; null se non è una sfida. */
+	/** La sfida premiata; {@code null} se non è una sfida. */
 	@ManyToOne(fetch = FetchType.LAZY)
 	@JoinColumn(name = "match_id")
 	private Match match;
 
-	/** La missione completata; null se non è una missione. */
+	/** La missione completata; {@code null} se non è una missione. */
 	@ManyToOne(fetch = FetchType.LAZY)
 	@JoinColumn(name = "mission_progress_id")
 	private PlayerMissionProgress missionProgress;
 
-	/** Il mazzo natale completato; null se non è il mazzo natale. */
+	/** Il mazzo natale completato; {@code null} se non è il mazzo natale. */
 	@ManyToOne(fetch = FetchType.LAZY)
 	@JoinColumn(name = "natal_chart_id")
 	private NatalChart natalChart;

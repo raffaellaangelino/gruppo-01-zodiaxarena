@@ -11,8 +11,10 @@ import org.springframework.stereotype.Component;
 import com.l9_anagrams.auth.config.PasswordResetProperties;
 
 /**
- * Invia l'email di recupero password via SMTP (spring.mail.*: in sviluppo Mailpit).
- * Asincrono: la risposta di POST /password-reset non deve durare di più quando l'email esiste.
+ * Invia l'email di recupero password via SMTP ({@code spring.mail.*}: in sviluppo Mailpit).
+ *
+ * <p>
+ * Asincrono: la risposta di {@code POST /password-reset} non deve durare di più quando l'email esiste.
  */
 @Component
 public class PasswordResetMailer {
@@ -26,6 +28,11 @@ public class PasswordResetMailer {
 		this.props = props;
 	}
 
+	/**
+	 * Un errore di invio finisce solo nel log: la risposta non deve rivelare se l'email esiste.
+	 *
+	 * @param token il token in chiaro, che finisce nel link; nel DB c'è solo il suo hash
+	 */
 	@Async
 	public void send(String to, String token) {
 		SimpleMailMessage message = new SimpleMailMessage();

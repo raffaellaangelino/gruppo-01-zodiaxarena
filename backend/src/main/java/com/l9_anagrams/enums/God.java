@@ -3,11 +3,12 @@ package com.l9_anagrams.enums;
 import com.l9_anagrams.entity.SignType;
 
 /**
- * Dei della Fazione della fase 1 (Ade arriva con la fase 2). Ogni Dio potenzia, quando entrano in
- * gioco, le creature del proprio elemento (regolamento §Fazione).
+ * Dei della Fazione della fase 1 (Ade arriva con la fase 2).
  *
- * Elemento e bonus servono a descrivere le Fazioni (GET /api/factions, deckImpact): il combattimento
- * li applica nell'engine (RuleAbilities), che resta la fonte delle regole di gioco.
+ * <p>
+ * Ogni Dio potenzia, quando entrano in gioco, le creature del proprio elemento (regolamento §Fazione).
+ * Elemento e bonus servono a descrivere le Fazioni ({@code GET /api/factions}, {@code deckImpact}): il
+ * combattimento li applica nell'engine ({@code RuleAbilities}), che resta la fonte delle regole di gioco.
  */
 public enum God {
 	EFESTO(SignType.FIRE, 2, 0),

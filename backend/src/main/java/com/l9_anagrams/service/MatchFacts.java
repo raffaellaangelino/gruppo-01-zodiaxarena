@@ -14,19 +14,20 @@ import tools.jackson.databind.JsonNode;
 
 /**
  * Quello che serve alle missioni di una partita, dal punto di vista di uno dei due giocatori.
+ *
+ * <p>
  * Si legge tutto subito (anche le relazioni LAZY del mazzo), prima di aggiornare i saldi:
- * PlayerRepo.addCredits svuota il persistence context.
+ * {@code PlayerRepo.addCredits} svuota il persistence context.
+ * Dal {@code GameResult} dell'engine ({@code Match.enginePayload}) il lato A è lo sfidante, il lato B
+ * lo sfidato. Negli eventi, {@code player} è il lato che subisce: in {@code card_defeated} chi perde
+ * la carta, in {@code pv_damage} chi perde i PV ({@code details.applied} sono i PV tolti davvero).
  *
- * Dal GameResult dell'engine (Match.enginePayload): il lato A è lo sfidante, il lato B lo sfidato.
- * Negli eventi, "player" è il lato che subisce: in card_defeated chi perde la carta,
- * in pv_damage chi perde i PV (details.applied = PV tolti davvero).
- *
- * @param challenged      true se il giocatore è lo sfidato (sfida ricevuta)
- * @param endReason       KO, DECKS_EXHAUSTED, ROUND_LIMIT
- * @param remainingPv     PV rimasti al giocatore a fine partita
+ * @param challenged        {@code true} se il giocatore è lo sfidato (sfida ricevuta)
+ * @param endReason         {@code KO}, {@code DECKS_EXHAUSTED} o {@code ROUND_LIMIT}
+ * @param remainingPv       PV rimasti al giocatore a fine partita
  * @param creaturesDefeated creature avversarie sconfitte dal giocatore
- * @param pvDamageDealt   danni inflitti ai PV avversari
- * @param deckElements    elementi delle carte del mazzo usato (creature e Ascendente)
+ * @param pvDamageDealt     danni inflitti ai PV avversari
+ * @param deckElements      elementi delle carte del mazzo usato (creature e Ascendente)
  */
 public record MatchFacts(
 		Long matchId,
@@ -42,10 +43,12 @@ public record MatchFacts(
 		int pvDamageDealt,
 		Set<SignType> deckElements) {
 
+	/** @param result il {@code GameResult} dell'engine, lo stesso salvato in {@code Match.enginePayload} */
 	public static MatchFacts forChallenger(Match match, JsonNode result) {
 		return of(match, result, true);
 	}
 
+	/** @param result il {@code GameResult} dell'engine, lo stesso salvato in {@code Match.enginePayload} */
 	public static MatchFacts forChallenged(Match match, JsonNode result) {
 		return of(match, result, false);
 	}

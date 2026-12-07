@@ -1,8 +1,10 @@
 package com.l9_anagrams.enums;
 
 /**
- * Cosa esce in uno slot del pacchetto: una rarità fissa oppure la Stella,
- * la cui rarità si tira con le probabilità del pacchetto (PackStarOdds).
+ * Cosa esce in uno slot del pacchetto: una rarità fissa oppure la Stella.
+ *
+ * <p>
+ * La rarità della Stella si tira con le probabilità del pacchetto ({@code PackStarOdds}).
  */
 public enum PackSlotType {
 	COMMON(CardRarity.COMMON),
@@ -18,7 +20,7 @@ public enum PackSlotType {
 		this.fixedRarity = fixedRarity;
 	}
 
-	/** Rarità garantita dallo slot; null per la Stella. */
+	/** Rarità garantita dallo slot; {@code null} per la Stella. */
 	public CardRarity fixedRarity() {
 		return fixedRarity;
 	}

@@ -19,19 +19,16 @@ public interface PlayerRepo extends JpaRepository<Player, Long> {
     @EntityGraph(attributePaths = { "sunSign" })
     Optional<Player> findByAppUserId(Long userId);
 
-    // cerca il giocatore partendo dall'email dell'utente associato
     @EntityGraph(attributePaths = { "sunSign" })
     Optional<Player> findByAppUserEmail(String email);
 
     Optional<Player> findByNickName(String nickName);
 
-    /** Profilo pubblico: il nickname è unico ignorando le maiuscole. */
     @EntityGraph(attributePaths = { "sunSign" })
     Optional<Player> findByNickNameIgnoreCase(String nickName);
 
     boolean existsByNickName(String nickName);
 
-    // Ricerca avversari: nickname che contiene il testo, escluso chi cerca
     List<Player> findTop20ByNickNameContainingIgnoreCaseAndIdNotOrderByNickNameAsc(String text, Long excludedId);
 
     boolean existsByNickNameIgnoreCase(String nickName);
@@ -40,22 +37,18 @@ public interface PlayerRepo extends JpaRepository<Player, Long> {
 
     boolean existsByAppUserId(Long userId);
 
-    // Quando una transazione legge quel player, blocca la riga a livello di
-    // database finché la transazione non termina
+    /** Il giocatore bloccato in scrittura fino alla fine della transazione: serializza le operazioni sui suoi crediti e sulle sue carte. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select p from Player p where p.id = :id")
     Optional<Player> findByForUpdate(@Param("id") Long id);
 
     /**
-     * FlushAutomaticallY = forza il salvataggio su DB di eventuali modifiche
-     * pendenti nel Persistence Context prima di eseguire l'update
-     * ClearAutomatically = svuota la cache di primo livello dopo l'update,
-     * eventuali letture successive dello stesso Player nella stessa transazione
-     * rileggeranno il saldo aggiornato dal DB invece che utilizzare il vecchio
-     * valore in memoria
-     * Viene restituito 1 se il giocatore esisteva e aveva abbastanza crediti
-     * Resituito 0 = se il saldo era insufficiente impedendo così saldi negativi
-     * senza dover prima legggere l'entità in memoria
+     * Scala i crediti solo se il saldo basta, in un solo UPDATE: niente saldi negativi e niente lettura prima.
+     *
+     * <p>
+     * Il contesto di persistenza si svuota dopo l'update, così le letture successive vedono il saldo nuovo.
+     *
+     * @return {@code 1} se i crediti sono stati scalati, {@code 0} se il saldo non bastava
      */
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("update Player p set p.credits = p.credits - :amount "
@@ -63,9 +56,9 @@ public interface PlayerRepo extends JpaRepository<Player, Long> {
     int spendCredits(@Param("id") Long id, @Param("amount") long amount);
 
     /**
-     * Accredita i crediti
-     * In caso di due premi riscattati nello stesso millisecondo, il database accoda
-     * gli update e somma entrambi correttamente senza sovrascrivere i valori
+     * Accredita i crediti in un solo UPDATE: due premi contemporanei si sommano senza sovrascriversi.
+     *
+     * @return {@code 1} se il giocatore esiste
      */
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("update Player p set p.credits = p.credits + :amount where p.id = :id")

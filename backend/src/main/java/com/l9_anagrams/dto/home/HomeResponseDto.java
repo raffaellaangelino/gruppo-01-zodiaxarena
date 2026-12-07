@@ -4,10 +4,7 @@ import java.util.List;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 
-/**
- * GET /api/home (contratto §3.2). Le parti senza fonte nel backend valgono null
- * e la Home non le mostra.
- */
+/** Tutto quello che serve alla Home (contratto §3.2). Le parti senza dati valgono {@code null} e la Home non le mostra. */
 @Schema(description = "Everything the Home needs in one call")
 public record HomeResponseDto(
 		@Schema(description = "Rewarded challenges today, out of the daily limit (5)")

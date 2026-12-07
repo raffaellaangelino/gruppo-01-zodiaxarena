@@ -8,13 +8,14 @@ import com.l9_anagrams.enums.MatchResult;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 
-/** GET /api/matches (§8.1): storico delle partite, dalla più recente, a pagine con cursore. */
+/** Storico delle partite (§8.1), dalla più recente, a pagine con cursore. */
 public record MatchHistoryDto(List<Item> items, @Schema(description = "Pass as cursor for the next page; null on the last page") String nextCursor) {
 
 	/**
-	 * Una partita. Se seen è false, result, endReason, finalHp e rounds sono null (niente spoiler).
+	 * Una partita. Se {@code seen} è {@code false}, {@code result}, {@code endReason}, {@code finalHp} e
+	 * {@code rounds} sono {@code null}: niente spoiler.
 	 *
-	 * @param endReason come l'engine: KO, DECKS_EXHAUSTED, ROUND_LIMIT
+	 * @param endReason come l'engine: {@code KO}, {@code DECKS_EXHAUSTED}, {@code ROUND_LIMIT}
 	 */
 	public record Item(
 			@Schema(example = "88") Long id,

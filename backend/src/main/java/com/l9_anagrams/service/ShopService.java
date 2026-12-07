@@ -47,8 +47,10 @@ import com.l9_anagrams.service.PackDrawer.DrawResult;
 import com.l9_anagrams.service.PackDrawer.DrawnCard;
 
 /**
- * Negozio dei pacchetti (Contratto API §6). Il giocatore si identifica per id:
- * è l'userId del token, uguale a player.id (@MapsId).
+ * Negozio dei pacchetti (contratto §6).
+ *
+ * <p>
+ * Il giocatore si identifica per id: è l'userId del token, uguale a {@code player.id} ({@code @MapsId}).
  */
 @Service
 public class ShopService {
@@ -86,7 +88,11 @@ public class ShopService {
 		this.natalDeckService = natalDeckService;
 	}
 
-	/** GET /api/shop/packs */
+	/**
+	 * Pacchetti in vendita con saldo, contatore del Sole e, per ognuno, se si può comprare ora e perché no.
+	 *
+	 * @throws ResourceNotFoundException 404 RESOURCE_NOT_FOUND se il giocatore non esiste
+	 */
 	@Transactional(readOnly = true)
 	public ShopPacksResponseDto listPacks(Long playerId) {
 		Player player = playerRepo.findById(playerId).orElseThrow(ShopService::playerNotFound);
@@ -99,12 +105,22 @@ public class ShopService {
 	}
 
 	/**
-	 * POST /api/shop/packs/{code}/purchase. Paga e apre nella stessa transazione:
-	 * se qualcosa fallisce, crediti e collezione restano come prima.
+	 * Compra e apre un pacchetto nella stessa transazione: se qualcosa fallisce, crediti e collezione
+	 * restano come prima.
 	 *
-	 * Limite ONCE_PER_LUNAR_CYCLE: si controlla dopo il lock sul giocatore, quindi due acquisti
-	 * concorrenti dello stesso giocatore non lo superano; se l'acquisto fallisce l'apertura non viene
-	 * salvata e il limite non si consuma.
+	 * <p>
+	 * La stessa {@code Idempotency-Key} restituisce l'apertura già fatta, senza un nuovo addebito.
+	 * Il limite {@code ONCE_PER_LUNAR_CYCLE} si controlla dopo il lock sul giocatore, quindi due acquisti
+	 * concorrenti non lo superano; se l'acquisto fallisce il limite non si consuma.
+	 *
+	 * @param idempotencyKey header {@code Idempotency-Key}, da 1 a 64 caratteri
+	 * @throws IllegalArgumentException  400 VALIDATION_ERROR se manca la {@code Idempotency-Key} o è troppo lunga
+	 * @throws ResourceNotFoundException 404 RESOURCE_NOT_FOUND se il giocatore o il pacchetto in vendita non esistono
+	 * @throws ConflictException         409 CONFLICT se la {@code Idempotency-Key} è già usata per un altro pacchetto
+	 * @throws ConflictException         409 NOT_YET_RELEASED se il pacchetto non è ancora uscito
+	 * @throws ApiException              409 LIMIT_REACHED se è già stato aperto in questo ciclo lunare,
+	 *                                   con {@code availableAgainAt}
+	 * @throws ConflictException         409 INSUFFICIENT_CREDITS se il saldo non basta
 	 */
 	@Transactional
 	public PackOpeningResponseDto purchase(Long playerId, String code, String idempotencyKey) {
@@ -177,7 +193,11 @@ public class ShopService {
 		return response;
 	}
 
-	/** GET /api/shop/openings/{openingId}: riepilogo di un'apertura interrotta. */
+	/**
+	 * Riepilogo di un'apertura, per riprendere un'animazione interrotta.
+	 *
+	 * @throws ResourceNotFoundException 404 RESOURCE_NOT_FOUND se l'apertura non esiste o è di un altro giocatore
+	 */
 	@Transactional(readOnly = true)
 	public PackOpeningResponseDto getOpening(Long playerId, Long openingId) {
 		return packOpeningRepo.findByIdAndPlayerId(openingId, playerId)
@@ -238,10 +258,11 @@ public class ShopService {
 	}
 
 	/**
-	 * Motivo per cui il pacchetto non si compra ora, o null se si può comprare.
+	 * Motivo per cui il pacchetto non si compra ora, nell'ordine: uscita, limite del ciclo, saldo.
 	 *
 	 * @param cycle        ciclo lunare in corso
-	 * @param lastOpenedAt ultima apertura del pacchetto da parte del giocatore (null se mai aperto)
+	 * @param lastOpenedAt ultima apertura del pacchetto da parte del giocatore, {@code null} se mai aperto
+	 * @return {@code null} se si può comprare
 	 */
 	static Unavailability unavailability(PackDefinition pack, Player player, Instant now, LunarCycle cycle,
 			Instant lastOpenedAt) {
@@ -281,7 +302,11 @@ public class ShopService {
 		return odds;
 	}
 
-	/** Un errore di configurazione del backoffice non deve far pagare un pacchetto pescato male. */
+	/**
+	 * Un errore di configurazione del backoffice non deve far pagare un pacchetto pescato male.
+	 *
+	 * @throws IllegalStateException se le probabilità della Stella non sommano a 1
+	 */
 	private static void requireValidStarOdds(PackDefinition pack, Map<CardRarity, BigDecimal> odds) {
 		boolean hasStar = pack.getSlots().stream().anyMatch(slot -> slot.getSlotType().isStar());
 		if (!hasStar) {

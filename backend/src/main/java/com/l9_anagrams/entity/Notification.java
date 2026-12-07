@@ -12,6 +12,7 @@ import lombok.Setter;
  * Notifica salvata per un giocatore (contratto §13): resta anche se al momento dell'evento
  * il giocatore non era collegato allo stream SSE.
  *
+ * <p>
  * I riferimenti (sfida, partita, scambio, amicizia) sono solo id, senza chiave esterna:
  * una richiesta d'amicizia rifiutata viene cancellata, la notifica resta valida.
  */
@@ -30,7 +31,7 @@ public class Notification {
 	@JoinColumn(name = "recipient_id", nullable = false)
 	private Player recipient;
 
-	/** Il giocatore che ha causato l'evento; null per gli eventi di sistema. */
+	/** Il giocatore che ha causato l'evento; {@code null} per gli eventi di sistema. */
 	@ManyToOne(fetch = FetchType.LAZY)
 	@JoinColumn(name = "actor_id")
 	private Player actor;
@@ -50,6 +51,6 @@ public class Notification {
 	@Column(name = "created_at", nullable = false)
 	private LocalDateTime createdAt;
 
-	/** null = non letta. */
+	/** {@code null} se non è ancora stata letta. */
 	private LocalDateTime readAt;
 }

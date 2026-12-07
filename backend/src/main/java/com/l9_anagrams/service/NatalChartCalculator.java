@@ -13,11 +13,13 @@ import org.springframework.stereotype.Component;
 /**
  * Segni dei pianeti alla nascita per il mazzo natale.
  *
+ * <p>
  * Longitudine eclittica geocentrica riferita all'equinozio della data (zodiaco tropicale), con gli
  * elementi orbitali e le perturbazioni principali di Paul Schlyter ("How to compute planetary
  * positions", derivato da Meeus). L'errore è di qualche minuto d'arco: per il segno (30°) basta,
  * salvo un pianeta a pochi minuti dal confine tra due segni.
  *
+ * <p>
  * L'ora si legge in Europe/Rome (con l'ora legale storica); senza ora si usa mezzogiorno. Il Sole
  * non si calcola qui: il mazzo natale usa il segno solare registrato dal giocatore.
  */
@@ -26,12 +28,12 @@ public class NatalChartCalculator {
 	public static final ZoneId BIRTH_ZONE = ZoneId.of("Europe/Rome");
 	public static final LocalTime DEFAULT_TIME = LocalTime.NOON;
 
-	/** Nomi come in sign.name, da 0° (Ariete) a 330° (Pesci). */
+	/** Nomi come in {@code sign.name}, da 0° (Ariete) a 330° (Pesci). */
 	static final List<String> SIGNS = List.of(
 			"Ariete", "Toro", "Gemelli", "Cancro", "Leone", "Vergine",
 			"Bilancia", "Scorpione", "Sagittario", "Capricorno", "Acquario", "Pesci");
 
-	/** Pianeti calcolati, con i nomi di planet.name. */
+	/** Pianeti calcolati, con i nomi di {@code planet.name}. */
 	public static final List<String> PLANETS = List.of("Luna", "Mercurio", "Venere", "Marte", "Giove", "Saturno");
 
 	private static final double UNIX_EPOCH_JD = 2440587.5;
@@ -39,9 +41,11 @@ public class NatalChartCalculator {
 	private static final double SCHLYTER_EPOCH_JD = 2451543.5;
 
 	/**
-	 * @param birthDate data di nascita
-	 * @param birthTime ora locale (Europe/Rome), null se non si conosce
+	 * Segno di ogni pianeta di {@link #PLANETS} alla nascita.
+	 *
+	 * @param birthTime ora locale ({@code Europe/Rome}), {@code null} se non si conosce: si usa mezzogiorno
 	 * @return per ogni pianeta di {@link #PLANETS}, nell'ordine, il nome del segno
+	 * @throws IllegalArgumentException se manca la data di nascita
 	 */
 	public Map<String, String> planetSigns(LocalDate birthDate, LocalTime birthTime) {
 		if (birthDate == null) {
@@ -58,7 +62,7 @@ public class NatalChartCalculator {
 		return signs;
 	}
 
-	/** Longitudini geocentriche in gradi [0, 360) di Sole, Luna e dei 5 pianeti all'istante dato. */
+	/** Longitudini geocentriche in gradi, in {@code [0, 360)}, di Sole, Luna e dei 5 pianeti all'istante dato. */
 	static Map<String, Double> longitudes(Instant instant) {
 		double d = instant.toEpochMilli() / 86_400_000.0 + UNIX_EPOCH_JD - SCHLYTER_EPOCH_JD;
 
@@ -111,6 +115,7 @@ public class NatalChartCalculator {
 		return norm(Math.toDegrees(Math.atan2(yg, xg)));
 	}
 
+	/** Principali perturbazioni della Luna in longitudine, in gradi (Schlyter). */
 	private static double moonPerturbation(Orbit sun, Orbit moon) {
 		double msun = sun.meanAnomaly();
 		double mm = moon.meanAnomaly();
@@ -132,6 +137,7 @@ public class NatalChartCalculator {
 				+ 0.011 * sin(mm - 4 * dd);
 	}
 
+	/** Perturbazioni di Giove dovute a Saturno, in gradi (Schlyter). */
 	private static double jupiterPerturbation(double mj, double ms) {
 		return -0.332 * sin(2 * mj - 5 * ms - 67.6)
 				- 0.056 * sin(2 * mj - 2 * ms + 21)
@@ -142,6 +148,7 @@ public class NatalChartCalculator {
 				- 0.016 * sin(mj - 5 * ms - 69);
 	}
 
+	/** Perturbazioni di Saturno dovute a Giove, in gradi (Schlyter). */
 	private static double saturnPerturbation(double mj, double ms) {
 		return 0.812 * sin(2 * mj - 5 * ms - 67.6)
 				- 0.229 * cos(2 * mj - 4 * ms - 2)
@@ -168,15 +175,21 @@ public class NatalChartCalculator {
 	}
 
 	/**
-	 * Elementi orbitali in gradi: nodo ascendente n, inclinazione i, argomento del perielio w,
-	 * semiasse a, eccentricità e, anomalia media m.
+	 * Elementi orbitali di Schlyter.
+	 *
+	 * @param n nodo ascendente, in gradi
+	 * @param i inclinazione, in gradi
+	 * @param w argomento del perielio, in gradi
+	 * @param a semiasse maggiore, in UA (raggi terrestri per la Luna)
+	 * @param e eccentricità
+	 * @param m anomalia media, in gradi
 	 */
 	private record Orbit(double n, double i, double w, double a, double e, double m) {
 		double meanAnomaly() {
 			return norm(m);
 		}
 
-		/** Coordinate eclittiche rettangolari {x, y, z} rispetto al corpo centrale. */
+		/** Coordinate eclittiche rettangolari {@code {x, y, z}} rispetto al corpo centrale; risolve Keplero con Newton. */
 		double[] position() {
 			double mRad = Math.toRadians(norm(m));
 			double ecc = Math.toRadians(norm(m) + Math.toDegrees(e * Math.sin(mRad) * (1 + e * Math.cos(mRad))));

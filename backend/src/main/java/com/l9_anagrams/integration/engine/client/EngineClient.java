@@ -30,16 +30,12 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Client per l'invocazione dell'engine di gioco.
+ * Client HTTP dell'engine di gioco: partite, validazione dei mazzi e bonus fissi delle carte.
  *
  * <p>
- * Il client non interroga il database: il servizio chiamante deve caricare e
- * convertire in snapshot tutti i dati di entrambi i giocatori e dei rispettivi
- * mazzi selezionati prima di chiamare {@link #playMatch}. L'ordine degli
- * argomenti determina i riferimenti {@code PLAYER1} e {@code PLAYER2}
- * restituiti
- * dall'engine in caso di mazzo non valido.
- * </p>
+ * Non legge il database: il chiamante passa gli snapshot già completi. Ogni chiamata porta la
+ * chiave {@code X-API-KEY} e ogni errore diventa un {@link EngineClientException}, che i servizi
+ * traducono con {@link com.l9_anagrams.integration.engine.exception.EngineErrors}.
  */
 @Component
 public class EngineClient {
@@ -56,35 +52,17 @@ public class EngineClient {
 	}
 
 	/**
-	 * Invia una partita all'engine e restituisce senza rimappatura il risultato
-	 * JSON.
+	 * Gioca una partita e restituisce il JSON dell'engine così com'è: esito, seed effettivo e log.
 	 *
 	 * <p>
-	 * Prima della chiamata, il servizio deve fornire per ogni partecipante il
-	 * giocatore con il Dio selezionato e il mazzo scelto, con Ascendente opzionale
-	 * e tutte le carte creatura complete. Ogni creatura deve avere segno, pianeta,
-	 * bonus del pianeta e Casa; il client non sceglie un mazzo e non recupera dati
-	 * tramite repository.
-	 * </p>
+	 * L'ordine degli argomenti decide chi è {@code PLAYER1} e {@code PLAYER2}, anche negli errori di
+	 * mazzo non valido. Con lo stesso seed la partita si ripete uguale; senza, lo sceglie l'engine.
 	 *
-	 * <p>
-	 * Se il seed e' presente, viene inoltrato per rendere la partita
-	 * riproducibile; se e' vuoto, sara' l'engine a generarlo. Il JSON restituito
-	 * contiene il risultato, il seed effettivo e il log degli eventi, che il
-	 * chiamante puo' inoltrare o elaborare.
-	 * </p>
-	 *
-	 * @param player1 snapshot del primo giocatore e del mazzo scelto; gli errori
-	 *                di validazione lo identificano come {@code PLAYER1}
-	 * @param player2 snapshot del secondo giocatore e del mazzo scelto; gli errori
-	 *                di validazione lo identificano come {@code PLAYER2}
-	 * @param seed    seed opzionale per una partita deterministica
-	 * @return risposta JSON originale dell'engine
-	 * @throws EngineClientException se la chiave API non e' configurata, l'engine
-	 *                               non e' raggiungibile, la richiesta va in
-	 *                               timeout o l'engine rifiuta il mazzo; lo stato
-	 *                               HTTP e l'eventuale giocatore sono disponibili
-	 *                               nell'eccezione
+	 * @param player1 il primo giocatore, con il Dio e il mazzo scelto
+	 * @param player2 il secondo giocatore, con il Dio e il mazzo scelto
+	 * @param seed    vuoto per lasciarlo scegliere all'engine
+	 * @throws EngineClientException se manca la chiave API, l'engine non risponde, va in timeout o
+	 *                               rifiuta un mazzo ({@code 400} con il giocatore coinvolto)
 	 */
 	public JsonNode playMatch(
 			MatchParticipantSnapshot player1,
@@ -95,18 +73,15 @@ public class EngineClient {
 	}
 
 	/**
-	 * Chiede all'engine l'esito ufficiale delle regole di gioco per un mazzo (V2, V3, V4, V8).
+	 * Esito ufficiale delle regole di un mazzo (V2, V3, V4, V8).
 	 *
 	 * <p>
-	 * Il mazzo può essere una bozza: l'engine risponde sempre con l'elenco dei problemi, anche
-	 * quando il mazzo non è valido. Il Dio non viene inviato perché non fa parte del mazzo.
-	 * </p>
+	 * Il mazzo può essere una bozza: l'engine risponde sempre con l'elenco dei problemi.
+	 * Il Dio non si invia, perché non fa parte del mazzo.
 	 *
-	 * @param deck snapshot del mazzo, con Ascendente opzionale e le creature complete
 	 * @return esito con problemi ed equilibrio degli elementi, nel vocabolario del backend
-	 * @throws EngineClientException se la chiave API non e' configurata, l'engine non e'
-	 *                               raggiungibile, la richiesta va in timeout o la risposta
-	 *                               non e' quella attesa
+	 * @throws EngineClientException se manca la chiave API, l'engine non risponde, va in timeout o la
+	 *                               risposta non è quella attesa
 	 */
 	public DeckValidationResult validateDeck(DeckSnapshot deck) {
 		EngineDeckValidationRequest request = requestMapper.toEngineDeckRequest(deck);
@@ -116,14 +91,14 @@ public class EngineClient {
 	}
 
 	/**
-	 * Chiede all'engine i bonus fissi delle carte (elemento, Dio, Ascendente, Casa I), con le stesse
-	 * abilità della partita. Le carte non devono formare un mazzo valido: si usano anche per le
-	 * candidate di uno slot.
+	 * Bonus fissi delle carte (elemento, Dio, Ascendente, Casa I), con le stesse abilità della partita.
 	 *
-	 * @param god  il Dio della Fazione, oppure null se il giocatore non l'ha ancora scelta
-	 * @param deck l'Ascendente (facoltativo) e le carte, in un ordine qualsiasi
+	 * <p>
+	 * Le carte non devono formare un mazzo valido: si usano anche per le candidate di uno slot.
+	 *
+	 * @param god il Dio della Fazione; {@code null} se il giocatore non l'ha ancora scelta
 	 * @return le statistiche, una per carta, nello stesso ordine di {@code deck.cards()}
-	 * @throws EngineClientException se l'engine non risponde o la risposta non e' quella attesa
+	 * @throws EngineClientException se l'engine non risponde o la risposta non è quella attesa
 	 */
 	public List<DeckResponse.EffectiveStats> deckStats(God god, DeckSnapshot deck) {
 		EngineDeckStatsRequest request = requestMapper.toEngineStatsRequest(god, deck);
@@ -172,6 +147,10 @@ public class EngineClient {
 		}
 	}
 
+	/**
+	 * Solo il {@code 400} con {@code player} e {@code message} è un mazzo rifiutato; ogni altra
+	 * risposta inattesa diventa {@code 502}.
+	 */
 	private EngineClientException mapResponseException(RestClientResponseException exception) {
 		int status = exception.getStatusCode().value();
 		if (status == HttpStatus.SERVICE_UNAVAILABLE.value()) {

@@ -11,13 +11,15 @@ import lombok.Setter;
 /**
  * Una copia di carta posseduta dal giocatore.
  *
- * Il riciclo (POST /api/collection/recycle) la cancella in modo logico con recycle(): valorizza
- * recycled_at invece di eliminare la riga, e @SQLRestriction la esclude da tutte le query JPA/HQL
- * (repository, JPQL, collezioni come Deck.playerCards).
- * La riga resta perché altre tabelle la referenziano (pack_opening_card, in futuro gli scambi).
+ * <p>
+ * Il riciclo ({@code POST /api/collection/recycle}) la cancella in modo logico con {@link #recycle}: valorizza
+ * {@code recycled_at} invece di eliminare la riga, e {@code @SQLRestriction} la esclude da tutte le query JPA/HQL
+ * (repository, JPQL, collezioni come {@code Deck.playerCards}). La riga resta perché altre tabelle la
+ * referenziano ({@code pack_opening_card}).
  *
- * Non si usa @SoftDelete di Hibernate: vieta le relazioni to-one LAZY verso l'entità
- * (PackOpeningCard.playerCard, Deck.ascendant) e le obbligherebbe a EAGER.
+ * <p>
+ * Non si usa {@code @SoftDelete} di Hibernate: vieta le relazioni to-one LAZY verso l'entità
+ * ({@code PackOpeningCard.playerCard}, {@code Deck.ascendant}) e le obbligherebbe a EAGER.
  * Attenzione: le query native NON applicano il filtro.
  */
 @Entity
@@ -44,11 +46,12 @@ public class PlayerCard {
     private Instant recycledAt;
 
     /**
-     * Vero finché il giocatore non ha visto la carta nella collezione (badge "Nuova", §4.2):
-     * lo azzera POST /api/collection/seen. Le copie ricevute (pacchetti, missioni, scambi) nascono
-     * nuove, quelle della registrazione no.
-     * Default sulla colonna: ddl-auto=update la aggiunge alle tabelle piene e le copie già
-     * possedute non diventano tutte nuove.
+     * Vero finché il giocatore non ha visto la carta nella collezione (badge "Nuova", §4.2).
+     *
+     * <p>
+     * Lo azzera {@code POST /api/collection/seen}. Le copie ricevute (pacchetti, missioni, scambi) nascono
+     * nuove, quelle della registrazione no. Il default sta sulla colonna: {@code ddl-auto=update} la aggiunge
+     * alle tabelle piene e le copie già possedute non diventano tutte nuove.
      */
     @Column (name = "unseen", nullable = false, columnDefinition = "boolean default false")
     private boolean unseen;

@@ -8,8 +8,9 @@ import com.l9_anagrams.dto.faction.FactionDto;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 /**
- * GET /api/players/{nickname} (§10.4): solo dati pubblici. Niente saldo, email, appUserId né collezione.
- * faction segue la regola del PlayerRef: valorizzata solo se chi guarda ha già affrontato il giocatore.
+ * Profilo pubblico (§10.4): solo dati pubblici. Niente saldo, email, {@code appUserId} né collezione.
+ *
+ * @param faction segue la regola del {@code PlayerRef}: valorizzata solo se chi guarda ha già affrontato il giocatore
  */
 public record PublicProfileDto(
 		@Schema(example = "42") Long id,

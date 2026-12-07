@@ -33,6 +33,13 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import tools.jackson.databind.json.JsonMapper;
 
+/**
+ * Catena di sicurezza: JWT stateless, endpoint pubblici e backoffice riservato agli admin.
+ *
+ * <p>
+ * Davanti all'autenticazione ci sono i limiti per IP (B19), il controllo dell'origine (CSRF) e il
+ * filtro JWT. Con il profilo {@code securitydisabled} tutto è aperto, solo per lo sviluppo.
+ */
 @Configuration
 @EnableWebSecurity
 @EnableConfigurationProperties(WebSecurityProperties.class)
@@ -128,7 +135,7 @@ public class SecurityConfig {
 		return uri.equals(BACKOFFICE_PREFIX) || uri.startsWith(BACKOFFICE_PREFIX + "/");
 	}
 
-	/** Lo stesso 404 di un percorso inesistente (vedi ApiErrorController): l'area non si rivela. */
+	/** Lo stesso 404 di un percorso inesistente (vedi {@code ApiErrorController}): l'area non si rivela. */
 	private static void writeNotFound(HttpServletRequest request, HttpServletResponse response) throws IOException {
 		writeError(response, HttpStatus.NOT_FOUND, ApiErrorCode.RESOURCE_NOT_FOUND,
 				"No static resource " + request.getRequestURI().substring(1) + ".");

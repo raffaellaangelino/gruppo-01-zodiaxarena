@@ -139,7 +139,12 @@ public class ChallengeController {
 		return ResponseEntity.noContent().build();
 	}
 
-	/** /api/events è il percorso nuovo (B20); /api/challenges/events resta per compatibilità. */
+	/**
+	 * {@code /api/events} è il percorso nuovo (B20); {@code /api/challenges/events} resta per compatibilità.
+	 *
+	 * <p>
+	 * Lo stream è legato alla sessione del token: il logout chiude solo quello di questo dispositivo.
+	 */
 	@GetMapping(value = { "/events", "/challenges/events" }, produces = MediaType.TEXT_EVENT_STREAM_VALUE)
 	@Operation(summary = "Subscribe to live events", description = "Open an in-memory Server-Sent Events stream for the player's live notifications "
 			+ "(challenges, matches, trades, friends, and MISSION_COMPLETED when a mission is completed and credited). REST endpoints remain authoritative. "

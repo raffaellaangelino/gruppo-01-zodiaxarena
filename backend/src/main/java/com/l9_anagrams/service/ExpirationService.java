@@ -25,6 +25,7 @@ import com.l9_anagrams.repo.TradeRepo;
 /**
  * Scadenza di sfide e scambi (B3, Q-11 e Q-12: 7 giorni dalla creazione).
  *
+ * <p>
  * Ogni passaggio a EXPIRED avviene in una transazione propria (REQUIRES_NEW): resta salvato anche
  * quando chi lo chiama risponde poi con un 409 e annulla la sua transazione. La riga viene bloccata
  * (PESSIMISTIC_WRITE) e lo stato ricontrollato, quindi job e risposte tardive in parallelo producono
@@ -60,19 +61,23 @@ public class ExpirationService {
 		this.clock = clock;
 	}
 
-	/** expiresAt di una sfida o di uno scambio creato in createdAt. */
+	/** {@code expiresAt} di una sfida o di uno scambio creato in {@code createdAt}. */
 	public static LocalDateTime expiresAt(LocalDateTime createdAt) {
 		return createdAt.plus(LIFETIME);
 	}
 
-	/** Scaduto alla scadenza esatta o dopo; senza expiresAt non scade. */
+	/** Scaduto alla scadenza esatta o dopo; senza {@code expiresAt} non scade. */
 	static boolean isDue(LocalDateTime expiresAt, LocalDateTime now) {
 		return expiresAt != null && !now.isBefore(expiresAt);
 	}
 
 	// ------------------------------------------------------------------ singola risorsa
 
-	/** Porta la sfida a EXPIRED se è PENDING e scaduta; true se l'ha cambiata adesso. */
+	/**
+	 * Porta la sfida a EXPIRED se è PENDING e scaduta, e avvisa i due giocatori.
+	 *
+	 * @return {@code true} se l'ha cambiata adesso; {@code false} anche se la sfida non esiste
+	 */
 	@Transactional(propagation = Propagation.REQUIRES_NEW)
 	public boolean expireChallenge(Long challengeId) {
 		LocalDateTime now = now();
@@ -81,7 +86,11 @@ public class ExpirationService {
 				.orElse(false);
 	}
 
-	/** Porta lo scambio a EXPIRED se è PENDING e scaduto; true se l'ha cambiato adesso. Nessuna carta si muove. */
+	/**
+	 * Porta lo scambio a EXPIRED se è PENDING e scaduto. Nessuna carta si muove.
+	 *
+	 * @return {@code true} se l'ha cambiato adesso; {@code false} anche se lo scambio non esiste
+	 */
 	@Transactional(propagation = Propagation.REQUIRES_NEW)
 	public boolean expireTrade(Long tradeId) {
 		LocalDateTime now = now();
@@ -104,17 +113,22 @@ public class ExpirationService {
 
 	// ------------------------------------------------------------------ per il job
 
+	/** Sfide PENDING già oltre la scadenza, senza bloccarle: il job le blocca una alla volta. */
 	public List<Long> dueChallengeIds() {
 		return challengeRepo.findDueIds(now());
 	}
 
+	/** Scambi PENDING già oltre la scadenza, senza bloccarli. */
 	public List<Long> dueTradeIds() {
 		return tradeRepo.findDueIds(now());
 	}
 
 	/**
-	 * Sfide e scambi PENDING creati prima delle scadenze (expiresAt null): ricevono createdAt + 7 giorni.
-	 * Quelli più vecchi di una settimana scadono al passaggio successivo del job.
+	 * Completa le sfide e gli scambi PENDING creati prima delle scadenze ({@code expiresAt} null).
+	 *
+	 * <p>
+	 * Ricevono {@code createdAt} + 7 giorni. Quelli più vecchi di una settimana scadono al passaggio
+	 * successivo del job.
 	 *
 	 * @return quante righe sono state completate
 	 */
@@ -134,6 +148,7 @@ public class ExpirationService {
 
 	// ------------------------------------------------------------------ passaggio a EXPIRED
 
+	/** Ricontrolla lo stato sulla riga bloccata: lo stesso passaggio non produce due eventi. */
 	private boolean expire(Challenge challenge, LocalDateTime now) {
 		if (challenge.getStatus() != ChallengeStatus.PENDING || !isDue(challenge.getExpiresAt(), now)) {
 			return false;

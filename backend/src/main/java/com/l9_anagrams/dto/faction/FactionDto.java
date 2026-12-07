@@ -5,7 +5,7 @@ import com.l9_anagrams.enums.God;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 
-/** Faction del contratto (§1.3): il Dio e il suo elemento. */
+/** {@code Faction} del contratto (§1.3): il Dio e il suo elemento. */
 @Schema(description = "A faction: the god and the element it boosts")
 public record FactionDto(
 		@Schema(example = "EFESTO") God god,

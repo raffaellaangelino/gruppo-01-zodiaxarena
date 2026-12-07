@@ -12,7 +12,6 @@ public interface PlanetRepo extends JpaRepository<Planet, Long> {
 
     Optional<Planet> findByName(String name);
 
-    // Verifica la presenza di un pianeta con quel determinato nome
     boolean existsByName(String name);
 
     List<Planet> findByTier(PlanetTier tier);

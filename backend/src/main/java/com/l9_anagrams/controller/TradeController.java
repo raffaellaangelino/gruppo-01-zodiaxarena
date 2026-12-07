@@ -35,8 +35,10 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 
 /**
- * Scambi tra amici (contratto §9). L'utente arriva sempre dal token; nessun try/catch:
- * gli errori li gestisce il @RestControllerAdvice.
+ * Scambi tra amici (contratto §9).
+ *
+ * <p>
+ * L'utente arriva sempre dal token. Gli errori li traduce {@link com.l9_anagrams.exception.GlobalExceptionHandler}.
  */
 @RestController
 @RequestMapping("/api")

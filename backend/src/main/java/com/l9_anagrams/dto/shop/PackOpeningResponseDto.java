@@ -8,8 +8,10 @@ import com.l9_anagrams.enums.PackSlotType;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 /**
- * Risposta dell'acquisto (201) e del riepilogo GET /api/shop/openings/{openingId}: stessa forma.
- * recycleValue è il valore di riciclo della rarità della carta (CardRarity#getRecycleValue).
+ * Apertura di un pacchetto: stessa forma per l'acquisto e per il riepilogo.
+ *
+ * <p>
+ * {@code recycleValue} è il valore di riciclo della rarità della carta ({@code CardRarity#getRecycleValue}).
  */
 @Schema(description = "A pack opening: the drawn cards and the player's state after the purchase")
 public record PackOpeningResponseDto(

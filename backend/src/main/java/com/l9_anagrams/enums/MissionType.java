@@ -1,7 +1,9 @@
 package com.l9_anagrams.enums;
 
 /**
- * Il controllo di una missione, scritto nel codice (MissionRules).
+ * Il controllo di una missione, scritto nel codice ({@code MissionRules}).
+ *
+ * <p>
  * Le missioni sulle partite contano solo le sfide premiate per quel giocatore.
  */
 public enum MissionType {
@@ -15,22 +17,22 @@ public enum MissionType {
 	DISTINCT_OPPONENTS,
 	/** +1 per ogni vittoria per KO. */
 	WIN_BY_KO,
-	/** +1 per ogni vittoria in al massimo maxRounds round. */
+	/** +1 per ogni vittoria in al massimo {@code maxRounds} round. */
 	WIN_WITHIN_ROUNDS,
-	/** +1 per ogni vittoria con almeno minPv PV rimasti. */
+	/** +1 per ogni vittoria con almeno {@code minPv} PV rimasti. */
 	WIN_WITH_MARGIN,
 	/** + creature avversarie sconfitte (anche se perdi). */
 	DEFEAT_CREATURES,
 	/** + danni inflitti ai PV avversari (anche se perdi). */
 	DEAL_PV_DAMAGE,
-	/** +1 per ogni vittoria con almeno una carta di element nel mazzo (Ascendente compreso). */
+	/** +1 per ogni vittoria con almeno una carta di {@code element} nel mazzo (Ascendente compreso). */
 	WIN_WITH_ELEMENT,
-	/** Come WIN_WITH_ELEMENT, con l'elemento del segno della stagione. */
+	/** Come {@link #WIN_WITH_ELEMENT}, con l'elemento del segno della stagione. */
 	WIN_WITH_SEASON_ELEMENT,
 	/** +1 per ogni Rotolo (replay) segnato come visto. */
 	WATCH_REPLAYS;
 
-	/** true se avanza a fine sfida; false per WATCH_REPLAYS, che avanza in POST /api/matches/{id}/seen. */
+	/** {@code false} solo per {@link #WATCH_REPLAYS}, che avanza quando si apre il Rotolo e non a fine sfida. */
 	public boolean isMatchBased() {
 		return this != WATCH_REPLAYS;
 	}

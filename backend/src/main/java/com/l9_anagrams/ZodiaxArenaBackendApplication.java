@@ -4,6 +4,7 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.context.properties.ConfigurationPropertiesScan;
 
+/** Avvio del backend; {@code @ConfigurationPropertiesScan} registra i record di configurazione. */
 @SpringBootApplication
 @ConfigurationPropertiesScan
 public class ZodiaxArenaBackendApplication {

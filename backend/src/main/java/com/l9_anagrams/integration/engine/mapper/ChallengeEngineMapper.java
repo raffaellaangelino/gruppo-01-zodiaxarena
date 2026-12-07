@@ -14,6 +14,7 @@ import com.l9_anagrams.integration.engine.dto.DeckSnapshot;
 import com.l9_anagrams.integration.engine.dto.MatchParticipantSnapshot;
 import com.l9_anagrams.integration.engine.dto.PlayerSnapshot;
 
+/** Dagli snapshot salvati di una sfida al partecipante da inviare all'engine. */
 @Component
 public class ChallengeEngineMapper {
 	private final DeckSnapshotMapper deckSnapshotMapper;
@@ -22,6 +23,12 @@ public class ChallengeEngineMapper {
 		this.deckSnapshotMapper = deckSnapshotMapper;
 	}
 
+	/**
+	 * Il partecipante con il mazzo fotografato all'invio o all'accettazione (D-015), non quello attuale.
+	 *
+	 * <p>
+	 * Le carte vanno nell'ordine di {@code position}, così la stessa sfida si rigioca uguale.
+	 */
 	public MatchParticipantSnapshot toParticipant(Player player, ChallengeDeckSnapshot snapshot) {
 		Optional<AscendantSnapshot> ascendant = Optional.ofNullable(snapshot.getAscendantCardDefinition())
 				.map(deckSnapshotMapper::toAscendant);

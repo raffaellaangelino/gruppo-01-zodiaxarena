@@ -6,8 +6,12 @@ import java.util.Optional;
 import com.l9_anagrams.enums.God;
 
 /**
- * Corpo di POST /api/deck-stats: le carte di cui calcolare i bonus fissi, con il Dio (null se il
- * giocatore non ha una Fazione) e l'Ascendente. Le carte non devono formare un mazzo valido.
+ * Corpo di {@code POST /api/deck-stats}: le carte di cui calcolare i bonus fissi.
+ *
+ * <p>
+ * Le carte non devono formare un mazzo valido.
+ *
+ * @param god il Dio; {@code null} se il giocatore non ha una Fazione
  */
 public record EngineDeckStatsRequest(
 		God god,

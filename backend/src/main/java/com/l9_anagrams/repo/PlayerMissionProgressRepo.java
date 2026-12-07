@@ -15,11 +15,9 @@ public interface PlayerMissionProgressRepo extends JpaRepository<PlayerMissionPr
 	Optional<PlayerMissionProgress> findByPlayerIdAndMissionIdAndPeriodStart(Long playerId, Long missionId,
 			LocalDate periodStart);
 
-	/** Avanzamenti del giocatore nei periodi in corso (inizio giorno, settimana, mese). */
 	@EntityGraph(attributePaths = { "mission" })
 	List<PlayerMissionProgress> findByPlayerIdAndPeriodStartIn(Long playerId, Collection<LocalDate> periodStarts);
 
-	/** Missioni completate da quella partita (esito in GET /api/matches/{id}). */
 	@EntityGraph(attributePaths = { "mission" })
 	List<PlayerMissionProgress> findByPlayerIdAndCompletedByMatchId(Long playerId, Long matchId);
 }

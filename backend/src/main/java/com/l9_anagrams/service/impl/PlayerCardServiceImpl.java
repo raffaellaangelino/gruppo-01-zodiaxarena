@@ -41,6 +41,7 @@ import com.l9_anagrams.service.PlayerCardService;
 import com.l9_anagrams.service.TradableCopiesCalculator;
 import com.l9_anagrams.service.TradeService;
 
+/** Implementa {@link PlayerCardService}. */
 @Service
 public class PlayerCardServiceImpl implements PlayerCardService {
 
@@ -126,10 +127,6 @@ public class PlayerCardServiceImpl implements PlayerCardService {
 		return new CollectionProgressGroupDto(done, total);
 	}
 
-	/**
-	 * POST /api/collection/recycle. Crediti e collezione cambiano nella stessa transazione:
-	 * se una voce non è riciclabile non si ricicla niente.
-	 */
 	@Override
 	@Transactional
 	public RecycleResponseDto recycle(Long appUserId, RecycleRequestDto request) {
@@ -176,8 +173,11 @@ public class PlayerCardServiceImpl implements PlayerCardService {
 	// --- copie possedute ----------------------------------------------------------
 
 	/**
-	 * Copie del giocatore raggruppate per carta (ordine di prima acquisizione), con quali si possono riciclare:
-	 * quelle fuori da ogni Cielo, lasciandone sempre almeno una. Si riciclano per prime le più recenti (id più alto).
+	 * Copie del giocatore raggruppate per carta, in ordine di prima acquisizione.
+	 *
+	 * <p>
+	 * Per ogni carta indica quali copie si possono riciclare: quelle fuori da ogni Cielo, lasciandone
+	 * sempre almeno una. Si riciclano per prime le più recenti (id più alto).
 	 */
 	private Map<Long, OwnedCopies> ownedCopies(Long playerId) {
 		Map<Long, List<PlayerCard>> copiesByCard = new LinkedHashMap<>();
@@ -241,8 +241,10 @@ public class PlayerCardServiceImpl implements PlayerCardService {
 	}
 
 	/**
-	 * Quantità richieste per carta (cardId ripetuti si sommano), oppure null con { "all": true }.
-	 * Serve esattamente una delle due modalità: IllegalArgumentException → 400 VALIDATION_ERROR.
+	 * Quantità richieste per carta; i {@code cardId} ripetuti si sommano.
+	 *
+	 * @return {@code null} con {@code { "all": true }}
+	 * @throws IllegalArgumentException 400 VALIDATION_ERROR se la richiesta non ha esattamente una delle due modalità
 	 */
 	private static Map<Long, Integer> requestedQuantities(RecycleRequestDto request) {
 		boolean hasItems = request.items() != null && !request.items().isEmpty();

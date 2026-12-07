@@ -11,9 +11,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.l9_anagrams.dto.ChallengeCreatedDto;
+import com.l9_anagrams.dto.ChallengeEventDto;
 import com.l9_anagrams.dto.ChallengeItemDto;
 import com.l9_anagrams.dto.ChallengeListResponseDto;
-import com.l9_anagrams.dto.ChallengeEventDto;
 import com.l9_anagrams.dto.MatchCreatedDto;
 import com.l9_anagrams.dto.notification.NotificationRefDto;
 import com.l9_anagrams.entity.Challenge;
@@ -28,6 +28,7 @@ import com.l9_anagrams.exception.ApiErrorCode;
 import com.l9_anagrams.exception.ApiException;
 import com.l9_anagrams.exception.ConflictException;
 import com.l9_anagrams.exception.ResourceNotFoundException;
+import com.l9_anagrams.exception.RuleViolationException;
 import com.l9_anagrams.integration.engine.client.EngineClient;
 import com.l9_anagrams.integration.engine.exception.EngineClientException;
 import com.l9_anagrams.integration.engine.exception.EngineErrors;
@@ -39,6 +40,15 @@ import com.l9_anagrams.repo.PlayerRepo;
 
 import tools.jackson.databind.JsonNode;
 
+/**
+ * Sfide tra giocatori: creazione, risposta e partita giocata dall'engine.
+ *
+ * <p>
+ * Ogni sfida usa le copie dei mazzi fatte al momento della creazione e dell'accettazione.
+ * La partita si gioca tutta all'accettazione: l'esito, i crediti e le missioni si salvano
+ * nella stessa transazione, quindi un errore lascia la sfida PENDING e si può riaccettare.
+ * Eventi SSE e notifiche partono dopo il commit.
+ */
 @Service
 public class ChallengeService {
 	private final ChallengeRepo challengeRepo;
@@ -78,6 +88,16 @@ public class ChallengeService {
 		this.expirationService = expirationService;
 	}
 
+	/**
+	 * Lancia una sfida con un proprio mazzo. Tra due giocatori ce ne può essere una sola PENDING,
+	 * in qualunque direzione.
+	 *
+	 * @throws ConflictException         409 CANNOT_CHALLENGE_SELF se l'avversario è il giocatore stesso
+	 * @throws ResourceNotFoundException 404 RESOURCE_NOT_FOUND se l'avversario o il mazzo non esistono
+	 * @throws ConflictException         409 CHALLENGE_ALREADY_PENDING se tra i due c'è già una sfida in attesa
+	 * @throws RuleViolationException    422 DECK_INVALID se manca la Fazione o il mazzo non è valido
+	 * @throws ApiException              503 ENGINE_UNAVAILABLE se l'engine non risponde
+	 */
 	@Transactional
 	public ChallengeCreatedDto create(String email, Long opponentId, Long deckId) {
 		Player challenger = currentPlayer(email);
@@ -125,6 +145,13 @@ public class ChallengeService {
 		return new ConflictException(ApiErrorCode.CHALLENGE_ALREADY_PENDING, message);
 	}
 
+	/**
+	 * Sfide di una casella.
+	 *
+	 * @param box {@code TO_PLAY}: ricevute PENDING e giocate non ancora lette;
+	 *            {@code SENT}: tutte quelle lanciate
+	 * @throws IllegalArgumentException 400 VALIDATION_ERROR se la casella non è una delle due
+	 */
 	@Transactional(readOnly = true)
 	public ChallengeListResponseDto list(String email, String box) {
 		Player player = currentPlayer(email);
@@ -162,6 +189,22 @@ public class ChallengeService {
 		return matchIds.isEmpty() ? Set.of() : Set.copyOf(creditRepo.findRewardedMatchIds(playerId, matchIds));
 	}
 
+	/**
+	 * Accetta una sfida ricevuta e fa giocare la partita all'engine.
+	 *
+	 * <p>
+	 * Prima porta a EXPIRED la sfida se è scaduta, in una transazione propria che resta salvata
+	 * anche col 409. Se l'engine fallisce, i due giocatori ricevono subito {@code MATCH_FAILED}.
+	 *
+	 * @param userId da {@code AppUserPrincipal.userId()}
+	 * @throws ResourceNotFoundException 404 RESOURCE_NOT_FOUND se la sfida o il mazzo non esistono,
+	 *                                   o la sfida non è rivolta al giocatore
+	 * @throws ApiException              409 CHALLENGE_NOT_PENDING se è scaduta, con {@code reason = EXPIRED} (B3)
+	 * @throws ConflictException         409 CHALLENGE_NOT_PENDING se non è più in attesa
+	 * @throws RuleViolationException    422 DECK_INVALID se manca la Fazione o il mazzo non è valido
+	 * @throws ApiException              503 ENGINE_UNAVAILABLE se l'engine non risponde
+	 * @throws ApiException              502 INVALID_ENGINE_RESPONSE se l'engine non dà un esito riconoscibile
+	 */
 	@Transactional
 	public MatchCreatedDto accept(Long userId, Long challengeId, Long deckId) {
 		Player challenged = playerRepo.findById(userId)
@@ -252,7 +295,11 @@ public class ChallengeService {
 		sseRegistry.send(challenge.getChallenged().getId(), "MATCH_FAILED", event);
 	}
 
-	/** Esito dell'engine (enum GameOutcome): A = sfidante (player1), B = sfidato (player2). */
+	/**
+	 * Esito dell'engine ({@code GameOutcome}): A è lo sfidante (player1), B lo sfidato (player2).
+	 *
+	 * @throws IllegalArgumentException se l'esito non è riconosciuto
+	 */
 	static MatchOutcome mapOutcome(String outcome) {
 		return switch (outcome) {
 			case "PLAYER_A_WINS", "PLAYER1_WINS", "CHALLENGER_WINS" -> MatchOutcome.CHALLENGER_WIN;
@@ -262,6 +309,13 @@ public class ChallengeService {
 		};
 	}
 
+	/**
+	 * Rifiuta una sfida ricevuta.
+	 *
+	 * @throws ResourceNotFoundException 404 RESOURCE_NOT_FOUND se la sfida non esiste o non è rivolta al giocatore
+	 * @throws ApiException              409 CHALLENGE_NOT_PENDING se è scaduta, con {@code reason = EXPIRED} (B3)
+	 * @throws ConflictException         409 CHALLENGE_NOT_PENDING se non è più in attesa
+	 */
 	@Transactional
 	public void decline(String email, Long challengeId) {
 		Player challenged = currentPlayer(email);
@@ -276,6 +330,13 @@ public class ChallengeService {
 				NotificationRefDto.challenge(challenge.getId()));
 	}
 
+	/**
+	 * Ritira una sfida lanciata.
+	 *
+	 * @throws ResourceNotFoundException 404 RESOURCE_NOT_FOUND se la sfida non esiste o non è del giocatore
+	 * @throws ApiException              409 CHALLENGE_NOT_PENDING se è scaduta, con {@code reason = EXPIRED} (B3)
+	 * @throws ConflictException         409 CHALLENGE_NOT_PENDING se non è più in attesa
+	 */
 	@Transactional
 	public void withdraw(String email, Long challengeId) {
 		Player challenger = currentPlayer(email);
@@ -290,7 +351,12 @@ public class ChallengeService {
 				NotificationRefDto.challenge(challenge.getId()));
 	}
 
-	/** 409 CHALLENGE_NOT_PENDING; se è scaduta, con il motivo in fieldErrors.reason = ["EXPIRED"] (B3). */
+	/**
+	 * La sfida deve essere ancora in attesa.
+	 *
+	 * @throws ApiException      409 CHALLENGE_NOT_PENDING se è scaduta, con {@code fieldErrors.reason = ["EXPIRED"]} (B3)
+	 * @throws ConflictException 409 CHALLENGE_NOT_PENDING se non è PENDING per un altro motivo
+	 */
 	private void requirePending(Challenge challenge) {
 		if (challenge.getStatus() == ChallengeStatus.EXPIRED) {
 			throw new ApiException(HttpStatus.CONFLICT, ApiErrorCode.CHALLENGE_NOT_PENDING, "The challenge has expired",
@@ -310,6 +376,7 @@ public class ChallengeService {
 		challengeRepo.save(challenge);
 	}
 
+	/** Blocca i due giocatori in ordine di id crescente, come {@link ChallengeRewardService}, per evitare deadlock. */
 	private void lockPlayers(Long firstId, Long secondId) {
 		long first = Math.min(firstId, secondId);
 		long second = Math.max(firstId, secondId);

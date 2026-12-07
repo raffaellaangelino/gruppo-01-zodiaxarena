@@ -18,14 +18,17 @@ import com.l9_anagrams.enums.CardRarity;
 import com.l9_anagrams.enums.PackSlotType;
 
 /**
- * Pesca delle carte di un pacchetto. Nessun accesso al DB: riceve catalogo, carte possedute
- * e generatore casuale, così si prova con un seme fisso.
+ * Pesca delle carte di un pacchetto.
  *
- * Regole:
- * - slot fisso: una carta della sua rarità;
- * - Stella: rarità tirata con le probabilità del pacchetto; dopo 9 Stelle senza Leggendaria
- *   la decima è Leggendaria (Sole garantito). Leggendaria azzera il contatore, il resto lo aumenta;
- * - Epiche e Leggendarie non escono doppie finché il giocatore non le ha tutte.
+ * <p>
+ * Nessun accesso al DB: riceve catalogo, carte possedute e generatore casuale, così si prova con un
+ * seme fisso. Regole:
+ * <ul>
+ * <li>slot fisso: una carta della sua rarità;</li>
+ * <li>Stella: rarità tirata con le probabilità del pacchetto; dopo 9 Stelle senza Leggendaria
+ * la decima è Leggendaria (Sole garantito). Leggendaria azzera il contatore, il resto lo aumenta;</li>
+ * <li>Epiche e Leggendarie non escono doppie finché il giocatore non le ha tutte.</li>
+ * </ul>
  */
 @Component
 public class PackDrawer {
@@ -39,6 +42,15 @@ public class PackDrawer {
 
 	private static final Set<CardRarity> NO_DUPLICATES = EnumSet.of(CardRarity.EPIC, CardRarity.LEGENDARY);
 
+	/**
+	 * Pesca una carta per slot, in ordine di numero di slot.
+	 *
+	 * @param starOdds    probabilità della Stella per rarità; le rarità assenti valgono 0
+	 * @param pool        carte attive per rarità
+	 * @param ownedIds    carte del catalogo già possedute, per evitare i doppioni di Epiche e Leggendarie
+	 * @param pityCounter Stelle consecutive senza Leggendaria prima di questo pacchetto
+	 * @throws IllegalStateException se una rarità da pescare non ha carte o la Stella non ha probabilità
+	 */
 	public DrawResult draw(
 			List<PackSlot> slots,
 			Map<CardRarity, BigDecimal> starOdds,
@@ -75,6 +87,7 @@ public class PackDrawer {
 		return new DrawResult(cards, pity, sunFound);
 	}
 
+	/** Tiro cumulativo nell'ordine fisso di {@code STAR_ORDER}, saltando le rarità a probabilità 0. */
 	private CardRarity rollStar(Map<CardRarity, BigDecimal> starOdds, RandomGenerator random) {
 		double roll = random.nextDouble();
 		double cumulative = 0;
@@ -125,6 +138,10 @@ public class PackDrawer {
 		return candidates.get(random.nextInt(candidates.size()));
 	}
 
+	/**
+	 * @param pityAfter contatore da salvare per il pacchetto successivo
+	 * @param sunFound  {@code true} se è uscita almeno una Leggendaria
+	 */
 	public record DrawResult(List<DrawnCard> cards, int pityAfter, boolean sunFound) {
 	}
 

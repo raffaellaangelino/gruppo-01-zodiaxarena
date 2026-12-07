@@ -15,8 +15,11 @@ import com.l9_anagrams.exception.ConflictException;
 import com.l9_anagrams.exception.ResourceNotFoundException;
 
 /**
- * Cambio di password ed email dell'utente autenticato. Entrambi chiedono la password attuale e
- * chiudono tutte le sessioni: il controller ne apre subito una nuova per chi ha fatto il cambio.
+ * Cambio di password ed email dell'utente autenticato (B12).
+ *
+ * <p>
+ * Entrambe le operazioni chiedono la password attuale e chiudono tutte le sessioni
+ * dell'utente: il controller ne apre subito una nuova per chi ha fatto il cambio.
  */
 @Service
 public class AccountService {
@@ -34,8 +37,12 @@ public class AccountService {
 	}
 
 	/**
+	 * Cambia la password e chiude tutte le sessioni con motivo {@code PASSWORD_CHANGED}.
+	 *
+	 * @param userId da {@code AppUserPrincipal.userId()}, mai dal body
 	 * @return l'email dell'utente, per aprire la nuova sessione
-	 * @throws ApiException 422 WRONG_PASSWORD se la password attuale è sbagliata
+	 * @throws ResourceNotFoundException 404 RESOURCE_NOT_FOUND se l'utente non esiste
+	 * @throws ApiException              422 WRONG_PASSWORD se la password attuale è sbagliata
 	 */
 	@Transactional
 	public String changePassword(Long userId, String currentPassword, String newPassword) {
@@ -46,12 +53,14 @@ public class AccountService {
 	}
 
 	/**
-	 * Nessuna verifica della nuova email (non si inviano email di conferma). Se è uguale a quella
-	 * attuale non cambia nulla.
+	 * Cambia l'email senza inviare conferme. Se è uguale a quella attuale non cambia nulla.
 	 *
+	 * @param userId   da {@code AppUserPrincipal.userId()}, mai dal body
+	 * @param password password attuale in chiaro, solo per la verifica
 	 * @return la nuova email, subject del nuovo access token
-	 * @throws ApiException      422 WRONG_PASSWORD se la password è sbagliata
-	 * @throws ConflictException 409 EMAIL_TAKEN se l'email è di un altro utente
+	 * @throws ResourceNotFoundException 404 RESOURCE_NOT_FOUND se l'utente non esiste
+	 * @throws ApiException              422 WRONG_PASSWORD se la password è sbagliata
+	 * @throws ConflictException         409 EMAIL_TAKEN se l'email è di un altro utente
 	 */
 	@Transactional
 	public String changeEmail(Long userId, String newEmail, String password) {
@@ -73,6 +82,7 @@ public class AccountService {
 		return email;
 	}
 
+	/** Utente con la password verificata. */
 	private AppUser verifiedUser(Long userId, String password) {
 		AppUser user = appUserRepo.findById(userId)
 				.orElseThrow(() -> new ResourceNotFoundException("User not found"));

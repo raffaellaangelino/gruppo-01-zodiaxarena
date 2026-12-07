@@ -16,8 +16,11 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 /**
- * Refresh token opaco. Nel DB c'è solo l'hash SHA-256 (hex), mai il token in chiaro.
- * revokedAt null = token attivo.
+ * Refresh token opaco.
+ *
+ * <p>
+ * Nel DB c'è solo l'hash SHA-256 (hex), mai il token in chiaro. Con {@code revokedAt} a {@code null}
+ * il token è attivo.
  */
 @Entity
 @Table(name = "refresh_token")
@@ -46,9 +49,11 @@ public class RefreshToken {
 	private Instant revokedAt;
 
 	/**
-	 * Sessione (un login su un dispositivo): resta uguale a ogni rotazione del token ed è il claim
-	 * sid dell'access token. Serve a chiudere al logout solo gli stream SSE di quella sessione.
-	 * Null per i token emessi prima che esistesse.
+	 * Sessione, cioè un login su un dispositivo: resta uguale a ogni rotazione del token.
+	 *
+	 * <p>
+	 * È il claim {@code sid} dell'access token. Serve a chiudere al logout solo gli stream SSE di quella
+	 * sessione. {@code null} per i token emessi prima che esistesse.
 	 */
 	@Column(length = 36)
 	private String sessionId;

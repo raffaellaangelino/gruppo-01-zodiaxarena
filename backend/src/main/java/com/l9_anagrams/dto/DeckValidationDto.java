@@ -2,7 +2,7 @@ package com.l9_anagrams.dto;
 
 import java.util.List;
 
-/** Esito della validazione di un mazzo: violations contiene i codici delle regole violate. */
+/** @param violations problemi nel formato {@code "V8: ELEMENT_MISSING EARTH"}; vuota se il mazzo è valido */
 public record DeckValidationDto(boolean valid, List<String> violations) {
 
 }
