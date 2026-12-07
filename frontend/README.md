@@ -3,6 +3,9 @@
 Interfaccia web del gioco: negozio, collezione, composizione del mazzo, scambi, sfide e storico.
 Parla solo con il backend, attraverso le API REST sotto `/api`.
 
+> **Per capire come è fatto** (tecnologie, prestazioni, PWA, SEO, desktop e telefono) leggi
+> [docs/README.md](docs/README.md). Tutte le pagine, desktop e telefono: [docs/screenshots](docs/screenshots/README.md).
+
 ## Stack
 
 | Strumento             | Uso                                                                 |
@@ -63,8 +66,10 @@ Nelle impostazioni di VS Code va aggiunto `"files.associations": { "*.css": "tai
 frontend/
 ├── Dockerfile            build con Node, poi nginx
 ├── nginx.conf            file statici, inoltro di /api, ritorno a index.html
-├── index.html
-├── vite.config.ts        plugin React e Tailwind, alias @/, inoltro di /api (dev e preview)
+├── index.html            meta per motori di ricerca e anteprime social
+├── public/               icone, manifest e service worker della PWA, immagine di anteprima
+├── docs/                 come è fatto il frontend e screenshot di tutte le pagine
+├── vite.config.ts        plugin React e Tailwind, alias @/, inoltro di /api, robots.txt e sitemap
 ├── .oxlintrc.json        regole del controllo del codice
 ├── .prettierrc.json      regole di formattazione
 └── src/
@@ -75,24 +80,29 @@ frontend/
     │   ├── paths.ts      percorsi: mai stringhe sparse nel codice
     │   ├── queryClient.ts  regole della cache dei dati
     │   ├── boot/         ingresso nel gioco: BootGate, schermata di caricamento
+    │   ├── seo.tsx · pageDescriptions.ts  indirizzo canonico, descrizioni e noindex per pagina
+    │   ├── preloadPages.ts  scaricamento anticipato delle pagine
     │   ├── PageLoading.tsx · PageErrorBoundary.tsx  attesa ed errore di una pagina
     │   └── shell/        barre di gioco: GameBar (desktop), MobileHeader e MobileTabBar
     ├── features/         una cartella per funzione del gioco
-    │   ├── auth/         accesso e sessione
-    │   ├── registration/ registrazione a tre passi (account, segno, conferma)
-    │   ├── onboarding/   primi passi con Ermes: scelta della Fazione
-    │   ├── player/       riepilogo del giocatore (crediti, Fazione, contatori)
-    │   └── home/         Home: scena, "Ti aspettano", Banda e Tessere
-    ├── pages/            pagine che non appartengono a una funzione (segnaposto delle sezioni)
+    │   ├── auth/ · registration/ · onboarding/       accesso, registrazione, scelta del Dio
+    │   ├── home/ · landing/ · guide/ · legal/        Home, landing, Guida e regolamento, privacy
+    │   ├── cards/ · collection/ · decks/ · shop/     catalogo, Collezione, Cielo, Negozio
+    │   ├── challenges/ · matches/ · trades/          Sfide, partite (Rotolo e Verdetto), Scambi
+    │   ├── missions/ · friends/ · player/ · players/ Missioni, Amici, Profilo, altri giocatori
+    │   ├── notifications/ · live/ · settings/        notifiche, eventi in tempo reale, Impostazioni
+    │   └── backoffice/   pagine dell'amministratore (/admin)
+    ├── pages/            pagine che non appartengono a una funzione (la 404)
     ├── components/       componenti riusabili, senza logica di gioco
-    │   ├── ui/           GoldButton/GoldLink, SecondaryButton, TertiaryButton/TertiaryLink, TextField, SelectField, Checkbox, Badge, Icon…
-    │   ├── panels/       TilePanel (Tessera), BandPanel (Banda)
+    │   ├── ui/           GoldButton/GoldLink, SecondaryButton, TertiaryButton/TertiaryLink, PasswordField, SearchField, SelectField, Checkbox, Switch, Badge, Icon…
+    │   ├── panels/       TilePanel (Tessera), BandPanel (Banda), ScrollPanel (lista che scorre)
     │   ├── progress/     Constellation, Meridian, LoadingConstellation, StepIndicator
-    │   ├── game/         CardFan, ElementEmblem, SignMedallion
-    │   ├── layout/       AuthLayout
+    │   ├── game/         GameCard, CardFan, ElementEmblem, SignMedallion, colori delle rarità (tierStyle)
+    │   ├── overlay/      Dialog (finestra o foglio dal basso), avvisi a comparsa
+    │   ├── layout/       AuthLayout, PageHeader, avvisi offline e di rotazione
     │   ├── brand/        Logo
     │   └── ornaments/    GoldClasp
-    ├── hooks/            hook generici (useElementSize, useMediaQuery, useDebouncedValue)
+    ├── hooks/            hook generici (useMediaQuery, useDismiss, useHideOnScroll, useLoadMore…)
     ├── lib/              funzioni senza React: http, jwt, validazione, plurali, geometria
     ├── domain/           tipi, nomi italiani e regole fisse del gioco (segni, elementi, Dei)
     ├── config/           variabili d'ambiente e breakpoint
