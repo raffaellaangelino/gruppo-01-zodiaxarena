@@ -13,12 +13,6 @@ import { useChallenges } from '@/features/challenges/queries'
 import type { Challenge } from '@/features/challenges/types'
 import { useMyDeck } from '@/features/decks/queries'
 
-/**
- * Sotto i 1280 px la colonna non ha un'altezza (sotto c'è "Sfida di nuovo" e la pagina scorre):
- * il pannello si ferma a circa cinque righe e la lista scorre dentro.
- */
-const MOBILE_CAP = 'max-xl:max-h-[min(28rem,70dvh)]'
-
 /** Sfida giocata con la sua partita: si può aprire il Rotolo. */
 const hasMatch = (c: Challenge): c is Challenge & { matchId: number } => c.matchId !== null
 
@@ -71,16 +65,12 @@ export function ChallengesToPlayPage() {
 
   return (
     // Da 1280 px la sezione sta in uno schermo; sotto, la pagina scorre (c'è anche "Sfida di nuovo")
-    <div className="grid items-start gap-8 xl:min-h-0 xl:flex-1 xl:grid-cols-[minmax(0,1fr)_27rem]">
+    <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-8 xl:min-h-0 xl:flex-1 xl:grid-cols-[minmax(0,1fr)_27rem]">
       {/* Le sfide ricevute hanno tutta la colonna: il pannello si ferma al fondo e scorre dentro */}
       <div className="flex min-h-0 flex-col gap-4 xl:h-full">
         {gone && <GoneNotice challenge={gone} expired={decline.failure === 'expired'} />}
         {received.length > 0 && (
-          <ScrollPanel
-            title={CHALLENGES_COPY.receivedSection}
-            header={<PlayWithBar deck={deck} />}
-            className={MOBILE_CAP}
-          >
+          <ScrollPanel title={CHALLENGES_COPY.receivedSection} header={<PlayWithBar deck={deck} />}>
             {received.map((challenge) => (
               <ReceivedChallengeRow
                 key={challenge.id}

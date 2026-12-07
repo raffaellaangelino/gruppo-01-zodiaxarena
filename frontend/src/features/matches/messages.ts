@@ -14,6 +14,8 @@ export const MATCH_COPY = {
     LOSS: 'Cosa puoi cambiare',
     DRAW: 'Il filo della partita',
   } satisfies Record<MatchOutcome, string>,
+  /** Telefono: la riga che apre i momenti decisivi in un foglio. */
+  momentsCount: (n: number) => (n === 1 ? '1 momento della partita' : `${n} momenti della partita`),
   rematch: 'Rivincita',
   editSky: 'Modifica il Cielo',
   outcome: {

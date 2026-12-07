@@ -38,8 +38,10 @@ export function ScrollPanel({ title, aside, header, children, className = '' }: 
         </div>
         {header && <div className="shrink-0">{header}</div>}
         {/* La lista entra nei margini con un'imbottitura uguale: la barra di scorrimento sta verso
-            la cornice, staccata dai pulsanti, e l'anello degli avatar non si taglia */}
-        <ul className="mt-2 -mr-3 -ml-2 min-h-0 flex-1 overflow-y-auto overscroll-contain pr-3 pl-2">
+            la cornice, staccata dai pulsanti, e l'anello degli avatar non si taglia. Scorre dentro
+            solo su desktop: su telefono scorre la pagina (una lista scorrevole dentro una pagina
+            scorrevole intrappolava il dito) */}
+        <ul className="mt-2 -mr-3 -ml-2 min-h-0 flex-1 pr-3 pl-2 xl:overflow-y-auto xl:overscroll-contain">
           {children}
         </ul>
       </div>

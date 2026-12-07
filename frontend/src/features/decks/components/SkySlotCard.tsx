@@ -84,14 +84,27 @@ export function SkySlotCard({
         )}
       </span>
       <span
-        className={`flex max-w-full items-center gap-0.5 truncate font-display text-[0.6875rem] font-bold tracking-[0.02em] uppercase ${TIER_TEXT[tier]}`}
+        className={`flex max-w-full items-center gap-0.5 truncate font-display text-[0.75rem] font-bold tracking-[0.02em] ${TIER_TEXT[tier]}`}
       >
         {!isAscendant && (
-          <span aria-hidden="true" className="font-symbol text-[0.75rem] font-normal">
+          // Sotto i 360 px il simbolo non ci sta: resta il nome nel colore della rarità
+          <span
+            aria-hidden="true"
+            className="font-symbol text-[0.75rem] font-normal max-[22.5rem]:hidden"
+          >
             {PLANET_GLYPHS[slot as PlanetCode]}
           </span>
         )}
-        {name}
+        {isAscendant ? (
+          <>
+            <span className="max-[22.5rem]:hidden">{name}</span>
+            <span aria-hidden="true" className="hidden max-[22.5rem]:inline">
+              {COPY.ascendantShortLabel}
+            </span>
+          </>
+        ) : (
+          name
+        )}
       </span>
       {stats ? (
         <span className="flex items-center gap-1 font-display text-[0.8125rem] leading-none font-black tabular-nums">

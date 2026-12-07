@@ -3,6 +3,7 @@ import { BrowserRouter } from 'react-router'
 import { AppRoutes } from '@/app/AppRoutes'
 import { queryClient } from '@/app/queryClient'
 import { ScrollToTop } from '@/app/ScrollToTop'
+import { OfflineNotice } from '@/components/layout/OfflineNotice'
 import { RotateNotice } from '@/components/layout/RotateNotice'
 import { ToastProvider } from '@/components/overlay/Toaster'
 import { AuthProvider } from '@/features/auth/AuthProvider'
@@ -18,16 +19,19 @@ setTokenProvider(readToken)
  */
 export function App() {
   return (
-    <QueryClientProvider client={queryClient}>
-      <AuthProvider>
-        <BrowserRouter>
-          <ScrollToTop />
-          <ToastProvider>
-            <AppRoutes />
-          </ToastProvider>
-          <RotateNotice />
-        </BrowserRouter>
-      </AuthProvider>
-    </QueryClientProvider>
+    <>
+      <QueryClientProvider client={queryClient}>
+        <AuthProvider>
+          <BrowserRouter>
+            <ScrollToTop />
+            <ToastProvider>
+              <AppRoutes />
+            </ToastProvider>
+            <RotateNotice />
+          </BrowserRouter>
+        </AuthProvider>
+      </QueryClientProvider>
+      <OfflineNotice />
+    </>
   )
 }

@@ -191,7 +191,11 @@ export function MissionsPage() {
         </p>
       </PageHeader>
       {!isTablet && (
-        <div role="tablist" aria-label={COPY.tabs.label} className="mt-5 flex gap-5">
+        <div
+          role="tablist"
+          aria-label={COPY.tabs.label}
+          className="mt-5 flex gap-4 max-[22.5rem]:gap-3"
+        >
           {(
             [
               ['day', COPY.tabs.day, doneOf(daily.items)],
@@ -205,7 +209,7 @@ export function MissionsPage() {
               role="tab"
               aria-selected={tab === key}
               onClick={() => setTab(key)}
-              className={`relative inline-flex min-h-11 cursor-pointer items-center gap-2 border-0 bg-transparent p-0 type-button tracking-[0.12em] uppercase ${tab === key ? 'text-nav-ink-active' : 'text-tab-ink'}`}
+              className={`relative inline-flex min-h-11 cursor-pointer items-center gap-1.5 border-0 bg-transparent p-0 type-button tracking-[0.08em] uppercase max-[22.5rem]:text-[0.8125rem] max-[22.5rem]:tracking-[0.04em] ${tab === key ? 'text-nav-ink-active' : 'text-tab-ink'}`}
             >
               {label}
               {count && (
@@ -223,7 +227,7 @@ export function MissionsPage() {
           ))}
         </div>
       )}
-      <div className="mt-6 grid min-h-0 flex-1 grid-cols-1 gap-8 pb-4 max-md:mt-4 xl:grid-cols-[minmax(0,1fr)_25rem] xl:pb-8">
+      <div className="mt-6 grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] gap-8 pb-4 max-md:mt-4 xl:grid-cols-[minmax(0,1fr)_25rem] xl:pb-8">
         <div className="flex min-h-0 flex-col gap-6 xl:h-full">
           {show('day') && (
             <ScrollPanel

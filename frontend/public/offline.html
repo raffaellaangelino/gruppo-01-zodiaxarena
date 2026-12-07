@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#10172B" />
+    <title>Sei offline · Zodiax Arena</title>
+    <!-- Pagina mostrata dal service worker quando manca la connessione: nessuna risorsa esterna,
+         solo i colori del gioco (fondo blu notte, oro, testo crema) -->
+    <style>
+      html, body { margin: 0; height: 100%; }
+      body {
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        gap: 16px; padding: 32px; box-sizing: border-box; text-align: center;
+        background: radial-gradient(ellipse at 50% 30%, #1B2547 0%, #10172B 55%, #080C1A 100%);
+        color: #F3EBDD; font: 400 16px/1.5 system-ui, -apple-system, 'Segoe UI', sans-serif;
+      }
+      img { width: 96px; height: 96px; border-radius: 22px; }
+      h1 { margin: 8px 0 0; font: 700 22px/1.2 Georgia, 'Times New Roman', serif; letter-spacing: 0.08em; text-transform: uppercase; color: #F2D58A; }
+      p { margin: 0; max-width: 22rem; color: #B9B3C9; }
+      button {
+        margin-top: 12px; min-width: 200px; height: 48px; border: 0; border-radius: 6px; cursor: pointer;
+        background: linear-gradient(180deg, #F7E2A4 0%, #D9AE5B 55%, #B98A3E 100%); color: #2A1A08;
+        font: 700 15px/1 Georgia, serif; letter-spacing: 0.12em; text-transform: uppercase;
+      }
+    </style>
+  </head>
+  <body>
+    <img src="/icon-192.png" alt="" />
+    <h1>Sei offline</h1>
+    <p>Zodiax Arena ha bisogno della connessione: partite, carte e sfide stanno sul server. Riprova appena torni in linea.</p>
+    <button type="button" onclick="location.reload()">Riprova</button>
+  </body>
+</html>

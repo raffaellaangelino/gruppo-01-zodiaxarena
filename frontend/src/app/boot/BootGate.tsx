@@ -1,7 +1,8 @@
-import { useQueries } from '@tanstack/react-query'
-import type { ReactNode } from 'react'
+import { useQueries, useQueryClient } from '@tanstack/react-query'
+import { useEffect, type ReactNode } from 'react'
 import { BootScreen } from '@/app/boot/BootScreen'
 import { useBootPhase } from '@/app/boot/useBootPhase'
+import { catalogQuery } from '@/features/cards/queries'
 import { homeSummaryQuery } from '@/features/home/queries'
 import { playerSummaryQuery } from '@/features/player/queries'
 
@@ -26,6 +27,12 @@ export interface BootGateProps {
  */
 export function BootGate({ children }: BootGateProps) {
   const results = useQueries({ queries: BOOT_QUERIES })
+  // Il catalogo delle carte serve a quasi tutte le pagine: parte insieme ai dati d'ingresso, senza
+  // farli aspettare (prima lo chiedeva la pagina, dopo l'ingresso: una richiesta in catena)
+  const queryClient = useQueryClient()
+  useEffect(() => {
+    void queryClient.prefetchQuery(catalogQuery)
+  }, [queryClient])
   const ready = results.every((r) => r.isSuccess)
   const failed = results.filter((r) => r.isError)
   const phase = useBootPhase(ready)

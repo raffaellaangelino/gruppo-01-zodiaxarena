@@ -62,7 +62,7 @@ function PlayerRow({
         {note && <span className="text-text-muted type-meta">{note}</span>}
       </span>
       <span
-        className={`flex flex-wrap gap-2 ${stacked ? 'w-full pl-15' : 'max-sm:order-2 max-sm:w-full max-sm:pl-15'}`}
+        className={`flex flex-wrap gap-2 ${stacked ? 'w-full pl-15' : 'max-sm:order-2 max-sm:w-full max-sm:pl-15 max-[22.5rem]:pl-0'}`}
       >
         {children}
       </span>
@@ -184,7 +184,7 @@ export function FriendsPage() {
       <PorticoBackdrop />
       <ProfileHeader />
 
-      <div className="mt-6 grid min-h-0 flex-1 gap-8 pb-4 xl:grid-cols-[minmax(0,1fr)_27rem] xl:pb-8">
+      <div className="mt-6 grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] gap-8 pb-4 xl:grid-cols-[minmax(0,1fr)_27rem] xl:pb-8">
         {/* Gli amici */}
         <div className="flex min-h-0 flex-col xl:h-full">
           <ScrollPanel

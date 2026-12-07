@@ -61,6 +61,11 @@ export const SHOP_COPY = {
     newForYou: 'Nuova per te',
     duplicate: (v: number) => ['Doppione ·', `+${v}`, 'se lo ricicli'] as const,
     duplicateRecycled: 'Doppione · riciclato',
+    /** Telefono: sotto la carta, in breve. */
+    duplicateShort: (v: number) => `Doppione · +${v}`,
+    toCollectionShort: 'Collezione',
+    anotherShort: 'Aprine un altro',
+    sunShort: (n: number) => `Sole entro ${n}`,
     tally: (news: number, dups: number) =>
       `${news} ${news === 1 ? 'nuova' : 'nuove'} · ${dups} ${dups === 1 ? 'doppione' : 'doppioni'}`,
     recycle: (v: number) => `(+${v} crediti se li ricicli)`,

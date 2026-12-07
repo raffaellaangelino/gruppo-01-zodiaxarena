@@ -65,7 +65,7 @@ export function TradesReceivedPage() {
             </p>
           </div>
         ) : (
-          <ul className="-mr-3 flex min-h-0 flex-col gap-4 overflow-y-auto overscroll-contain pr-3">
+          <ul className="-mr-3 flex min-h-0 flex-col gap-4 pr-3 xl:overflow-y-auto xl:overscroll-contain">
             {received.map((trade) => (
               <li key={trade.id}>
                 <ReceivedTradeTile trade={trade} onAnswer={() => setOpen(trade.id)} />

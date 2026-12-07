@@ -18,6 +18,8 @@ import { SHOP_COPY } from '@/features/shop/messages'
 import { useRecycle } from '@/features/collection/queries'
 import { useOpening, useShop } from '@/features/shop/queries'
 import type { OpenedCard } from '@/features/shop/types'
+import { MEDIA } from '@/config/breakpoints'
+import { useMediaQuery } from '@/hooks/useMediaQuery'
 import './opening.css'
 
 const COPY = SHOP_COPY.opening
@@ -121,13 +123,14 @@ function Reveal({
   const dups = cards.length - news
   const recycle = cards.filter((c) => !c.isNew).reduce((s, c) => s + c.recycleValue, 0)
   const many = cards.length > 6
+  const isPhone = !useMediaQuery(MEDIA.tablet)
   const sunLeft = opening.sunCounter.total - opening.sunCounter.done
   // Una sola carta nuova tra i doppioni si ingrandirà verso l'alto: lo spazio sopra la fila si
   // tiene fin dall'inizio, così quando arriva il riepilogo niente salta
   const heroRow = news === 1 && dups > 0
 
   return (
-    <main className="relative isolate flex min-h-dvh flex-col overflow-hidden px-4 pt-6 pb-10 xl:px-8">
+    <main className="relative isolate flex min-h-dvh flex-col overflow-hidden px-4 pt-6 pb-10 max-md:pb-44 xl:px-8">
       <title>{`${pack?.name ?? 'Pacchetto'} · Zodiax Arena`}</title>
       <PorticoBackdrop />
 
@@ -152,7 +155,7 @@ function Reveal({
 
       {/* Titolo, carte e riepilogo sono un blocco unico al centro dello schermo, come nella tela:
           su schermi alti non si separano lasciando il vuoto in mezzo */}
-      <div className="flex flex-1 flex-col items-center justify-center py-6">
+      <div className="flex flex-1 flex-col items-center justify-center py-6 max-md:justify-start max-md:py-3">
         <header className="flex flex-col items-center gap-2 text-center">
           <p
             key={`e-${summary}`}
@@ -171,10 +174,10 @@ function Reveal({
           </h1>
         </header>
 
-        <div className="relative mt-10 w-full">
+        <div className="relative mt-10 w-full max-md:mt-5">
           <div aria-hidden="true" className="pack-burst -z-10" />
           <ul
-            className={`relative mx-auto flex flex-wrap ${heroRow ? 'pt-18' : ''} items-end justify-center gap-x-3 gap-y-6 md:gap-x-7 ${many ? 'max-w-[62rem] [--pack-card-w:4.5rem] md:[--pack-card-w:6.5rem] xl:[--pack-card-w:7.25rem]' : 'max-w-[72rem] [--pack-card-w:6.25rem] md:gap-y-8 md:[--pack-card-w:11.5rem]'}`}
+            className={`relative mx-auto flex flex-wrap ${heroRow ? 'pt-18' : ''} items-end justify-center gap-x-3 gap-y-6 max-md:gap-y-4 md:gap-x-7 ${many ? 'max-w-[62rem] [--pack-card-w:4.5rem] md:[--pack-card-w:6.5rem] xl:[--pack-card-w:7.25rem]' : 'max-w-[72rem] [--pack-card-w:6.25rem] md:gap-y-8 md:[--pack-card-w:11.5rem]'}`}
           >
             {cards.map((c, i) => {
               const card = catalog.get(c.cardId)
@@ -222,8 +225,19 @@ function Reveal({
                   >
                     {shown ? (
                       <>
-                        <b className="type-meta-strong md:type-body-strong">{card?.name}</b>
-                        {c.isNew ? (
+                        <b className="type-meta-strong max-md:line-clamp-2 max-md:font-bold max-md:type-caption md:type-body-strong">
+                          {card?.name}
+                        </b>
+                        {/* Telefono: il bollino «Nuova» sulla carta basta; i doppioni in breve */}
+                        {isPhone ? (
+                          !c.isNew && (
+                            <span className="text-text-muted type-caption">
+                              {recycleMutation.isSuccess
+                                ? COPY.duplicateRecycled
+                                : COPY.duplicateShort(c.recycleValue)}
+                            </span>
+                          )
+                        ) : c.isNew ? (
                           <span className="font-extrabold text-gold-bright type-meta">
                             {COPY.newForYou}
                           </span>
@@ -258,71 +272,127 @@ function Reveal({
           aria-hidden={!summary}
           inert={!summary}
           data-visible={summary}
-          className="pack-summary mt-12 flex flex-col items-center gap-5 text-center"
+          // Telefono: una barra ferma in fondo, sotto il pollice; le carte restano in vista sopra
+          className="pack-summary max-md:backdrop-blur-sm mt-12 flex flex-col items-center gap-5 text-center max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-20 max-md:mt-0 max-md:gap-3 max-md:border-t max-md:border-line-soft max-md:bg-bg-deep/95 max-md:px-4 max-md:pt-3 max-md:pb-[max(1rem,env(safe-area-inset-bottom))]"
         >
-          <div className="flex flex-col items-center gap-4 md:flex-row md:gap-8">
-            <p className="type-body">
-              <b>{COPY.tally(news, dups)}</b>{' '}
-              {dups > 0 && shouldUseMocks() && (
-                <span className="text-text-muted">{COPY.recycle(recycle)}</span>
-              )}
-            </p>
-            <span aria-hidden="true" className="hidden h-8 w-px bg-line-soft md:block" />
-            <p className="flex items-center gap-3 type-body">
-              <Meridian progress={opening.sunCounter} size={44} />
-              <span>
-                Sole garantito entro <b className="text-tier-leggendaria-text">{sunLeft}</b>{' '}
-                {sunLeft === 1 ? 'Stella' : 'Stelle'}
-              </span>
-            </p>
-          </div>
-          {dups > 0 && !shouldUseMocks() && (
-            <div className="flex flex-col items-center gap-2" aria-live="polite">
-              {recycleMutation.isSuccess ? (
-                <>
-                  <p className="flex items-center gap-2 text-success type-meta-strong">
-                    <Icon name="conferma" size={16} />
-                    {COPY.recycled(recycleMutation.data.creditsGained)}
-                  </p>
-                  {recycleMutation.data.invalidatedTrades.length > 0 && (
-                    <p className="text-warning type-meta">
-                      {COPY.tradesInvalidated(recycleMutation.data.invalidatedTrades.length)}
-                    </p>
-                  )}
-                </>
-              ) : (
-                <TertiaryButton
-                  icon="ricicla"
-                  disabled={recycleMutation.isPending}
-                  onClick={() => recycleMutation.mutate(duplicateItems(cards))}
-                >
-                  {COPY.recycleAction(recycle)}
-                </TertiaryButton>
+          {isPhone ? (
+            <>
+              <div className="flex w-full items-center justify-between gap-3">
+                <b className="text-text type-meta-strong">{COPY.tally(news, dups)}</b>
+                <span className="flex items-center gap-1.5 text-text-soft type-meta">
+                  <Meridian progress={opening.sunCounter} size={28} />
+                  {COPY.sunShort(sunLeft)}
+                </span>
+              </div>
+              {recycleMutation.isSuccess && (
+                <p className="flex items-center gap-2 text-success type-meta-strong">
+                  <Icon name="conferma" size={16} />
+                  {COPY.recycled(recycleMutation.data.creditsGained)}
+                </p>
               )}
               {recycleMutation.isError && (
                 <p className="text-danger type-meta">{COPY.recycleFailed}</p>
               )}
-            </div>
+              <div className="flex w-full items-center gap-3">
+                {dups > 0 && !shouldUseMocks() && !recycleMutation.isSuccess && (
+                  <TertiaryButton
+                    icon="ricicla"
+                    disabled={recycleMutation.isPending}
+                    onClick={() => recycleMutation.mutate(duplicateItems(cards))}
+                    aria-label={COPY.recycleAction(recycle)}
+                  >
+                    +{recycle}
+                  </TertiaryButton>
+                )}
+                <SecondaryLink to={PATHS.collection} className="min-w-0 flex-1 px-3">
+                  {COPY.toCollectionShort}
+                </SecondaryLink>
+                {pack && (
+                  <GoldButton
+                    className="min-w-0 flex-1 px-3"
+                    disabled={!pack.available}
+                    onClick={() => navigate(PATHS.shop, { state: { reopen: pack.code } })}
+                  >
+                    {COPY.anotherShort}
+                  </GoldButton>
+                )}
+              </div>
+              <p className="text-text-muted type-caption">
+                {COPY.balance}{' '}
+                <b className="text-text">{recycleMutation.data?.balance ?? opening.balance}</b>{' '}
+                {SHOP_COPY.credits}
+              </p>
+            </>
+          ) : (
+            <>
+              <div className="flex flex-col items-center gap-4 max-md:flex-row max-md:flex-wrap max-md:justify-center max-md:gap-x-4 max-md:gap-y-1 md:flex-row md:gap-8">
+                <p className="type-body">
+                  <b>{COPY.tally(news, dups)}</b>{' '}
+                  {dups > 0 && shouldUseMocks() && (
+                    <span className="text-text-muted">{COPY.recycle(recycle)}</span>
+                  )}
+                </p>
+                <span aria-hidden="true" className="hidden h-8 w-px bg-line-soft md:block" />
+                <p className="flex items-center gap-3 type-body">
+                  <Meridian progress={opening.sunCounter} size={isPhone ? 32 : 44} />
+                  <span>
+                    Sole garantito entro <b className="text-tier-leggendaria-text">{sunLeft}</b>{' '}
+                    {sunLeft === 1 ? 'Stella' : 'Stelle'}
+                  </span>
+                </p>
+              </div>
+              {dups > 0 && !shouldUseMocks() && (
+                <div className="flex flex-col items-center gap-2" aria-live="polite">
+                  {recycleMutation.isSuccess ? (
+                    <>
+                      <p className="flex items-center gap-2 text-success type-meta-strong">
+                        <Icon name="conferma" size={16} />
+                        {COPY.recycled(recycleMutation.data.creditsGained)}
+                      </p>
+                      {recycleMutation.data.invalidatedTrades.length > 0 && (
+                        <p className="text-warning type-meta">
+                          {COPY.tradesInvalidated(recycleMutation.data.invalidatedTrades.length)}
+                        </p>
+                      )}
+                    </>
+                  ) : (
+                    <TertiaryButton
+                      icon="ricicla"
+                      disabled={recycleMutation.isPending}
+                      onClick={() => recycleMutation.mutate(duplicateItems(cards))}
+                    >
+                      {COPY.recycleAction(recycle)}
+                    </TertiaryButton>
+                  )}
+                  {recycleMutation.isError && (
+                    <p className="text-danger type-meta">{COPY.recycleFailed}</p>
+                  )}
+                </div>
+              )}
+              <div className="flex flex-wrap justify-center gap-3 max-md:w-full max-md:flex-nowrap">
+                <SecondaryLink
+                  to={PATHS.collection}
+                  className="w-60 max-md:w-auto max-md:min-w-0 max-md:flex-1"
+                >
+                  {COPY.toCollection}
+                </SecondaryLink>
+                {pack && (
+                  <GoldButton
+                    className="w-66 max-md:w-auto max-md:min-w-0 max-md:flex-1"
+                    disabled={!pack.available}
+                    onClick={() => navigate(PATHS.shop, { state: { reopen: pack.code } })}
+                  >
+                    {COPY.another(pack.price)}
+                  </GoldButton>
+                )}
+              </div>
+              <p className="text-text-muted type-meta">
+                {COPY.balance}{' '}
+                <b className="text-text">{recycleMutation.data?.balance ?? opening.balance}</b>{' '}
+                {SHOP_COPY.credits}
+              </p>
+            </>
           )}
-          <div className="flex flex-wrap justify-center gap-3">
-            <SecondaryLink to={PATHS.collection} className="w-60">
-              {COPY.toCollection}
-            </SecondaryLink>
-            {pack && (
-              <GoldButton
-                className="w-66"
-                disabled={!pack.available}
-                onClick={() => navigate(PATHS.shop, { state: { reopen: pack.code } })}
-              >
-                {COPY.another(pack.price)}
-              </GoldButton>
-            )}
-          </div>
-          <p className="text-text-muted type-meta">
-            {COPY.balance}{' '}
-            <b className="text-text">{recycleMutation.data?.balance ?? opening.balance}</b>{' '}
-            {SHOP_COPY.credits}
-          </p>
         </section>
       </div>
       {shouldUseMocks() && <MockDataNotice />}

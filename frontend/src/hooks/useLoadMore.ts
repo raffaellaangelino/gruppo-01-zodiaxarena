@@ -31,8 +31,10 @@ export function useLoadMore<T extends Element>(
   useEffect(() => {
     const target = ref.current
     if (!active || !target) return
-    // Il contenitore che scorre è il genitore della lista: lì si misura la vicinanza al fondo
-    const root = target.closest('ul, ol')
+    // Si misura la vicinanza al fondo dove si scorre: nella lista se scorre lei (pannello su
+    // desktop), altrimenti sullo schermo (su telefono scorre la pagina)
+    const list = target.closest('ul, ol')
+    const root = list && /(auto|scroll)/.test(getComputedStyle(list).overflowY) ? list : null
     const observer = new IntersectionObserver(
       (entries) => {
         if (entries.some((e) => e.isIntersecting)) loadRef.current()

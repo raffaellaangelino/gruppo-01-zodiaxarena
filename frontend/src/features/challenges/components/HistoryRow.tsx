@@ -1,3 +1,5 @@
+import { MEDIA } from '@/config/breakpoints'
+import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { matchPath } from '@/app/paths'
 import { PlayerAvatar } from '@/components/game/PlayerAvatar'
 import { Icon, type IconName } from '@/components/ui/Icon'
@@ -48,6 +50,60 @@ const when = (iso: string) => {
 export function HistoryRow({ item }: { item: MatchHistoryItem }) {
   const { opponent } = item
   const result = item.seen && item.result ? RESULT_VIEW[item.result] : null
+  const isPhone = !useMediaQuery(MEDIA.tablet)
+  const status =
+    result && item.result ? (
+      <span className={`flex items-center gap-1.5 type-meta-strong ${result.tone}`}>
+        <Icon name={result.icon} size={16} />
+        {COPY.result[item.result]}
+      </span>
+    ) : (
+      <span className="flex items-center gap-1.5 text-gold-bright type-meta-strong">
+        <Icon name="rotolo" size={16} />
+        {COPY.unseen}
+      </span>
+    )
+  const score = item.seen && item.finalHp && (
+    <>
+      <span aria-hidden="true">
+        {item.finalHp.me} – {item.finalHp.opponent}
+      </span>
+      <span className="sr-only">{COPY.hpLabel(item.finalHp.me, item.finalHp.opponent)}</span>
+    </>
+  )
+  const link = (size: 's' | 'm') => (
+    <TertiaryLink
+      size={size}
+      to={matchPath(item.id)}
+      icon="rotolo"
+      aria-label={
+        item.seen ? COPY.replayLabel(opponent.nickname) : COPY.watchLabel(opponent.nickname)
+      }
+    >
+      {item.seen ? COPY.replay : COPY.watch}
+    </TertiaryLink>
+  )
+
+  // Telefono (rev. 07/12): due righe. In alto avatar, nome ed esito con i PV a destra; sotto quando
+  // e come è finita, con il Rotolo a destra.
+  if (isPhone)
+    return (
+      <li className="relative grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 border-t border-line-soft py-3 motion-safe:animate-enter">
+        <PlayerAvatar player={opponent} size={36} />
+        <span className="flex min-w-0 flex-col">
+          <PlayerName nickname={opponent.nickname} />
+          {status}
+        </span>
+        <span className="text-text tabular-nums type-body-strong">{score}</span>
+        <span className="col-span-3 flex items-center gap-3">
+          <span className="min-w-0 flex-1 text-text-muted type-caption">
+            {when(item.playedAt)} · {item.seen ? howItEnded(item) : COPY.hidden}
+          </span>
+          <span className="shrink-0">{link('s')}</span>
+        </span>
+      </li>
+    )
+
   return (
     <li
       // relative: il testo per gli screen reader resta dentro la lista che scorre. Entra con una

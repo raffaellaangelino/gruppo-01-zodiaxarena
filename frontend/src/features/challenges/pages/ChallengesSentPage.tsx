@@ -44,7 +44,7 @@ export function ChallengesSentPage() {
           </div>
           {/* La lista entra nei margini del pannello con un'imbottitura uguale: a destra la barra di
               scorrimento sta verso la cornice, staccata dai pulsanti; a sinistra l'anello dell'avatar non si taglia */}
-          <ul className="mt-2 -mr-3 -ml-2 min-h-0 flex-1 overflow-y-auto overscroll-contain pr-3 pl-2">
+          <ul className="mt-2 -mr-3 -ml-2 min-h-0 flex-1 pr-3 pl-2 xl:overflow-y-auto xl:overscroll-contain">
             {items.map((challenge) => (
               <SentChallengeRow
                 key={challenge.id}

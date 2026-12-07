@@ -1,4 +1,8 @@
-import { Outlet } from 'react-router'
+import { useState } from 'react'
+import { Outlet, useLocation } from 'react-router'
+import { Dialog } from '@/components/overlay/Dialog'
+import { MEDIA } from '@/config/breakpoints'
+import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { PATHS } from '@/app/paths'
 import { PorticoBackdrop } from '@/components/layout/PorticoBackdrop'
 import { PageTabs } from '@/components/navigation/PageTabs'
@@ -20,7 +24,23 @@ import { PageHeader } from '@/components/layout/PageHeader'
 export function TradesLayout() {
   const toAnswer = useTrades('RECEIVED').filter((t) => t.status === 'PENDING').length
 
+  // Telefono e tablet (rev. 07/12, richiesta dell'utente): «Proponi uno scambio» apre un foglio con
+  // gli stessi contenuti del pannello, invece di portare giù fino alla ricerca
+  const isDesktop = useMediaQuery(MEDIA.desktop)
+  const [sheet, setSheet] = useState(false)
+  // Scelto l'amico si apre il tavolo: il foglio si chiude da solo quando cambia la pagina
+  const location = useLocation()
+  const [openedAt, setOpenedAt] = useState(location.key)
+  if (sheet && openedAt !== location.key) {
+    setSheet(false)
+    setOpenedAt(location.key)
+  }
+
   function startTrade() {
+    if (!isDesktop) {
+      setOpenedAt(location.key)
+      return setSheet(true)
+    }
     const field = document.getElementById(TRADE_SEARCH_ID)
     field?.scrollIntoView({ block: 'center', behavior: 'smooth' })
     field?.focus({ preventScroll: true })
@@ -48,14 +68,26 @@ export function TradesLayout() {
           </GoldButton>
         }
       />
-      <div className="mt-6 grid min-h-0 flex-1 gap-8 pb-4 xl:grid-cols-[minmax(0,1fr)_27rem] xl:pb-8">
+      <div className="mt-6 grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] gap-8 pb-4 xl:grid-cols-[minmax(0,1fr)_27rem] xl:pb-8">
         <div className="flex min-h-0 min-w-0 flex-col gap-6">
           <Outlet />
         </div>
-        <div className="flex min-h-0 flex-col">
-          <TradeWithPanel />
-        </div>
+        {isDesktop && (
+          <div className="flex min-h-0 flex-col">
+            <TradeWithPanel />
+          </div>
+        )}
       </div>
+      {sheet && !isDesktop && (
+        <Dialog
+          sheet
+          label={TRADES_COPY.tradeWith}
+          onClose={() => setSheet(false)}
+          className="max-w-[36rem]"
+        >
+          <TradeWithPanel inSheet />
+        </Dialog>
+      )}
     </main>
   )
 }

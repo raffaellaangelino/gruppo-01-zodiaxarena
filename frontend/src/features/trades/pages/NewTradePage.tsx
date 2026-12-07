@@ -210,7 +210,7 @@ export function NewTradePage() {
         ))}
       </div>
 
-      <div className="mt-3 grid min-h-0 flex-1 gap-6 xl:mt-4 xl:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
+      <div className="mt-3 grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] gap-6 xl:mt-4 xl:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
         <div className={`min-h-0 ${mobileSide === 'give' ? 'flex' : 'hidden'} flex-col xl:flex`}>
           <MySide
             side={give}
