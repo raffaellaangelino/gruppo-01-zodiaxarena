@@ -65,7 +65,6 @@ public class CollectionController {
     })
     public ResponseEntity<CollectionResponseDto> getCollection(
             @AuthenticationPrincipal AppUserPrincipal user) {
-        //TODO utenti devono poter chiamare solo i propri dati
         return ResponseEntity.ok(playerCardService.getCollection(user.userId()));
     }
 

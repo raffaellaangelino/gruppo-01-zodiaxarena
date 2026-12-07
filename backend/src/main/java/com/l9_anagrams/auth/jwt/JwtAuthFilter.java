@@ -51,8 +51,8 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 	private void authenticate(HttpServletRequest req, String token) {
 		try {
 			JwtService.AccessClaims claims = jwtService.parse(token);
-			// TODO legge l'utente da db ad ogni richiesta, possibile utilizzare cache o
-			// aggiungere i ruoli nel JWT
+			// Utente letto dal DB a ogni richiesta: serve per ruoli aggiornati e per chiudere i token
+			// emessi prima di un cambio di credenziali (con i ruoli nel JWT questo controllo si perde)
 			UserDetails user = userDetailsService.loadUserByUsername(claims.username());
 			// Token emesso prima di un cambio di password o email: sessione chiusa
 			if (user instanceof AppUserPrincipal principal

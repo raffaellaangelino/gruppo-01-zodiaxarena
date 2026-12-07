@@ -15,16 +15,17 @@ import org.springframework.mock.web.MockHttpServletResponse;
 
 import com.l9_anagrams.service.MutableClock;
 
-class NicknameRateLimitFilterTest {
+class IpRateLimitFilterTest {
 	private static final int LIMIT = 3;
 	private static final Duration WINDOW = Duration.ofMinutes(1);
 
 	private final MutableClock clock = new MutableClock(Instant.parse("2026-12-05T10:00:00Z"));
-	private final NicknameRateLimitFilter filter = new NicknameRateLimitFilter(LIMIT, WINDOW, clock);
+	private final IpRateLimitFilter filter = new IpRateLimitFilter("GET", IpRateLimitFilter.NICKNAME_AVAILABLE_PATH,
+			LIMIT, WINDOW, clock);
 
 	private static MockHttpServletRequest check(String ip) {
-		MockHttpServletRequest request = new MockHttpServletRequest("GET", NicknameRateLimitFilter.PATH);
-		request.setRequestURI(NicknameRateLimitFilter.PATH);
+		MockHttpServletRequest request = new MockHttpServletRequest("GET", IpRateLimitFilter.NICKNAME_AVAILABLE_PATH);
+		request.setRequestURI(IpRateLimitFilter.NICKNAME_AVAILABLE_PATH);
 		request.setParameter("nickname", "Lyra");
 		request.setRemoteAddr(ip);
 		return request;
@@ -125,6 +126,30 @@ class NicknameRateLimitFilterTest {
 		MockHttpServletRequest request = check("203.0.113.9");
 		request.addHeader("X-Real-IP", "198.51.100.99");
 		assertFalse(passes(request));
+	}
+
+	@Test
+	void otherMethodsOnTheSamePathAreNotLimited() throws Exception {
+		for (int i = 0; i <= LIMIT; i++) {
+			MockHttpServletRequest request = check("10.0.0.1");
+			request.setMethod("POST");
+			assertTrue(passes(request));
+		}
+	}
+
+	@Test
+	void everyFilterHasItsOwnCounters() throws Exception {
+		IpRateLimitFilter reset = new IpRateLimitFilter("POST", IpRateLimitFilter.PASSWORD_RESET_PATH,
+				LIMIT, WINDOW, clock);
+		for (int i = 0; i <= LIMIT; i++) {
+			passes(check("10.0.0.1"));
+		}
+		MockHttpServletRequest request = new MockHttpServletRequest("POST", IpRateLimitFilter.PASSWORD_RESET_PATH);
+		request.setRequestURI(IpRateLimitFilter.PASSWORD_RESET_PATH);
+		request.setRemoteAddr("10.0.0.1");
+		MockFilterChain chain = new MockFilterChain();
+		reset.doFilter(request, new MockHttpServletResponse(), chain);
+		assertTrue(chain.getRequest() != null);
 	}
 
 	@Test

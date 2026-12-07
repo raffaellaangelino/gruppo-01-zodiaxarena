@@ -35,6 +35,7 @@ class PasswordResetServiceTest {
 
 	private static final Instant NOW = Instant.parse("2026-12-02T10:00:00Z");
 	private static final Duration TTL = Duration.ofMinutes(30);
+	private static final Duration COOLDOWN = Duration.ofMinutes(1);
 	private static final String EMAIL = "lyra@example.com";
 
 	private final PasswordResetTokenRepo tokenRepo = mock(PasswordResetTokenRepo.class);
@@ -47,7 +48,8 @@ class PasswordResetServiceTest {
 
 	@BeforeEach
 	void setUp() {
-		PasswordResetProperties props = new PasswordResetProperties(TTL, "no-reply@zodiax.test", "http://localhost:8080");
+		PasswordResetProperties props = new PasswordResetProperties(TTL, "no-reply@zodiax.test", "http://localhost:8080",
+				COOLDOWN);
 		service = new PasswordResetService(tokenRepo, appUserRepo, passwordEncoder, mailer, sessionRevoker, props,
 				Clock.fixed(NOW, ZoneOffset.UTC));
 		user = new AppUser();
@@ -75,6 +77,18 @@ class PasswordResetServiceTest {
 		assertEquals(user, saved.getValue().getAppUser());
 		assertEquals(NOW, saved.getValue().getCreatedAt());
 		assertEquals(NOW.plus(TTL), saved.getValue().getExpiresAt());
+	}
+
+	@Test
+	void requestWithinTheCooldownKeepsTheTokenAndSendsNothing() {
+		when(appUserRepo.findByEmail(EMAIL)).thenReturn(Optional.of(user));
+		when(tokenRepo.existsByAppUserIdAndCreatedAtAfter(7L, NOW.minus(COOLDOWN))).thenReturn(true);
+
+		service.request(EMAIL);
+
+		verify(tokenRepo, never()).deleteAllByUser(anyLong());
+		verify(tokenRepo, never()).save(any());
+		verify(mailer, never()).send(anyString(), anyString());
 	}
 
 	@Test

@@ -59,8 +59,9 @@ public class TrainingService {
 	}
 
 	@Transactional(readOnly = true)
-	public TrainingMatchResponseDto play(String email, Long deckId) {
-		Player challenger = playerRepo.findByAppUserEmail(email)
+	public TrainingMatchResponseDto play(Long userId, Long deckId) {
+		// player.id = appUser.id (@MapsId)
+		Player challenger = playerRepo.findById(userId)
 				.orElseThrow(() -> new ResourceNotFoundException("Giocatore non trovato per l'utente corrente"));
 		ChallengeDeckSnapshot challengerDeck = deckService.snapshotOwnedDeck(challenger, deckId);
 

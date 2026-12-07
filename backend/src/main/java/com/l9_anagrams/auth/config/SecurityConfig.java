@@ -24,7 +24,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 
 import com.l9_anagrams.auth.csrf.OriginCheckFilter;
 import com.l9_anagrams.auth.jwt.JwtAuthFilter;
-import com.l9_anagrams.auth.ratelimit.NicknameRateLimitFilter;
+import com.l9_anagrams.auth.ratelimit.IpRateLimitFilter;
 import com.l9_anagrams.exception.ApiErrorCode;
 import com.l9_anagrams.exception.ApiErrorResponse;
 
@@ -100,9 +100,13 @@ public class SecurityConfig {
 								writeError(response, HttpStatus.FORBIDDEN, ApiErrorCode.FORBIDDEN, "Access denied");
 							}
 						}))
-				.addFilterBefore(new NicknameRateLimitFilter(
+				.addFilterBefore(new IpRateLimitFilter("GET", IpRateLimitFilter.NICKNAME_AVAILABLE_PATH,
 						securityProperties.nicknameRateLimit(),
 						securityProperties.nicknameRateWindow(),
+						clock.getIfAvailable(Clock::systemUTC)), UsernamePasswordAuthenticationFilter.class)
+				.addFilterBefore(new IpRateLimitFilter("POST", IpRateLimitFilter.PASSWORD_RESET_PATH,
+						securityProperties.passwordResetRateLimit(),
+						securityProperties.passwordResetRateWindow(),
 						clock.getIfAvailable(Clock::systemUTC)), UsernamePasswordAuthenticationFilter.class)
 				.addFilterBefore(new OriginCheckFilter(securityProperties.allowedOrigins()),
 						UsernamePasswordAuthenticationFilter.class)

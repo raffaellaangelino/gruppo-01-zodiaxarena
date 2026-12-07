@@ -51,7 +51,7 @@ class TrainingNoRewardsTest {
 		planet.setId(1L);
 		Sign sign = new Sign("Bilancia", SignType.AIR, 10, 10);
 		sign.setId(1L);
-		when(playerRepo.findByAppUserEmail("p1@test.it")).thenReturn(Optional.of(player));
+		when(playerRepo.findById(1L)).thenReturn(Optional.of(player));
 		when(deckService.snapshotOwnedDeck(player, 5L)).thenReturn(new ChallengeDeckSnapshot());
 		when(planetRepo.findByName(anyString())).thenReturn(Optional.of(planet));
 		when(signRepo.findByName(anyString())).thenReturn(Optional.of(sign));
@@ -60,7 +60,7 @@ class TrainingNoRewardsTest {
 		when(engineClient.playMatch(any(), any(), any()))
 				.thenReturn(JSON.readTree("{\"outcome\": \"PLAYER_A_WINS\", \"reason\": \"KO\", \"log\": []}"));
 
-		training.play("p1@test.it", 5L);
+		training.play(1L, 5L);
 
 		verify(playerRepo, never()).findByForUpdate(anyLong());
 		verify(playerRepo, never()).addCredits(anyLong(), anyLong());

@@ -119,7 +119,7 @@ concordato con il team.
 |---|---|---|---|
 | 6.1 | ✅ **409 su salvataggi contemporanei** | Se due richieste salvano lo stesso mazzo insieme, `@Version` blocca la seconda con `ObjectOptimisticLockingFailureException`. **Fatto:** l'advice risponde 409 invece di 500. Manca il codice di errore, da concordare insieme al formato `ApiError` (punto 4). | Fatto (codice da concordare) |
 | 6.2 | **Copie bloccate per gli scambi** | Il PDF dice che dal database si vede se una copia è bloccata per gli scambi. Da decidere se una copia in uno scambio aperto può entrare in un mazzo. Dipende da come verranno fatti gli scambi. | Dopo |
-| 6.3 | **Cancellazione di un mazzo usato in una sfida** | Lasciato come TODO in `deleteDeck`. Da fare quando esisteranno le sfide (§7). | Dopo |
+| 6.3 | ✅ Cancellazione di un mazzo usato in una sfida | Non serve un blocco: la sfida usa la copia del mazzo fatta alla creazione (`ChallengeDeckSnapshot`), quindi cancellare il mazzo non la tocca. | Fatto |
 | 6.4 | Query mirata per il possesso | Oggi si carica tutta la collezione del giocatore. Per collezioni grandi conviene un metodo nuovo in `PlayerCardRepo`. | Dopo |
 
 ---
