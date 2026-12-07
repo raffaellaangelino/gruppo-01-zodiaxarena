@@ -42,6 +42,8 @@ export function lastDayLabel(iso: string): string {
 /** I testi della pagina Missioni. */
 export const MISSIONS_COPY = {
   title: 'Missioni',
+  /** Telefono: le schede in cima alla pagina. */
+  tabs: { label: 'Missioni per periodo', day: 'Oggi', week: 'Settimana', special: 'Speciali' },
   daily: 'Del giorno',
   weekly: 'Della settimana',
   special: 'Sfida speciale',

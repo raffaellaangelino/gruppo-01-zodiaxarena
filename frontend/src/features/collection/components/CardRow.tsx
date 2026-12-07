@@ -122,6 +122,8 @@ export function CardRow({ label, children }: CardRowProps) {
     el.scrollTo({ left: Math.max(0, target), behavior: 'smooth' })
   }
 
+  // Con il dito le frecce non servono (si trascina, e la carta che sporge dice che c'è altro):
+  // coprirebbero proprio quella carta
   const arrow = (direction: 1 | -1) => {
     const disabled = direction === -1 ? edges.start : edges.end
     return (
@@ -130,7 +132,7 @@ export function CardRow({ label, children }: CardRowProps) {
         onClick={() => page(direction)}
         disabled={disabled}
         aria-label={`${direction === -1 ? 'Carte precedenti' : 'Carte successive'} di ${label}`}
-        className={`absolute top-1/2 z-10 -translate-y-1/2 cursor-pointer rounded-full border-0 bg-transparent p-0 transition-opacity disabled:pointer-events-none disabled:opacity-0 ${
+        className={`absolute top-1/2 z-10 -translate-y-1/2 cursor-pointer rounded-full border-0 bg-transparent p-0 transition-opacity disabled:pointer-events-none disabled:opacity-0 pointer-coarse:hidden ${
           direction === -1 ? '-left-2 xl:-left-4' : '-right-2 xl:-right-4'
         }`}
       >
@@ -150,7 +152,7 @@ export function CardRow({ label, children }: CardRowProps) {
       {arrow(-1)}
       <ul
         ref={scroller}
-        className="grid [scrollbar-width:none] auto-cols-[calc((100%-2*0.75rem)/2.4)] grid-flow-col gap-x-3 overflow-x-auto overflow-y-hidden overscroll-x-contain pt-5 pb-4 sm:auto-cols-[calc((100%-3*0.75rem)/4)] xl:auto-cols-[calc((100%-5*1.25rem)/6)] xl:gap-x-5 pointer-coarse:snap-x pointer-coarse:snap-mandatory [&::-webkit-scrollbar]:hidden pointer-coarse:[&>li]:snap-start"
+        className="grid [scrollbar-width:none] auto-cols-[calc((100%-3*0.625rem)/3.3)] grid-flow-col gap-x-2.5 overflow-x-auto overflow-y-hidden overscroll-x-contain pt-5 pb-4 sm:auto-cols-[calc((100%-3*0.75rem)/4)] sm:gap-x-3 xl:auto-cols-[calc((100%-5*1.25rem)/6)] xl:gap-x-5 pointer-coarse:snap-x pointer-coarse:snap-mandatory [&::-webkit-scrollbar]:hidden pointer-coarse:[&>li]:snap-start"
       >
         {children}
       </ul>

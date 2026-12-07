@@ -270,6 +270,25 @@
 }
 
 /* =====================================================================
+   Area di tocco: almeno 44 × 44 px (minimo per il dito) senza cambiare il
+   disegno. Uno strato invisibile si allarga oltre i bordi solo quanto
+   manca: un elemento già grande non cambia. Vale solo con il dito
+   (pointer: coarse); l'elemento deve poter contenere un figlio assoluto
+   (relative o già posizionato). Uso: link «›», icone, schede, filtri.
+   ===================================================================== */
+
+@utility hit-area {
+  @media (pointer: coarse) {
+    &::before {
+      content: '';
+      position: absolute;
+      inset-block: min(0px, calc((100% - 2.75rem) / 2));
+      inset-inline: min(0px, calc((100% - 2.75rem) / 2));
+    }
+  }
+}
+
+/* =====================================================================
    Scala tipografica: una classe per livello (famiglia, peso, misura,
    interlinea, spaziatura e maiuscolo insieme). Le varianti -m sono per
    il mobile. Regole d'uso in design/system/FOUNDATIONS.md §3.

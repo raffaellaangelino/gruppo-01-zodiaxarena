@@ -103,7 +103,7 @@ export function RoundTrack({ turn, round, total, onSeekRound, cut = false }: Rou
           aria-label={COPY.goToRound(i + 1)}
           aria-current={i + 1 === round ? 'step' : undefined}
           onClick={() => onSeekRound(i + 1)}
-          className="absolute top-0 h-6 -translate-x-1/2 cursor-pointer rounded-full border-0 bg-transparent p-0"
+          className="hit-area absolute top-0 h-6 -translate-x-1/2 cursor-pointer rounded-full border-0 bg-transparent p-0"
           style={{ left: i * gap + 12, width: hit }}
         />
       ))}

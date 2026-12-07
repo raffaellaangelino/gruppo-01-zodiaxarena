@@ -25,14 +25,17 @@ export interface PageTabsProps {
  */
 export function PageTabs({ tabs, label }: PageTabsProps) {
   return (
-    <nav aria-label={label} className="flex gap-7 overflow-x-auto">
+    <nav
+      aria-label={label}
+      className="flex [scrollbar-width:none] gap-4 overflow-x-auto max-[22.5rem]:gap-3 sm:gap-7 [&::-webkit-scrollbar]:hidden"
+    >
       {tabs.map((tab) => (
         <NavLink
           key={tab.to}
           to={tab.to}
           end
           className={({ isActive }) =>
-            `relative inline-flex shrink-0 items-center gap-2 py-2 type-button tracking-[0.12em] uppercase no-underline ${isActive ? 'text-nav-ink-active' : 'text-tab-ink hover:text-text'}`
+            `relative inline-flex min-h-11 shrink-0 items-center gap-2 py-2 type-button tracking-[0.08em] uppercase no-underline max-[22.5rem]:text-[0.8125rem] max-[22.5rem]:tracking-[0.04em] sm:tracking-[0.12em] xl:min-h-0 xl:py-2 ${isActive ? 'text-nav-ink-active' : 'text-tab-ink hover:text-text'}`
           }
         >
           {({ isActive }) => (

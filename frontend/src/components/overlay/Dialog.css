@@ -25,15 +25,49 @@
     overflow-y: auto;
   }
 
-  /* Mobile: a tutto schermo, il contenuto scorre */
+  /* Mobile (rev. 07/12, richiesta dell'utente): una carta al centro, staccata dai bordi di 12 px
+     con la cornice visibile su tutti i lati, alta quanto il contenuto; scorre dentro solo se serve */
   @media (width < 48rem) {
-    .dialog,
+    .dialog {
+      max-width: none;
+      width: calc(100% - 1.5rem);
+      height: fit-content;
+      max-height: calc(100dvh - 1.5rem);
+    }
     .dialog__panel,
     .dialog__body {
       max-width: none;
       width: 100%;
-      height: 100dvh;
-      max-height: 100dvh;
+      height: auto;
+      max-height: calc(100dvh - 1.5rem);
+    }
+
+    /* Foglio: attaccato in basso, alto quanto il contenuto (al massimo il 90% dello schermo) */
+    .dialog.dialog--sheet {
+      margin: auto 0 0;
+      width: 100%;
+      height: fit-content; /* auto allungherebbe il <dialog> a tutto lo schermo */
+      max-height: 90dvh;
+      animation: za-sheet-in var(--za-dur-slow) var(--za-ease-out) both;
+    }
+    .dialog--sheet .dialog__panel,
+    .dialog--sheet .dialog__body {
+      height: auto;
+      max-height: 90dvh;
+    }
+    .dialog--sheet .dialog__body {
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+  }
+
+  @keyframes za-sheet-in {
+    from {
+      transform: translateY(100%);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .dialog.dialog--sheet {
+      animation: none;
     }
   }
 }

@@ -55,7 +55,7 @@ export function RematchPanel({ opponents, className = '' }: RematchPanelProps) {
                   {pending ? (
                     <Link
                       to={pending.direction === 'SENT' ? PATHS.challengesSent : PATHS.challenges}
-                      className="flex items-center gap-1.5 whitespace-nowrap text-text-muted no-underline type-meta-strong hover:text-text"
+                      className="hit-area relative flex items-center gap-1.5 whitespace-nowrap text-text-muted no-underline type-meta-strong hover:text-text"
                     >
                       <Icon name="scadenza" size={16} />
                       {CHALLENGES_COPY.pendingWith} ›

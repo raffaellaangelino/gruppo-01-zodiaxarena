@@ -35,7 +35,7 @@ export function PackConfirmDialog({
 }: PackConfirmDialogProps) {
   const [from, to] = COPY.balance(balance, balance - pack.price)
   return (
-    <Dialog label={COPY.title(pack.name)} onClose={onClose} className="max-w-[45rem]">
+    <Dialog sheet label={COPY.title(pack.name)} onClose={onClose} className="max-w-[45rem]">
       <div className="flex flex-col items-center gap-8 px-6 py-8 md:flex-row md:px-12 md:py-10">
         <img
           src={packArt(pack.code)}

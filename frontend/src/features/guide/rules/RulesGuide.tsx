@@ -205,11 +205,12 @@ export function RulesGuide({ variant }: RulesGuideProps) {
           <div className="flex flex-col gap-6 xl:min-h-0 xl:flex-[0_1_auto]">
             <Chapter key={chapter.id} id={chapter.id} />
           </div>
-          <footer className="mt-1 flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-line-soft pt-3">
+          {/* Telefono: Indietro e Continua fermi in fondo, affiancati, sotto il pollice */}
+          <footer className="max-sm:backdrop-blur-sm mt-1 flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-line-soft pt-3 max-sm:sticky max-sm:bottom-[var(--shell-bottom,0px)] max-sm:z-10 max-sm:-mx-4 max-sm:flex-nowrap max-sm:bg-bg-deep/95 max-sm:px-4 max-sm:pb-3">
             <SecondaryButton
               onClick={() => show(cur - 1)}
               disabled={cur === 0}
-              className="w-44 max-sm:order-2 max-sm:w-full"
+              className="w-44 max-sm:w-auto max-sm:min-w-0 max-sm:flex-1"
             >
               Indietro
             </SecondaryButton>
@@ -217,12 +218,15 @@ export function RulesGuide({ variant }: RulesGuideProps) {
             {last ? (
               <GoldLink
                 to={variant === 'game' ? newChallengePath() : PATHS.register}
-                className="w-64 max-sm:w-full"
+                className="w-64 max-sm:w-auto max-sm:min-w-0 max-sm:flex-[2]"
               >
                 {variant === 'game' ? 'Lancia una sfida' : 'Gioca gratis'}
               </GoldLink>
             ) : (
-              <GoldButton onClick={() => show(cur + 1)} className="w-64 max-sm:w-full">
+              <GoldButton
+                onClick={() => show(cur + 1)}
+                className="w-64 max-sm:w-auto max-sm:min-w-0 max-sm:flex-[2]"
+              >
                 {CHAPTERS[cur + 1].part !== chapter.part ? 'Inizia la Parte 2' : 'Continua'}
               </GoldButton>
             )}
@@ -231,7 +235,7 @@ export function RulesGuide({ variant }: RulesGuideProps) {
       </div>
 
       {menu && (
-        <Dialog label="Capitoli" onClose={() => setMenu(false)} className="max-w-[26rem]">
+        <Dialog sheet label="Capitoli" onClose={() => setMenu(false)} className="max-w-[26rem]">
           <div className="flex flex-col gap-4 p-6">
             <h2 className="type-h2 text-text">Capitoli</h2>
             {index((i) => {
@@ -388,18 +392,18 @@ function Chapter({ id }: { id: string }) {
     case 'benvenuto':
       return (
         <div className={twoCols}>
-          <div className="relative flex h-60 justify-center overflow-x-clip sm:h-80">
+          <div className="relative flex h-44 justify-center overflow-x-clip sm:h-80">
             <Creature
               p="Luna"
               s="Pesci"
-              className="absolute top-4 w-32 -translate-x-[78%] -rotate-10 sm:w-44"
+              className="absolute top-3 w-24 -translate-x-[78%] -rotate-10 sm:top-4 sm:w-44"
             />
             <Creature
               p="Giove"
               s="Sagittario"
-              className="absolute top-4 w-32 translate-x-[78%] rotate-10 sm:w-44"
+              className="absolute top-3 w-24 translate-x-[78%] rotate-10 sm:top-4 sm:w-44"
             />
-            <Creature p="Sole" s="Leone" className="absolute top-0 z-1 w-32 sm:w-44" />
+            <Creature p="Sole" s="Leone" className="absolute top-0 z-1 w-24 sm:w-44" />
           </div>
           <Points
             items={[
@@ -456,7 +460,7 @@ function CardAnatomy() {
         <Creature
           p="Marte"
           s="Leone"
-          className="w-[min(20rem,78vw)] xl:w-[clamp(10rem,calc((100dvh-27rem)*0.714),18rem)]"
+          className="w-[min(11.5rem,50vw)] sm:w-[min(20rem,78vw)] xl:w-[clamp(10rem,calc((100dvh-27rem)*0.714),18rem)]"
         />
         <div className="flex max-w-[24rem] flex-wrap justify-center gap-2">
           {HS.map((x, i) => (
@@ -643,6 +647,7 @@ function DeckBuilder() {
 
       {picking && (
         <Dialog
+          sheet
           label={picking === 'asc' ? 'Scegli l’Ascendente' : `${picking}: scegli il segno`}
           onClose={() => setPicking(null)}
           className="max-w-[48rem]"
@@ -725,7 +730,7 @@ function Battle() {
         <span aria-hidden="true" className="h-2" />
         {x ? (
           // Il danno compare sopra la carta, al centro, e sale sfumando (come i numeri di danno)
-          <div className="relative mx-auto w-full max-w-[14rem] xl:max-w-[clamp(8rem,calc((100dvh-29rem)*0.714),14rem)]">
+          <div className="relative mx-auto w-full max-w-[10rem] sm:max-w-[14rem] xl:max-w-[clamp(8rem,calc((100dvh-29rem)*0.714),14rem)]">
             <Creature key={`${hits}-${who}`} p={x.p} s={x.s} dead={x.dead} hit={anim && !!x.hit} />
             {anim && x.hit && (
               <span
@@ -737,7 +742,7 @@ function Battle() {
             )}
           </div>
         ) : (
-          <div className="mx-auto grid aspect-[5/7] w-full max-w-[14rem] place-items-center rounded-[5.5%] border border-dashed border-line bg-surface/60 xl:max-w-[clamp(8rem,calc((100dvh-29rem)*0.714),14rem)]">
+          <div className="mx-auto grid aspect-[5/7] w-full max-w-[10rem] place-items-center rounded-[5.5%] border border-dashed border-line bg-surface/60 sm:max-w-[14rem] xl:max-w-[clamp(8rem,calc((100dvh-29rem)*0.714),14rem)]">
             <span className="text-text-muted type-meta">mazzo</span>
           </div>
         )}
@@ -1046,7 +1051,7 @@ function BonusBuilder() {
             <Creature
               p={p}
               s={s}
-              className="w-[min(11rem,38vw)] xl:w-[clamp(7rem,calc((100dvh-42rem)*0.714),11rem)]"
+              className="w-[min(9rem,32vw)] sm:w-[min(11rem,38vw)] xl:w-[clamp(7rem,calc((100dvh-42rem)*0.714),11rem)]"
             />
             {/* Il posto dei dadi c'è sempre: comparendo per l'Aria non sposta nulla */}
             <TertiaryButton
@@ -1199,7 +1204,7 @@ function Elements() {
     <div className={twoCols}>
       <div className="flex flex-col gap-2">
         <svg
-          className="mx-auto block w-full max-w-[24rem]"
+          className="mx-auto block w-full max-w-[17rem] sm:max-w-[24rem]"
           viewBox="0 0 360 300"
           aria-labelledby="ciclo-elementi"
         >

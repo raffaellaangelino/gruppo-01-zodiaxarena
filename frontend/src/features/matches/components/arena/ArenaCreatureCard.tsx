@@ -137,6 +137,15 @@ export interface ArenaCreatureCardProps {
   motion?: CardMotion
   /** Larghezza della carta (l'altezza segue il 5:7). */
   className?: string
+  /**
+   * Dove stanno nome e bonus: sotto la carta (desktop) oppure a fianco, prima o dopo (telefono,
+   * dove le carte si fronteggiano in verticale e lo spazio è in larghezza).
+   */
+  infoSide?: 'below' | 'start' | 'end'
+  /** Direzione dello scatto del colpo: verso il centro in orizzontale, oppure in su o in giù. */
+  lungeAxis?: 'x' | 'up' | 'down'
+  /** Dove sta la piastra di chi perde i PV, per il volo del danno (predefinito: dal lato). */
+  plateDirection?: 'up' | 'down'
 }
 
 /**
@@ -158,6 +167,9 @@ export function ArenaCreatureCard({
   side = 'left',
   motion = NO_MOTION,
   className = '',
+  infoSide = 'below',
+  lungeAxis = 'x',
+  plateDirection,
 }: ArenaCreatureCardProps) {
   const imageUrl = useMatchCardImage(creature.card)
   const { animate, speed, runKey } = useReplayMotion()
@@ -214,7 +226,13 @@ export function ArenaCreatureCard({
     lungeRef,
     [
       { transform: 'none' },
-      { transform: `translateX(${inward * 12}%) rotate(${inward * 2}deg)`, offset: 0.5 },
+      {
+        transform:
+          lungeAxis === 'x'
+            ? `translateX(${inward * 12}%) rotate(${inward * 2}deg)`
+            : `translateY(${lungeAxis === 'up' ? -10 : 10}%) scale(1.04)`,
+        offset: 0.5,
+      },
       { transform: 'none' },
     ],
     { run: motion.lunge, duration: MOTION.clash.lunge, easing: EASE_INOUT },
@@ -235,8 +253,11 @@ export function ArenaCreatureCard({
     { run: motion.hit !== null, delay: MOTION.clash.impact, duration: 420, easing: EASE_OUT },
   )
   // Danno in eccesso: vola dalla carta verso la piastra di chi perde i PV.
-  const towardPlate =
-    typeof window !== 'undefined' && window.matchMedia('(min-width: 80rem)').matches
+  const towardPlate = plateDirection
+    ? plateDirection === 'up'
+      ? '-9rem'
+      : '9rem'
+    : typeof window !== 'undefined' && window.matchMedia('(min-width: 80rem)').matches
       ? '-9rem'
       : side === 'left'
         ? '9rem'
@@ -289,7 +310,7 @@ export function ArenaCreatureCard({
           card.name,
         )}
         onClick={() => onToggleStat(stat)}
-        className={`absolute top-[78.29%] aspect-square w-[23.1%] -translate-1/2 cursor-pointer rounded-full border-0 bg-transparent p-0 ${position} ${
+        className={`hit-area absolute top-[78.29%] aspect-square w-[23.1%] -translate-1/2 cursor-pointer rounded-full border-0 bg-transparent p-0 ${position} ${
           openStat === stat
             ? 'shadow-[0_0_0_2px_var(--za-clasp-light),0_0_16px_rgba(255,231,160,0.7)]'
             : ''
@@ -300,9 +321,16 @@ export function ArenaCreatureCard({
     )
   }
 
+  const beside = infoSide !== 'below'
   return (
-    <div className={`flex flex-col items-center gap-2 text-center xl:gap-3 ${className}`}>
-      <div ref={lungeRef} className="relative w-full">
+    <div
+      className={
+        beside
+          ? `flex items-center gap-3 ${infoSide === 'start' ? 'flex-row-reverse text-right' : 'text-left'}`
+          : `flex flex-col items-center gap-2 text-center xl:gap-3 ${className}`
+      }
+    >
+      <div ref={lungeRef} className={`relative ${beside ? `shrink-0 ${className}` : 'w-full'}`}>
         <div
           key={card.name}
           ref={cardRef}
@@ -346,14 +374,26 @@ export function ArenaCreatureCard({
           </span>
         )}
       </div>
-      <div className="flex w-full flex-col items-center gap-1 text-shadow-scene xl:w-72">
+      <div
+        className={`flex flex-col gap-1 text-shadow-scene ${
+          beside
+            ? `min-w-0 flex-1 ${infoSide === 'start' ? 'items-end' : 'items-start'}`
+            : 'w-full items-center xl:w-72'
+        }`}
+      >
         <p
           className={`leading-tight font-display text-[0.9375rem] font-bold sm:type-h3 ${fallen ? 'text-text-muted' : 'text-text'}`}
         >
           {card.name}
         </p>
         {bonuses.length > 0 && (
-          <p className="flex flex-wrap justify-center gap-x-2 gap-y-0.5 text-[0.75rem] font-extrabold text-gold-bright xl:gap-x-3">
+          <p
+            className={`flex gap-x-2 gap-y-0.5 text-[0.75rem] font-extrabold text-gold-bright xl:gap-x-3 ${
+              beside
+                ? `flex-col ${infoSide === 'start' ? 'items-end' : 'items-start'}`
+                : 'flex-wrap justify-center'
+            }`}
+          >
             {bonuses.map((b, i) => (
               <BonusChip key={b} text={b} index={i} run={motion.entering} />
             ))}

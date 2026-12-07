@@ -20,6 +20,7 @@ import { ElementBalance } from '@/features/decks/components/ElementBalance'
 import { FactionBand } from '@/features/decks/components/FactionBand'
 import { SkyPicker } from '@/features/decks/components/SkyPicker'
 import { SkySlotTile } from '@/features/decks/components/SkySlotTile'
+import { SkySlotCard } from '@/features/decks/components/SkySlotCard'
 import { SkyWarnings } from '@/features/decks/components/SkyWarnings'
 import { SKY_COPY } from '@/features/decks/messages'
 import {
@@ -157,6 +158,7 @@ export function SkyPage() {
 
       {deleting && (
         <Dialog
+          sheet
           label={COPY.deleteTitle(deleting.name)}
           onClose={() => setDeleting(null)}
           className="max-w-[30rem]"
@@ -173,7 +175,7 @@ export function SkyPage() {
                   : COPY.deleteFailed}
               </p>
             )}
-            <div className="flex flex-wrap items-center justify-end gap-3">
+            <div className="flex flex-wrap items-center justify-end gap-3 max-sm:flex-nowrap max-sm:[&>*]:min-w-0 max-sm:[&>*]:flex-1">
               <SecondaryButton onClick={() => setDeleting(null)} className="w-36">
                 {COPY.cancel}
               </SecondaryButton>
@@ -314,6 +316,7 @@ function SkyEditor({
   const catalog = useCatalog()
   const { owned } = useCollection()
   const isDesktop = useMediaQuery(MEDIA.desktop)
+  const isTablet = useMediaQuery(MEDIA.tablet)
   const [placed] = useState(() => placeCard(saved.slots, incoming, catalog, owned))
   const [name, setName] = useState(saved.name)
   const [slots, setSlots] = useState<SkySlots>(placed?.slots ?? saved.slots)
@@ -446,7 +449,9 @@ function SkyEditor({
   return (
     // Su desktop la pagina sta in uno schermo: la riga del titolo (con Annulla e Salva) resta
     // ferma, sotto scorrono Fazione, caselle, avvisi ed equilibrio; il selettore è alto quanto lo spazio
-    <div className="mt-8 grid gap-7 pb-10 xl:min-h-0 xl:flex-1 xl:grid-cols-[minmax(0,1fr)_30rem] xl:pb-8">
+    <div
+      className={`mt-8 grid gap-7 max-md:mt-5 xl:min-h-0 ${dirty && !isDesktop ? 'pb-24' : 'pb-4 md:pb-10'} xl:flex-1 xl:grid-cols-[minmax(0,1fr)_30rem] xl:pb-8`}
+    >
       <div className="flex min-w-0 flex-col gap-4 xl:min-h-0">
         <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-3">
           {editingName ? (
@@ -468,7 +473,7 @@ function SkyEditor({
                 type="button"
                 aria-label={COPY.rename}
                 onClick={() => setEditingName(true)}
-                className="flex size-8 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent text-gold-bright"
+                className="hit-area relative flex size-8 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent text-gold-bright"
               >
                 <Icon name="modifica" size={16} />
               </button>
@@ -496,11 +501,21 @@ function SkyEditor({
                   ? COPY.saved
                   : ''}
           </span>
-          <span className="flex flex-wrap items-center gap-3 max-sm:w-full xl:ml-auto">
+          {/* Su desktop Annulla e Salva stanno nella riga del titolo; sotto i 1280 px in una barra
+              ferma in fondo, sopra la navigazione, che compare solo con modifiche da salvare */}
+          <span
+            className={
+              isDesktop
+                ? 'ml-auto flex items-center gap-3'
+                : dirty
+                  ? 'backdrop-blur-sm fixed inset-x-0 bottom-(--shell-bottom) z-30 flex items-center gap-3 border-t border-line-soft bg-bg-deep/95 px-4 py-3 motion-safe:animate-enter md:justify-end'
+                  : 'hidden'
+            }
+          >
             <SecondaryButton
               onClick={cancel}
               disabled={!dirty || save.isPending}
-              className="w-32 max-sm:flex-1"
+              className="w-32 max-md:flex-1"
             >
               {COPY.cancel}
             </SecondaryButton>
@@ -508,7 +523,7 @@ function SkyEditor({
               onClick={submit}
               disabled={!dirty}
               busy={save.isPending}
-              className="w-32 max-sm:flex-1"
+              className="w-32 max-md:flex-1"
             >
               {save.isPending ? COPY.saving : COPY.save}
             </GoldButton>
@@ -517,9 +532,26 @@ function SkyEditor({
         {saveError && <InlineError message={saveError} onRetry={submit} />}
 
         <div className="flex flex-col gap-4 xl:-mx-4 xl:-mt-2 xl:min-h-0 xl:flex-1 xl:[scrollbar-width:none] xl:overflow-y-auto xl:overscroll-contain xl:px-4 xl:pt-4 xl:pb-3 xl:[&::-webkit-scrollbar]:hidden">
-          <FactionBand faction={faction} benefiting={benefiting} />
+          <FactionBand faction={faction} benefiting={benefiting} compact={!isTablet} />
 
-          <ul className="grid gap-3 md:grid-cols-2">
+          {/* Telefono: le otto caselle come un mazzo, griglia 4 × 2 (prima una lista lunga 1700 px) */}
+          {!isTablet && (
+            <ul className="grid grid-cols-4 gap-x-2 gap-y-2">
+              {SKY_LAYOUT.map((slot) => (
+                <li key={slot} className="min-w-0">
+                  <SkySlotCard
+                    slot={slot}
+                    card={cards[slot]}
+                    bonus={bonusOf(slot)}
+                    ascendantTargets={slot === 'ASCENDANT' ? ascendantTargets.length : 0}
+                    onSelect={() => open(slot)}
+                  />
+                </li>
+              ))}
+            </ul>
+          )}
+
+          <ul className="grid gap-3 max-md:hidden md:grid-cols-2">
             {SKY_LAYOUT.map((slot) => (
               <li key={slot}>
                 <SkySlotTile
@@ -541,7 +573,7 @@ function SkyEditor({
             />
           )}
           <SkyWarnings warnings={warnings} serverProblems={serverProblems} onFix={fix} />
-          <ElementBalance counts={counts} complete={creaturesComplete} />
+          <ElementBalance counts={counts} complete={creaturesComplete} compact={!isTablet} />
         </div>
       </div>
 
@@ -553,7 +585,9 @@ function SkyEditor({
         </div>
       ) : (
         selected && (
+          // Telefono: il selettore sale dal basso, alto quanto le carte che propone
           <Dialog
+            sheet
             label={COPY.picker.title(
               selected === 'ASCENDANT'
                 ? "l'Ascendente"

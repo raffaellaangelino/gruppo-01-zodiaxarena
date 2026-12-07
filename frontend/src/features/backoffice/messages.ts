@@ -27,6 +27,8 @@ export const BACKOFFICE_COPY = {
     packs: 'Pacchetti',
     missions: 'Missioni',
     admins: 'Amministratori',
+    /** Barra in basso del telefono. */
+    adminsShort: 'Admin',
   },
   menu: 'Backoffice',
   menuDetail: 'Carte, pacchetti e missioni',

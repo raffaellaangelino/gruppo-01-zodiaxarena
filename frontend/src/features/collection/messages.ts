@@ -25,6 +25,16 @@ export const COLLECTION_COPY = {
     moreActive: (n: number) => `${n} attivi`,
     /** @param label Filtro. */
     remove: (label: string) => `Togli il filtro ${label}`,
+    /** Telefono: la barra compatta e il foglio con tutti i filtri. */
+    open: 'Filtri',
+    /** @param n Filtri attivi. */
+    openWith: (n: number) => (n > 0 ? `Filtri, ${n} attivi` : 'Filtri'),
+    none: 'Tutte le carte',
+    /** @param n Carte che passano i filtri. */
+    show: (n: number) => (n === 0 ? 'Nessuna carta' : `Mostra ${plural(n, 'carta', 'carte')}`),
+    /** @param n Copie. @param value Crediti. */
+    recycle: (n: number, value: number) =>
+      `${plural(n, 'doppione', 'doppioni')}: ricicla per ${value} crediti`,
   },
   /** @param n Copie in più. */
   duplicates: (n: number) => plural(n, 'doppione', 'doppioni'),

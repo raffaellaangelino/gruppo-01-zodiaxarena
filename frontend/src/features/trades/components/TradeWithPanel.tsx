@@ -44,7 +44,7 @@ function PartnerRow({
       {pending ? (
         <Link
           to={PATHS.tradesSent}
-          className="flex items-center gap-1.5 whitespace-nowrap text-text-muted no-underline type-meta-strong hover:text-text"
+          className="hit-area relative flex items-center gap-1.5 whitespace-nowrap text-text-muted no-underline type-meta-strong hover:text-text"
         >
           <Icon name="scadenza" size={16} />
           {TRADES_COPY.pendingWith} ›
@@ -131,7 +131,7 @@ export function TradeWithPanel() {
           <span className="text-text-soft type-body">{TRADES_COPY.noFriendsHint}</span>
           <Link
             to={PATHS.friends}
-            className="mt-2 text-gold-bright no-underline type-meta-strong hover:text-text"
+            className="hit-area relative mt-2 text-gold-bright no-underline type-meta-strong hover:text-text"
           >
             {TRADES_COPY.goToFriends} ›
           </Link>

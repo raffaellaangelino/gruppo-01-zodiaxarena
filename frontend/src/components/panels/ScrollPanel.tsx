@@ -29,8 +29,11 @@ export function ScrollPanel({ title, aside, header, children, className = '' }: 
     >
       <div className="flex min-h-0 flex-1 flex-col px-6 pt-5 pb-2">
         {/* Il titolo a linea con stretch ha flex-1: in una colonna crescerebbe in altezza */}
-        <div className="flex shrink-0 items-center gap-4">
-          <LineTitle stretch>{title}</LineTitle>
+        {/* Titolo su una riga: se accanto non c'è posto (telefono), ciò che sta a destra va sotto */}
+        <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1">
+          <LineTitle stretch textClassName="type-panel-title whitespace-nowrap">
+            {title}
+          </LineTitle>
           {aside}
         </div>
         {header && <div className="shrink-0">{header}</div>}

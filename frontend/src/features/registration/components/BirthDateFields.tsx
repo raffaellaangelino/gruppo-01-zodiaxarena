@@ -63,7 +63,7 @@ export function BirthDateFields({
   return (
     <fieldset aria-describedby={messageId} className="flex flex-col gap-2">
       <legend className="mb-2 text-text-soft type-meta-strong">Data di nascita</legend>
-      <div className="grid grid-cols-[6rem_minmax(0,1fr)_7rem] gap-3">
+      <div className="grid grid-cols-[6rem_minmax(0,1fr)_7rem] gap-3 max-sm:grid-cols-2 max-sm:[&>*:last-child]:col-span-2">
         <SelectField
           label="Giorno"
           hideLabel

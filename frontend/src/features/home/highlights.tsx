@@ -127,7 +127,8 @@ export function buildHighlights(
           )}
         </Medallion>
       ),
-      category: 'La tua Fazione',
+      // Nella tessera stretta del telefono «La tua Fazione» andava su due righe
+      category: band ? 'La tua Fazione' : 'Fazione',
       title: god?.name ?? 'Da scegliere',
       ariaLabel: faction
         ? `La tua Fazione: ${god?.name}, ${god?.effect}${moonDays === null ? '' : `, luna piena tra ${plural(moonDays, 'giorno', 'giorni')}`}`
@@ -136,9 +137,11 @@ export function buildHighlights(
         <>
           <span>{band && moonDays !== null ? `${god?.effect} ·` : god?.effect}</span>
           {moonDays !== null && (
-            <span className="inline-flex items-center gap-1">
+            // Su una riga sola: l'icona della luna piena dice già cosa arriva (la tessera è stretta,
+            // «luna piena tra 17 g» andava a capo lasciando la «g» da sola)
+            <span className="inline-flex items-center gap-1 whitespace-nowrap">
               <Icon name="luna-piena" size={14} className="text-gold-bright" />
-              {band ? `tra ${moonDays} g` : `luna piena tra ${moonDays} g`}
+              {`tra ${moonDays} g`}
             </span>
           )}
         </>

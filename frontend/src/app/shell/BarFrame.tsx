@@ -102,7 +102,9 @@ export function MobileBarFrame({ children, logoTo, bare }: BarFrameProps) {
         className={`absolute inset-x-0 bottom-1.5 h-px bg-edge-thin ${layer(bare)}`}
       />
 
-      <div className="relative flex h-14 items-center justify-between pr-3 pl-4">
+      {/* Il contenuto sta al centro della fascia sopra il filo sottile (a 6 px dal fondo), non
+          dell'intera altezza: altrimenti sembra appoggiato al filo */}
+      <div className="relative flex h-14 items-center justify-between px-4 pb-1.5">
         <BarLogo height={32} to={logoTo} />
         {children}
       </div>

@@ -6,14 +6,15 @@ import { buildHighlights } from '@/features/home/highlights'
 import { pickNextMove } from '@/features/home/nextMove'
 
 /**
- * Home mobile (FOUNDATIONS §6b-ter): la pagina scorre, ma la scena e "Nuova sfida" stanno nel
- * primo schermo. Sotto: la prossima mossa, poi le quattro Tessere.
+ * Home mobile (FOUNDATIONS §6b-ter): la scena e "Nuova sfida" nel primo schermo; sotto, la prossima
+ * mossa e le quattro Tessere. Su telefono (rev. 07/12) le Tessere sono una fila che scorre di lato e
+ * la scena prende l'altezza che resta: senza una prossima mossa la Home sta tutta in uno schermo.
  */
 export function HomeMobile({ home, player }: HomeLayoutProps) {
   const move = pickNextMove(home.waiting)
   return (
     <div className="relative pb-[calc(var(--shell-bottom)+var(--za-space-4))]">
-      <div className="flex min-h-140 flex-col justify-end px-4">
+      <div className="flex min-h-[max(20rem,calc(100dvh-var(--shell-top)-var(--shell-bottom)-12rem))] flex-col justify-end px-4 md:min-h-140">
         <HomeScene compact rewarded={home.rewardedChallenges} />
       </div>
       <div className="mt-4 flex flex-col gap-4 px-4">

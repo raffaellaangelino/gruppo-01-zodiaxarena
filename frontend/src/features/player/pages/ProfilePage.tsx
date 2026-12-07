@@ -40,7 +40,7 @@ function PanelLink({ to, children }: { to: string; children: string }) {
   return (
     <Link
       to={to}
-      className="shrink-0 text-gold-bright no-underline type-meta-strong hover:underline"
+      className="hit-area relative ml-auto shrink-0 text-gold-bright no-underline type-meta-strong hover:underline"
     >
       {children} ›
     </Link>
@@ -126,11 +126,12 @@ export function ProfilePage() {
             className="border-t border-line-soft pt-5 [@media(max-height:46rem)]:pt-3"
           />
 
-          {/* Il tuo Cielo e la Collezione */}
+          {/* Il tuo Cielo e la Collezione. Se il testo non ci sta (telefono), il link va sotto a destra
+              invece di stringere il testo su tre righe */}
           <div className="flex flex-col gap-4 border-y border-line-soft py-5 [@media(max-height:46rem)]:gap-2 [@media(max-height:46rem)]:py-3">
             <div className="flex flex-wrap items-center gap-4">
               {deck && <CardFan cards={deck.cards.map(cardThumb)} cardWidth={34} step={14} />}
-              <span className="flex min-w-0 flex-1 flex-col">
+              <span className="flex min-w-40 flex-1 flex-col">
                 <span className="font-display text-[1.125rem] font-bold text-text">
                   {deck?.name ?? 'Il tuo Cielo'}
                 </span>
@@ -142,7 +143,7 @@ export function ProfilePage() {
               <PanelLink to={PATHS.deck}>Apri il Cielo</PanelLink>
             </div>
             <div className="flex flex-wrap items-center gap-4">
-              <div className="min-w-0 flex-1">
+              <div className="min-w-72 flex-1">
                 <CollectionProgress progress={collection.progress} />
               </div>
               <PanelLink to={PATHS.collection}>Collezione</PanelLink>

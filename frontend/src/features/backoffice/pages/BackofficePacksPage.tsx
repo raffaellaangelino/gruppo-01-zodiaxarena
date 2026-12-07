@@ -62,6 +62,7 @@ export function BackofficePacksPage() {
     },
     {
       header: COPY.columns.pack,
+      primary: true,
       render: (p) => (
         <span className="flex min-w-0 flex-col">
           <span className="truncate text-text type-body-strong">{p.name}</span>

@@ -115,7 +115,7 @@ function ToastItem({ toast, onDismiss }: { toast: Toast; onDismiss: (id: number)
                 <Link
                   to={toast.action.to}
                   onClick={onClose}
-                  className="self-start text-gold-bright no-underline type-meta-strong hover:underline"
+                  className="hit-area relative self-start text-gold-bright no-underline type-meta-strong hover:underline"
                 >
                   {toast.action.label} ›
                 </Link>

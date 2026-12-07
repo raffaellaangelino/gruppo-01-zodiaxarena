@@ -77,11 +77,15 @@ export function NatalDeckPanel() {
         ) : !deck.configured ? (
           <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
             <p className="min-w-60 flex-1 text-text-soft type-meta">{COPY.intro}</p>
-            <div className="flex items-center gap-4 max-sm:w-full">
-              <SecondaryButton onClick={() => setOpen(true)} className="min-w-0 max-sm:flex-1">
+            {/* Telefono: il premio sopra a destra e il pulsante a tutta larghezza (il testo non ci
+                stava accanto al premio e usciva dalla cornice) */}
+            <div className="flex items-center gap-4 max-sm:w-full max-sm:flex-col-reverse max-sm:items-stretch max-sm:gap-2">
+              <SecondaryButton onClick={() => setOpen(true)} className="min-w-0">
                 {COPY.discover}
               </SecondaryButton>
-              <Reward amount={deck.reward} />
+              <span className="max-sm:self-end">
+                <Reward amount={deck.reward} />
+              </span>
             </div>
           </div>
         ) : (

@@ -5,6 +5,8 @@ export const MATCH_COPY = {
   back: 'Torna alle sfide',
   skip: 'Salta al risultato',
   replay: 'Riguarda il Rotolo',
+  /** Telefono: la stessa azione in breve (la barra in alto è stretta). */
+  replayShort: 'Riguarda',
   chronicleTitle: 'Il Rotolo di Lachesi',
   toVerdict: 'Vai al Verdetto',
   moments: {
@@ -45,6 +47,11 @@ export const MATCH_COPY = {
   /** Racconto nell'arena (tavola Sfide-Rotolo). */
   arena: {
     exit: 'Esci dal Rotolo',
+    /** Telefono: le stesse azioni, con parole brevi. */
+    exitShort: 'Esci',
+    skipShort: 'Salta',
+    openChronicle: 'Apri la cronaca',
+    closeChronicle: 'Chiudi la cronaca',
     you: 'tu',
     /** @param n Carte ancora nel mazzo. */
     toDraw: (n: number) => `${n} da pescare`,

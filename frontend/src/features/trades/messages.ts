@@ -25,10 +25,9 @@ export const TRADES_COPY = {
   actionFailed: 'Non è andata: riprova tra poco.',
   emptyTable: {
     title: 'Il tavolo è vuoto',
-    text: (copies: number) =>
-      copies > 0
-        ? `Nessuno ti ha proposto uno scambio. Hai ${plural(copies, 'copia', 'copie')} da scambiare.`
-        : 'Nessuno ti ha proposto uno scambio.',
+    text: 'Nessuno ti ha proposto uno scambio.',
+    /** Su telefono non si mostra: lo dice già «Scambia con», subito sotto. */
+    copies: (copies: number) => `Hai ${plural(copies, 'copia', 'copie')} da scambiare.`,
   },
   emptySent: 'Non hai proposte in attesa.',
   emptyClosed: 'Non hai ancora concluso scambi.',

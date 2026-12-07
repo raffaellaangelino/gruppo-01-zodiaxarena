@@ -102,7 +102,7 @@ export function NextMovePanel({ move, deckValid, compact, className = '' }: Next
                 <span className="min-w-0 flex-1">{o.text}</span>
                 <Link
                   to={o.to}
-                  className="text-gold-bright no-underline type-meta-strong hover:underline"
+                  className="hit-area relative text-gold-bright no-underline type-meta-strong hover:underline"
                 >
                   {o.label} ›
                 </Link>

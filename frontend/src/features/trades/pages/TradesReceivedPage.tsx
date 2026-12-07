@@ -48,8 +48,8 @@ export function TradesReceivedPage() {
           </LineTitle>
         </div>
         {received.length === 0 ? (
-          <div className="flex flex-col items-center gap-4 py-8 text-center">
-            <span className="grid w-full max-w-[33rem] grid-cols-5 gap-2 sm:gap-3">
+          <div className="flex flex-col items-center gap-4 py-8 text-center max-sm:gap-2 max-sm:py-5">
+            <span className="grid w-full max-w-[33rem] grid-cols-5 gap-2 max-sm:hidden sm:gap-3">
               {Array.from({ length: 5 }, (_, i) => (
                 <CardSlot key={i} fluid />
               ))}
@@ -57,7 +57,12 @@ export function TradesReceivedPage() {
             <h2 className="mt-2 type-h2 tracking-[0.08em] text-gold-bright uppercase">
               {TRADES_COPY.emptyTable.title}
             </h2>
-            <p className="text-text type-body">{TRADES_COPY.emptyTable.text(copies)}</p>
+            <p className="text-text type-body">
+              {TRADES_COPY.emptyTable.text}
+              {copies > 0 && (
+                <span className="max-sm:hidden"> {TRADES_COPY.emptyTable.copies(copies)}</span>
+              )}
+            </p>
           </div>
         ) : (
           <ul className="-mr-3 flex min-h-0 flex-col gap-4 overflow-y-auto overscroll-contain pr-3">
@@ -77,7 +82,7 @@ export function TradesReceivedPage() {
             closed.length > LATEST && (
               <Link
                 to={PATHS.tradesClosed}
-                className="shrink-0 text-gold-bright no-underline type-meta-strong hover:underline"
+                className="hit-area relative shrink-0 text-gold-bright no-underline type-meta-strong hover:underline"
               >
                 {TRADES_COPY.allClosed} ›
               </Link>

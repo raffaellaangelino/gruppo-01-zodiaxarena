@@ -126,7 +126,7 @@ export function NotificationsBell({ playerId, density }: NotificationsBellProps)
                   if (isNew) markRead([n.id])
                   setOpen(false)
                 }}
-                className="text-gold-bright no-underline type-meta-strong hover:underline"
+                className="hit-area relative text-gold-bright no-underline type-meta-strong hover:underline"
               >
                 {n.action.label} ›
               </Link>
@@ -168,14 +168,14 @@ export function NotificationsBell({ playerId, density }: NotificationsBellProps)
           setOpenedAt(e.timeStamp + performance.timeOrigin)
           setOpen((v) => !v)
         }}
-        className={`relative flex cursor-pointer items-center justify-center rounded-full border-0 bg-transparent text-text-muted hover:text-text ${desktop ? 'size-10' : 'size-8'}`}
+        className={`hit-area relative flex cursor-pointer items-center justify-center rounded-full border-0 text-text-muted hover:text-text ${desktop ? 'size-10 bg-transparent' : 'size-9 bg-bg-deep/70 text-text-soft inset-ring inset-ring-gold/40'}`}
       >
         <Icon name="notifiche" size={20} />
         {unread > 0 && (
           <Badge
             count={unread}
             variant="bell"
-            className={`absolute ${desktop ? 'top-1.5 right-1.25' : 'top-px right-0'}`}
+            className={`absolute ${desktop ? 'top-1.5 right-1.25' : '-top-1 -right-1'}`}
           />
         )}
       </button>
@@ -199,7 +199,7 @@ export function NotificationsBell({ playerId, density }: NotificationsBellProps)
                 <button
                   type="button"
                   onClick={() => markRead('all')}
-                  className="cursor-pointer border-0 bg-transparent p-0 text-gold-bright type-meta-strong hover:underline"
+                  className="hit-area relative cursor-pointer border-0 bg-transparent p-0 text-gold-bright type-meta-strong hover:underline"
                 >
                   Segna tutte come lette
                 </button>

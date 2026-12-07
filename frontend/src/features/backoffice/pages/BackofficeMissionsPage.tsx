@@ -64,6 +64,7 @@ export function BackofficeMissionsPage() {
   const columns: Column<BackofficeMission>[] = [
     {
       header: COPY.columns.mission,
+      primary: true,
       render: (m) => (
         <span className="flex min-w-0 flex-col">
           <span className="truncate text-text type-body-strong">{m.title}</span>

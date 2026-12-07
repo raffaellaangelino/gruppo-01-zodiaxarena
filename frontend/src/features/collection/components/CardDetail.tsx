@@ -132,6 +132,10 @@ export interface CardDetailProps {
  * catalogo. Aprire una carta "Nuova" la segna come vista (`POST /api/collection/seen`): il segno
  * resta finché la finestra è aperta, poi sparisce dall'album.
  */
+/** Telefono: la riga delle azioni ferma in fondo alla finestra mentre il resto scorre. */
+const STICKY_ACTIONS =
+  'max-sm:sticky max-sm:bottom-0 max-sm:z-10 max-sm:border-t max-sm:border-line-soft max-sm:bg-surface max-sm:backdrop-blur-sm'
+
 export function CardDetail({ entry, index, total, onPrevious, onNext, recycle }: CardDetailProps) {
   const { card, owned, number } = entry
   const element = card.element
@@ -224,7 +228,7 @@ export function CardDetail({ entry, index, total, onPrevious, onNext, recycle }:
           aura={card.tier}
           isNew={isNew}
           copies={owned?.quantity ?? 1}
-          className="max-w-[17rem]"
+          className="max-w-[12rem] sm:max-w-[17rem]"
         />
         <div className="flex items-center gap-4">
           <button
@@ -335,7 +339,10 @@ export function CardDetail({ entry, index, total, onPrevious, onNext, recycle }:
         )}
 
         {(canUseInSky || canPropose || notTradable || canRecycle) && (
-          <div className="flex flex-wrap items-center gap-3 border-t border-line-thin pt-4">
+          // Telefono: le azioni restano ferme in fondo alla finestra, sotto il pollice
+          <div
+            className={`flex flex-wrap items-center gap-3 border-t border-line-thin pt-4 max-sm:-mx-1 max-sm:px-1 max-sm:pb-3 ${STICKY_ACTIONS}`}
+          >
             {canUseInSky && (
               <GoldLink to={skyWithCardPath(card.id)} className="w-52 max-sm:flex-1">
                 {COPY.useInSky}

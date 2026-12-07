@@ -68,7 +68,7 @@ export function SelectField(props: SelectFieldProps) {
 /** Classi della cornice del campo, uguali nelle due versioni. */
 function frame(variant: 'field' | 'filter', invalid: boolean) {
   if (variant === 'filter') {
-    return 'relative flex h-9 shrink-0 items-center gap-1 rounded-pill pr-9 pl-4 inset-ring inset-ring-field-border focus-within:inset-ring-2 focus-within:inset-ring-field-border-focus hover:inset-ring-field-border-focus'
+    return 'hit-area relative flex h-9 shrink-0 items-center gap-1 rounded-pill pr-9 pl-4 inset-ring inset-ring-field-border focus-within:inset-ring-2 focus-within:inset-ring-field-border-focus hover:inset-ring-field-border-focus'
   }
   const ring = invalid
     ? 'inset-ring-2 inset-ring-field-border-error'
@@ -358,7 +358,7 @@ function NativeSelect({
           value={value}
           disabled={disabled}
           onChange={(e) => onValueChange(e.target.value)}
-          className="absolute inset-0 size-full cursor-pointer appearance-none rounded-pill opacity-0"
+          className="absolute inset-x-0 -inset-y-1 h-[calc(100%+0.5rem)] w-full cursor-pointer appearance-none rounded-pill opacity-0"
         >
           {options.map((option) => (
             <option key={option.value} value={option.value}>

@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react'
 import { TilePanel } from '@/components/panels/TilePanel'
+import { MEDIA } from '@/config/breakpoints'
+import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { GoldButton } from '@/components/ui/GoldButton'
 import { Icon } from '@/components/ui/Icon'
 import { SecondaryButton } from '@/components/ui/SecondaryButton'
@@ -56,7 +58,7 @@ export function AdminHeader({
               {crumb.to ? (
                 <GuardedLink
                   to={crumb.to}
-                  className="text-gold-bright no-underline type-meta-strong hover:underline"
+                  className="hit-area relative text-gold-bright no-underline type-meta-strong hover:underline"
                 >
                   {crumb.label}
                 </GuardedLink>
@@ -99,6 +101,10 @@ export interface Column<T> {
   render: (row: T) => ReactNode
   /** Allineamento a destra (numeri, prezzi). */
   end?: boolean
+  /** Su telefono è il titolo della scheda (nome della carta, del pacchetto, della missione). */
+  primary?: boolean
+  /** Su telefono non si mostra nella scheda (si vede nella pagina di modifica). */
+  phoneHidden?: boolean
 }
 
 /**
@@ -130,12 +136,54 @@ export function AdminTable<T>({
   empty: ReactNode
 }) {
   const grid = { gridTemplateColumns: template }
+  const isTablet = useMediaQuery(MEDIA.tablet)
+
+  // Telefono: niente tabella larga da scorrere di lato; ogni riga è una scheda con la colonna
+  // principale in alto e le altre sotto, ognuna con la sua etichetta. Tutta la scheda apre la modifica.
+  if (!isTablet) {
+    const main = columns.find((c) => c.primary) ?? columns[0]
+    const rest = columns.filter((c) => c !== main && !c.phoneHidden)
+    return (
+      <TilePanel aria-label={label} className="mt-4">
+        {rows.length === 0 ? (
+          <div className="px-5 py-10 text-center text-text-muted type-body">{empty}</div>
+        ) : (
+          <ul className="flex flex-col px-3 py-2">
+            {rows.map((row) => (
+              <li
+                key={rowKey(row)}
+                className={`relative flex flex-col gap-2 rounded-control border-t border-line-soft px-2 py-3 first:border-t-0 active:bg-surface-3/35 ${muted?.(row) ? 'opacity-60' : ''}`}
+              >
+                <div className="min-w-0 pr-1">{main.render(row)}</div>
+                <dl className="m-0 flex flex-wrap items-center gap-x-4 gap-y-1.5">
+                  {rest.map((c) => (
+                    <div key={c.header} className="flex min-w-0 items-center gap-1.5">
+                      <dt className="tracking-[0.06em] text-text-muted uppercase type-caption">
+                        {c.header}
+                      </dt>
+                      <dd className="m-0 min-w-0">{c.render(row)}</dd>
+                    </div>
+                  ))}
+                </dl>
+                <GuardedLink
+                  to={rowHref(row)}
+                  aria-label={rowLabel(row)}
+                  className="absolute inset-0 rounded-control focus-visible:outline-2 focus-visible:outline-gold-bright"
+                />
+              </li>
+            ))}
+          </ul>
+        )}
+      </TilePanel>
+    )
+  }
+
   return (
     <TilePanel
       aria-label={label}
       className="tile-panel--scroll mt-4 flex min-h-0 flex-[0_1_auto] flex-col [&>.tile-panel\_\_content]:flex [&>.tile-panel\_\_content]:min-h-0 [&>.tile-panel\_\_content]:flex-1 [&>.tile-panel\_\_content]:flex-col"
     >
-      <div className="flex min-h-0 flex-1 flex-col overflow-x-auto px-5 pt-3 pb-2">
+      <div className="flex min-h-0 flex-1 [scrollbar-width:none] flex-col overflow-x-auto px-5 pt-3 pb-2 [&::-webkit-scrollbar]:hidden">
         <div className="flex min-h-0 flex-1 flex-col" style={{ minWidth }}>
           <div
             aria-hidden="true"
@@ -214,7 +262,7 @@ export function EditPage({
   aside?: ReactNode
 }) {
   return (
-    <main className="mx-auto flex w-full max-w-[84rem] flex-col px-4 pt-4 pb-28 lg:px-8 lg:pt-[calc(var(--shell-top)+1.75rem)]">
+    <main className="mx-auto flex w-full max-w-[84rem] flex-col px-4 pt-4 pb-28 max-sm:pb-56 lg:px-8 lg:pt-[calc(var(--shell-top)+1.75rem)]">
       <title>{`${title} · Backoffice · Zodiax Arena`}</title>
       {header}
       <div
@@ -290,7 +338,7 @@ export function SaveBar({
   const COPY = BACKOFFICE_COPY.saveBar
   if (!visible) return null
   return (
-    <div className="fixed right-0 bottom-0 left-0 z-30 border-t border-gold/50 bg-bg-deep/95 backdrop-blur-glass motion-safe:animate-enter lg:left-60">
+    <div className="fixed right-0 bottom-(--shell-bottom) left-0 z-30 border-t border-gold/50 bg-bg-deep/95 backdrop-blur-glass motion-safe:animate-enter lg:left-60">
       <div className="mx-auto flex max-w-[84rem] flex-wrap items-center gap-x-6 gap-y-3 px-4 py-3.5 lg:px-8">
         <p
           aria-live="polite"
@@ -299,15 +347,17 @@ export function SaveBar({
           <Icon name={problem ? 'avviso' : 'modifica'} size={16} className="shrink-0" />
           {problem ?? (isNew ? COPY.newItem : COPY.unsaved)}
         </p>
-        <span className="flex gap-3 max-sm:w-full">
-          <SecondaryButton onClick={onCancel} className="w-36 max-sm:flex-1">
+        {/* Telefono: il pulsante d'oro a tutta larghezza (il testo, es. «Crea l'amministratore», non
+            ci stava accanto ad Annulla), Annulla sotto */}
+        <span className="flex gap-3 max-sm:w-full max-sm:flex-col-reverse max-sm:gap-2">
+          <SecondaryButton onClick={onCancel} className="w-36 max-sm:w-full">
             {COPY.cancel}
           </SecondaryButton>
           <GoldButton
             onClick={onSave}
             disabled={!canSave}
             busy={saving}
-            className="min-w-56 px-8 max-sm:flex-1"
+            className="min-w-56 px-8 max-sm:w-full max-sm:min-w-0 max-sm:px-4"
           >
             {saveLabel}
           </GoldButton>

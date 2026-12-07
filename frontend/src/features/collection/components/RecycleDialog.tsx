@@ -71,8 +71,8 @@ export function RecycleDialog({ items, startWith, onClose, onDone }: RecycleDial
   }
 
   return (
-    <Dialog label="Ricicla i doppioni" onClose={onClose} className="max-w-[48rem]">
-      <div className="flex max-h-[calc(100dvh-4rem)] flex-col px-6 pt-8 pb-6 md:px-10">
+    <Dialog sheet label="Ricicla i doppioni" onClose={onClose} className="max-w-[48rem]">
+      <div className="flex max-h-[calc(100dvh-4rem)] flex-col px-6 pt-8 pb-6 max-md:max-h-[88dvh] md:px-10">
         <header className="flex shrink-0 flex-wrap items-end justify-between gap-x-6 gap-y-3 pr-12">
           <span className="flex flex-col gap-2">
             <h2 className="text-text type-h1-m md:type-h1">Ricicla i doppioni</h2>

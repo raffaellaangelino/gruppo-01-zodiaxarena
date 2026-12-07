@@ -25,16 +25,27 @@ interface PlayerLinkProps {
   density: Density
 }
 
-/** Crediti discreti, con la moneta: portano al Negozio. */
+/**
+ * Crediti con la moneta: portano al Negozio. Su desktop discreti; su telefono (rev. 07/12) in una
+ * capsula, come la valuta nei giochi mobile, così si legge come risorsa e come pulsante.
+ */
 export function CreditsLink({ player, density }: PlayerLinkProps) {
   const desktop = density === 'desktop'
   return (
     <Link
       to={PATHS.shop}
       aria-label={`${player.credits} crediti, vai al negozio`}
-      className={`inline-flex items-center text-text-warm ${desktop ? 'gap-2' : 'gap-1'}`}
+      className={`hit-area relative inline-flex items-center text-text-warm ${desktop ? 'gap-2' : 'h-9 gap-1 rounded-pill bg-bg-deep/70 pr-3 pl-2 inset-ring inset-ring-gold/40'}`}
     >
-      <CreditAmount amount={player.credits} size="s" label={false} tone="inherit" />
+      {/* Nella capsula la moneta e il numero salgono di 3 px: allineati alla linea di base
+          finirebbero sotto il centro (misurato: 3 px) */}
+      <CreditAmount
+        amount={player.credits}
+        size="s"
+        label={false}
+        tone="inherit"
+        className={desktop ? '' : '-translate-y-[3px]'}
+      />
     </Link>
   )
 }
@@ -102,7 +113,7 @@ export function ProfileLink({ player, density }: PlayerLinkProps) {
         aria-label={label}
         aria-expanded={isOpen}
         aria-controls={menuId}
-        className="profile-menu__trigger"
+        className="profile-menu__trigger hit-area"
         onClick={() => setIsOpen((open) => !open)}
       >
         {avatar}

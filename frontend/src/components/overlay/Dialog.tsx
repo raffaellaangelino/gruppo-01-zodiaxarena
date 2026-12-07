@@ -13,15 +13,26 @@ export interface DialogProps {
   children: ReactNode
   /** Larghezza massima (predefinita 67.5rem, la finestra di Nuova sfida). */
   className?: string
+  /**
+   * Su telefono sale dal basso alta quanto il contenuto (foglio), invece di prendere tutto lo
+   * schermo; toccando il velo si chiude. Per finestre brevi (informazioni, scelte rapide).
+   */
+  sheet?: boolean
 }
 
 /**
  * Finestra modale del design system (COMPONENTS, Finestra; tavola Sfide-Nuova): una Tessera in
  * vetro sopra il velo, con la X nel medaglione in alto a destra. È un `<dialog>` nativo aperto
  * con `showModal()`: il browser tiene il focus dentro, chiude con Esc e rende inerte la pagina sotto.
- * Su mobile occupa tutto lo schermo.
+ * Su mobile è una carta al centro alta quanto il contenuto, oppure (con `sheet`) sale dal basso.
  */
-export function Dialog({ label, onClose, children, className = 'max-w-[67.5rem]' }: DialogProps) {
+export function Dialog({
+  label,
+  onClose,
+  children,
+  className = 'max-w-[67.5rem]',
+  sheet = false,
+}: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null)
 
   useEffect(() => {
@@ -29,6 +40,20 @@ export function Dialog({ label, onClose, children, className = 'max-w-[67.5rem]'
     if (dialog && !dialog.open) dialog.showModal()
     return () => dialog?.close()
   }, [])
+
+  // Il foglio si chiude anche toccando il velo: il clic fuori dal pannello arriva al <dialog>
+  // stesso (con la tastiera si chiude con Esc, come ogni finestra)
+  const closeRef = useRef(onClose)
+  useEffect(() => {
+    closeRef.current = onClose
+  })
+  useEffect(() => {
+    const dialog = ref.current
+    if (!sheet || !dialog) return
+    const onClick = (event: MouseEvent) => event.target === dialog && closeRef.current()
+    dialog.addEventListener('click', onClick)
+    return () => dialog.removeEventListener('click', onClick)
+  }, [sheet])
 
   return (
     <dialog
@@ -38,14 +63,14 @@ export function Dialog({ label, onClose, children, className = 'max-w-[67.5rem]'
         event.preventDefault()
         onClose()
       }}
-      className={`dialog w-full ${className}`}
+      className={`dialog w-full ${sheet ? 'dialog--sheet' : ''} ${className}`}
     >
       <TilePanel solid as="div" className="dialog__panel">
         <button
           type="button"
           onClick={onClose}
           aria-label="Chiudi"
-          className="absolute top-4 right-4 z-10 rounded-full xl:top-5 xl:right-5"
+          className="hit-area absolute top-4 right-4 z-10 rounded-full xl:top-5 xl:right-5"
         >
           <Medallion size={36}>
             <Icon name="chiudi" size={16} className="text-gold-bright" />

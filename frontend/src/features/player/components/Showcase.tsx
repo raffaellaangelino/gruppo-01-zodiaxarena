@@ -34,7 +34,7 @@ export function Showcase({ cards, note, onEdit, emptyText }: ShowcaseProps) {
             type="button"
             onClick={onEdit}
             aria-label={COPY.editLabel}
-            className="shrink-0 cursor-pointer border-0 bg-transparent p-0 text-gold-bright type-meta-strong hover:underline"
+            className="hit-area relative shrink-0 cursor-pointer border-0 bg-transparent p-0 text-gold-bright type-meta-strong hover:underline"
           >
             {COPY.edit} ›
           </button>
@@ -45,7 +45,8 @@ export function Showcase({ cards, note, onEdit, emptyText }: ShowcaseProps) {
         <p className="text-text-soft type-body">{emptyText}</p>
       ) : (
         // Le carte non superano l'altezza dello schermo basso: la pagina non deve scorrere
-        <ul className="grid grid-cols-3 gap-3 sm:grid-cols-6 [@media(max-height:46rem)]:max-w-[34rem] [@media(max-height:50rem)]:max-w-[44rem]">
+        // Telefono: una fila che scorre di lato (3 carte e la quarta che sporge) invece di due file
+        <ul className="-mx-4 flex snap-x snap-mandatory scroll-px-4 [scrollbar-width:none] gap-3 overflow-x-auto px-4 pt-1 pb-2 sm:mx-0 sm:grid sm:grid-cols-6 sm:overflow-visible sm:px-0 sm:pt-0 sm:pb-0 [&::-webkit-scrollbar]:hidden max-sm:[&>li]:w-[30%] max-sm:[&>li]:shrink-0 max-sm:[&>li]:snap-start [@media(max-height:46rem)]:max-w-[34rem] [@media(max-height:50rem)]:max-w-[44rem]">
           {cards.map((card) => (
             <li key={card.id}>
               <GameCard size="fluid" imageUrl={card.imageUrl} label={card.name} aura={card.tier} />

@@ -27,7 +27,7 @@ function useScrolled() {
 
 /** "Accedi": collegamento testuale, un gradino sotto il pulsante (Cinzel 13). */
 const LOGIN_CLASS =
-  'tracking-[0.14em] text-nav-ink uppercase no-underline type-button text-[0.8125rem]! transition-colors duration-(--za-dur-fast) hover:text-text'
+  'hit-area relative tracking-[0.14em] text-nav-ink uppercase no-underline type-button text-[0.8125rem]! transition-colors duration-(--za-dur-fast) hover:text-text'
 
 /**
  * Barra delle pagine pubbliche (landing, Guida, Privacy): la stessa cornice della barra di gioco,

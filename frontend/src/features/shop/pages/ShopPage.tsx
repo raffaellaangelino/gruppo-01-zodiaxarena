@@ -5,6 +5,9 @@ import { PageHeader } from '@/components/layout/PageHeader'
 import { PorticoBackdrop } from '@/components/layout/PorticoBackdrop'
 import { PackConfirmDialog } from '@/features/shop/components/PackConfirmDialog'
 import { PackPanel } from '@/features/shop/components/PackPanel'
+import { ShopMobile } from '@/features/shop/components/ShopMobile'
+import { MEDIA } from '@/config/breakpoints'
+import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { TrustBand } from '@/features/shop/components/TrustBand'
 import { SHOP_COPY } from '@/features/shop/messages'
 import { usePurchasePack, useShop } from '@/features/shop/queries'
@@ -17,13 +20,14 @@ const COPY = SHOP_COPY
  * Negozio (S04, tavola Negozio, FOUNDATIONS §6b-octies): tre pacchetti alla pari ordinati per
  * prezzo, senza un pacchetto in vetrina (la trasparenza viene prima della vendita); in alto il
  * saldo; in basso la banda della trasparenza. APRI chiede conferma con la conseguenza, poi si
- * passa all'apertura. Su desktop sta in uno schermo (1440 × 900); su telefono i pacchetti si
- * impilano.
+ * passa all'apertura. Su desktop sta in uno schermo (1440 × 900). Su telefono (sotto i 768 px) è
+ * un'altra disposizione: {@link ShopMobile}, le buste al centro e il resto in una finestra.
  */
 export function ShopPage() {
   const shop = useShop()
   const purchase = usePurchasePack()
   const navigate = useNavigate()
+  const isTablet = useMediaQuery(MEDIA.tablet)
 
   const location = useLocation()
 
@@ -53,27 +57,41 @@ export function ShopPage() {
   }
 
   return (
-    <main className="mx-auto flex w-full max-w-[90rem] flex-col gap-6 px-4 pt-(--shell-top) pb-[calc(var(--shell-bottom)+1.5rem)] xl:px-8 xl:pb-8 [@media(max-height:50rem)]:gap-4 xl:[@media(max-height:50rem)]:pb-3">
+    <main className="mx-auto flex w-full max-w-[90rem] flex-col gap-6 px-4 pt-(--shell-top) pb-[calc(var(--shell-bottom)+1rem)] max-md:h-dvh max-md:gap-4 max-md:overflow-hidden md:pb-[calc(var(--shell-bottom)+1.5rem)] xl:px-8 xl:pb-8 [@media(max-height:50rem)]:gap-4 xl:[@media(max-height:50rem)]:pb-3">
       <title>{`${COPY.title} · Zodiax Arena`}</title>
       <PorticoBackdrop />
       <PageHeader
         title={COPY.title}
+        // Il saldo sta già nell'intestazione: su telefono, dove le due righe sono una sopra l'altra,
+        // si toglie qui (su desktop resta, accanto al titolo, come nella tavola)
         aside={
-          <p>
-            <CreditAmount amount={shop.balance} size="m" />
-          </p>
+          isTablet && (
+            <p>
+              <CreditAmount amount={shop.balance} size="m" />
+            </p>
+          )
         }
       />
 
       {/* Pacchetti subito sotto il titolo e banda subito sotto i pacchetti, con la spaziatura delle
           altre pagine; i tre pannelli sono alti uguali senza vuoti dentro (PackPanel) */}
-      <div className="flex flex-col gap-6 md:flex-row">
-        {shop.packs.map((pack) => (
-          <PackPanel key={pack.code} pack={pack} balance={shop.balance} onOpen={() => open(pack)} />
-        ))}
-      </div>
-
-      <TrustBand sunCounter={shop.sunCounter} />
+      {isTablet ? (
+        <>
+          <div className="flex flex-row gap-6">
+            {shop.packs.map((pack) => (
+              <PackPanel
+                key={pack.code}
+                pack={pack}
+                balance={shop.balance}
+                onOpen={() => open(pack)}
+              />
+            ))}
+          </div>
+          <TrustBand sunCounter={shop.sunCounter} />
+        </>
+      ) : (
+        <ShopMobile shop={shop} onOpen={open} />
+      )}
 
       {chosen && (
         <PackConfirmDialog

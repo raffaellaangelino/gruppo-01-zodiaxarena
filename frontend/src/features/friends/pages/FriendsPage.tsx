@@ -379,6 +379,7 @@ export function FriendsPage() {
 
       {removing && (
         <Dialog
+          sheet
           label={COPY.removeTitle(removing.player.nickname)}
           onClose={() => setRemoving(null)}
           className="max-w-[30rem]"
@@ -388,7 +389,7 @@ export function FriendsPage() {
               {COPY.removeTitle(removing.player.nickname)}
             </h2>
             <p className="text-text-soft type-body">{COPY.removeText}</p>
-            <div className="flex flex-wrap items-center justify-end gap-3">
+            <div className="flex flex-wrap items-center justify-end gap-3 max-sm:flex-nowrap max-sm:[&>*]:min-w-0 max-sm:[&>*]:flex-1">
               <SecondaryButton onClick={() => setRemoving(null)} className="w-36">
                 {COPY.cancel}
               </SecondaryButton>

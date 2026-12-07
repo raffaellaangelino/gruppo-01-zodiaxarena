@@ -80,13 +80,13 @@ export function SkySlotTile({
           type="button"
           aria-pressed={selected}
           onClick={onSelect}
-          className="flex h-full w-full cursor-pointer items-center gap-3 border-0 bg-transparent py-3 pr-5 pl-5 text-left"
+          className="flex h-full w-full cursor-pointer items-center gap-3 border-0 bg-transparent py-2.5 pr-4 pl-4 text-left sm:py-3 sm:pr-5 sm:pl-5"
         >
           {/* Miniatura: l'illustrazione ritagliata dalla carta (tavola: 56 × 76), non la carta
             intera rimpicciolita, che a questa misura diventa illeggibile. */}
           <span
             aria-hidden="true"
-            className={`relative flex h-[4.75rem] w-14 shrink-0 items-center justify-center overflow-hidden rounded-[4px] bg-bg-deep/70 inset-ring ${
+            className={`relative flex h-[4rem] w-12 shrink-0 items-center justify-center overflow-hidden rounded-[4px] bg-bg-deep/70 inset-ring sm:h-[4.75rem] sm:w-14 ${
               card ? TIER_RING[tier] : 'inset-ring-gold/35'
             }`}
           >

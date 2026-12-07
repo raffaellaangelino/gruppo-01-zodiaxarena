@@ -21,6 +21,10 @@ import { CollectionProgress } from '@/features/collection/components/CollectionP
 import { CollectionTile } from '@/features/collection/components/CollectionTile'
 import { CardRow } from '@/features/collection/components/CardRow'
 import { CollectionToolbar } from '@/features/collection/components/CollectionToolbar'
+import { CollectionFilterSheet } from '@/features/collection/components/CollectionFilterSheet'
+import { CollectionMobileBar } from '@/features/collection/components/CollectionMobileBar'
+import { MEDIA } from '@/config/breakpoints'
+import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { RecycleDialog } from '@/features/collection/components/RecycleDialog'
 import { recyclableCopies, recyclableEntries } from '@/features/collection/recycle'
 import { RECYCLE_VALUE } from '@/domain/rules'
@@ -78,6 +82,9 @@ export function CollectionPage() {
   const { entries, collection } = useCollectionEntries()
   const [filters, setFilters] = useState<CollectionFilters>(NO_FILTERS)
   const [openId, setOpenId] = useState<number | null>(null)
+  // Telefono: barra compatta ferma e foglio con tutti i filtri; da tablet in su la barra completa
+  const isTablet = useMediaQuery(MEDIA.tablet)
+  const [sheetOpen, setSheetOpen] = useState(false)
   // "Ricicla i doppioni": tutti (true) o a partire da una carta del dettaglio (il suo id)
   const [recycling, setRecycling] = useState<true | number | null>(null)
   const toast = useToast()
@@ -109,7 +116,26 @@ export function CollectionPage() {
 
       <CollectionHeader aside={<CollectionProgress progress={collection.progress} />} />
 
-      <div className="mt-6">
+      {!isTablet && (
+        <CollectionMobileBar
+          chips={chips}
+          onOpen={() => setSheetOpen(true)}
+          onRemove={(chip) => setFilters(chip.without)}
+          summary={filteredView ? COPY.count(filtered.length, ownedCount) : COPY.filters.none}
+          duplicates={collection.duplicates}
+          onRecycle={() => setRecycling(true)}
+        />
+      )}
+      {!isTablet && sheetOpen && (
+        <CollectionFilterSheet
+          filters={filters}
+          onChange={setFilters}
+          resultCount={filtered.length}
+          onClose={() => setSheetOpen(false)}
+        />
+      )}
+
+      <div className="mt-6 max-md:hidden">
         <CollectionToolbar
           filters={filters}
           onChange={setFilters}
@@ -120,7 +146,7 @@ export function CollectionPage() {
         />
       </div>
 
-      {filteredView && (
+      {filteredView && isTablet && (
         <div className="mt-4 flex flex-wrap items-center gap-3">
           <p className="text-text-muted type-meta" aria-live="polite">
             {COPY.count(filtered.length, ownedCount)}
@@ -143,7 +169,7 @@ export function CollectionPage() {
           <button
             type="button"
             onClick={() => setFilters(NO_FILTERS)}
-            className="cursor-pointer border-0 bg-transparent p-0 text-gold-bright type-meta-strong"
+            className="hit-area relative cursor-pointer border-0 bg-transparent p-0 text-gold-bright type-meta-strong"
           >
             {COPY.filters.reset}
           </button>

@@ -67,9 +67,18 @@ export const SKY_COPY = {
       `${[atk > 0 ? `+${atk} ATK` : '', def > 0 ? `+${def} DEF` : ''].filter(Boolean).join(' · ')} nel tuo Cielo`,
     /** I bonus del Cielo per una carta appena cambiata si sanno dopo il salvataggio. */
     afterSave: 'Bonus del Cielo dopo il salvataggio',
+    /** Telefono: la casella compatta (griglia 4 × 2). */
+    empty: 'Scegli',
+    /** @param name Casella (es. "Sole"). @param card Carta o null. */
+    open: (name: string, card: string | null) =>
+      card ? `${name}: ${card}, cambia` : `${name}: scegli la carta`,
+    /** @param n Carte del Cielo con il segno dell'Ascendente. */
+    ascendantShort: (n: number) => (n === 0 ? 'nessuna carta' : `+1 ATK a ${n}`),
   },
   balance: {
     title: 'Equilibrio degli elementi · da 1 a 3 per elemento',
+    /** Telefono: lo stesso in breve, su una riga. */
+    titleShort: 'Elementi · da 1 a 3',
     ok: 'In equilibrio',
     off: 'Fuori equilibrio',
     range: 'da 1 a 3',

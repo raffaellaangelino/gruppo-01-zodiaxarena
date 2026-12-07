@@ -57,7 +57,7 @@ export function FactionPanel({ faction, benefiting }: FactionPanelProps) {
             <span className="flex justify-end border-t border-line-soft pt-3">
               <Link
                 to={PATHS.faction}
-                className="shrink-0 text-gold-bright no-underline type-meta-strong hover:underline"
+                className="hit-area relative shrink-0 text-gold-bright no-underline type-meta-strong hover:underline"
               >
                 Le Fazioni ›
               </Link>

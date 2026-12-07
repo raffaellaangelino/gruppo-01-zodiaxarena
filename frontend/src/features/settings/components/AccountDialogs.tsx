@@ -63,7 +63,7 @@ function AccountDialog({
     if (canSubmit && !busy) onSubmit()
   }
   return (
-    <Dialog label={title} onClose={onClose} className="max-w-[32rem]">
+    <Dialog sheet label={title} onClose={onClose} className="max-w-[32rem]">
       <form
         noValidate
         onSubmit={handleSubmit}
@@ -75,7 +75,7 @@ function AccountDialog({
         </div>
         {failure && <FormAlert>{COPY[failure]}</FormAlert>}
         {children}
-        <div className="flex flex-wrap items-center justify-end gap-3">
+        <div className="flex flex-wrap items-center justify-end gap-3 max-sm:flex-nowrap max-sm:[&>*]:min-w-0 max-sm:[&>*]:flex-1">
           <SecondaryButton type="button" onClick={onClose} className="w-36">
             {COPY.cancel}
           </SecondaryButton>

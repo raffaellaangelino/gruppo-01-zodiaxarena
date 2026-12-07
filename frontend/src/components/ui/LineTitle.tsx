@@ -26,7 +26,7 @@ export function LineTitle({
   stretch = false,
 }: LineTitleProps) {
   return (
-    <div className={`flex min-w-0 items-center gap-2.5 ${stretch ? 'flex-1' : ''}`}>
+    <div className={`flex min-w-0 items-center gap-2.5 ${stretch ? 'grow' : ''}`}>
       <svg width="11" height="11" viewBox="0 0 16 16" aria-hidden="true" className="shrink-0">
         <path
           d="M8 0 L9.5 6.5 L16 8 L9.5 9.5 L8 16 L6.5 9.5 L0 8 L6.5 6.5 Z"
