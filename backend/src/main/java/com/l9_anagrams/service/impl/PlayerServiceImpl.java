@@ -19,6 +19,7 @@ import com.l9_anagrams.service.NotificationService;
 import com.l9_anagrams.service.PlayerService;
 import com.l9_anagrams.service.ReservedNicknames;
 
+/** Implementa {@link PlayerService}. */
 @Service
 public class PlayerServiceImpl implements PlayerService {
 

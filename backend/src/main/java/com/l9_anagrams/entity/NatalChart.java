@@ -9,9 +9,11 @@ import lombok.Getter;
 import lombok.Setter;
 
 /**
- * Il mazzo natale di un giocatore: le 8 carte obiettivo (7 pianeti e l'Ascendente) calcolate dai dati
- * di nascita. Data e ora di nascita non si salvano: restano solo gli obiettivi, che non si cambiano più.
- * Quando il giocatore possiede insieme tutte le carte riceve i crediti una sola volta (completedAt).
+ * Il mazzo natale di un giocatore: le 8 carte obiettivo (7 pianeti e l'Ascendente) calcolate dai dati di nascita.
+ *
+ * <p>
+ * Data e ora di nascita non si salvano: restano solo gli obiettivi, che non si cambiano più. Quando il
+ * giocatore possiede insieme tutte le carte riceve i crediti una sola volta ({@code completedAt}).
  */
 @Entity
 @Table(name = "natal_chart", uniqueConstraints = @UniqueConstraint(
@@ -27,14 +29,14 @@ public class NatalChart {
 	@JoinColumn(name = "player_id", nullable = false)
 	private Player player;
 
-	/** true se il giocatore ha indicato l'ora di nascita (altrimenti la Luna è calcolata a mezzogiorno). */
+	/** {@code true} se il giocatore ha indicato l'ora di nascita (altrimenti la Luna è calcolata a mezzogiorno). */
 	@Column(nullable = false)
 	private boolean timeKnown;
 
 	@Column(nullable = false)
 	private Instant createdAt;
 
-	/** Quando il mazzo è stato completato e premiato; null finché manca una carta. */
+	/** Quando il mazzo è stato completato e premiato; {@code null} finché manca una carta. */
 	private Instant completedAt;
 
 	@OneToMany(mappedBy = "natalChart", cascade = CascadeType.ALL, orphanRemoval = true)

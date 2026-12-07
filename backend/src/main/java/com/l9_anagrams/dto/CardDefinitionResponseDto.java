@@ -9,7 +9,12 @@ import io.swagger.v3.oas.annotations.media.Schema;
 
 /**
  * Una carta del catalogo (contratto §1.3, §4.1).
- * L'illustrazione è un asset del frontend: il backend manda imgId, il frontend ricava l'immagine.
+ *
+ * <p>
+ * L'illustrazione è un asset del frontend: il backend manda {@code imgId}, il frontend ricava l'immagine.
+ *
+ * @param house  assente per gli Ascendenti
+ * @param planet assente per gli Ascendenti
  */
 public record CardDefinitionResponseDto(
 		@Schema(example = "53") Long id,

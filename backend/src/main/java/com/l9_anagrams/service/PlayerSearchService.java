@@ -28,6 +28,14 @@ public class PlayerSearchService {
 		this.challengeRepo = challengeRepo;
 	}
 
+	/**
+	 * Al massimo 20 giocatori il cui nickname contiene il testo, escluso chi cerca, con l'eventuale
+	 * sfida in attesa tra i due.
+	 *
+	 * @param query almeno 3 caratteri dopo il trim
+	 * @return lista vuota se la ricerca è troppo corta
+	 * @throws ResourceNotFoundException 404 RESOURCE_NOT_FOUND se l'utente non ha un giocatore
+	 */
 	@Transactional(readOnly = true)
 	public PlayerSearchResponseDto search(String email, String query) {
 		String text = query == null ? "" : query.trim();

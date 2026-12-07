@@ -47,11 +47,13 @@ import com.l9_anagrams.repo.SeasonAscendantGrantRepo;
 import com.l9_anagrams.repo.SignRepo;
 
 /**
- * Missioni: avanzamento a fine sfida e quando si guarda un Rotolo, completamento con accredito
- * automatico (niente "Riscuoti"), tavola GET /api/missions ed esito della partita.
+ * Missioni: avanzamento, completamento con accredito automatico (niente "Riscuoti") e lettura.
  *
- * I metodi che avanzano NON aggiornano il saldo: restituiscono i crediti da accreditare,
- * e il chiamante fa un solo PlayerRepo.addCredits alla fine (svuota il persistence context).
+ * <p>
+ * Le missioni avanzano a fine sfida e quando si guarda un Rotolo. {@link #advanceForMatch} non
+ * aggiorna il saldo: restituisce i crediti da accreditare, e il chiamante fa un solo
+ * {@code PlayerRepo.addCredits} alla fine, perché svuota il persistence context.
+ * L'evento {@code MISSION_COMPLETED} parte dopo il commit.
  */
 @Service
 public class MissionService {
@@ -103,9 +105,12 @@ public class MissionService {
 	// ------------------------------------------------------------ Avanzamento
 
 	/**
-	 * Fa avanzare le missioni sulle partite per una sfida PREMIATA al giocatore.
-	 * Il giocatore deve essere già bloccato (PlayerRepo.findByForUpdate) dal chiamante.
+	 * Fa avanzare le missioni sulle partite per una sfida premiata al giocatore.
 	 *
+	 * <p>
+	 * Le sfide non premiate non vanno passate qui (anti-farming).
+	 *
+	 * @param player già bloccato dal chiamante con {@code PlayerRepo.findByForUpdate}
 	 * @return crediti delle missioni completate, da accreditare
 	 */
 	@Transactional
@@ -132,8 +137,10 @@ public class MissionService {
 	}
 
 	/**
-	 * Il giocatore ha segnato un Rotolo come visto per la prima volta: avanza WATCH_REPLAYS
-	 * e accredita le missioni completate.
+	 * Il giocatore ha visto un Rotolo per la prima volta: avanza {@code WATCH_REPLAYS} e accredita
+	 * subito le missioni completate.
+	 *
+	 * @throws ResourceNotFoundException 404 RESOURCE_NOT_FOUND se il giocatore non esiste
 	 */
 	@Transactional
 	public void onReplaySeen(Long playerId) {
@@ -155,7 +162,12 @@ public class MissionService {
 		}
 	}
 
-	/** @return la ricompensa se la missione si è completata ora, altrimenti 0 */
+	/**
+	 * Avanza una missione nel periodo in corso, senza superare l'obiettivo.
+	 *
+	 * @param match la partita che la completa; {@code null} per {@code WATCH_REPLAYS}
+	 * @return la ricompensa se la missione si è completata ora, altrimenti 0
+	 */
 	private long advance(Player player, MissionDefinition mission, LocalDate today, int increment, Match match) {
 		if (increment <= 0) {
 			return 0;
@@ -201,9 +213,12 @@ public class MissionService {
 	/**
 	 * Ascendente del segno della stagione, la prima volta che il giocatore completa la missione
 	 * speciale nella stagione zodiacale ("una volta al mese" del regolamento).
+	 *
+	 * <p>
 	 * Se lo possiede già, riceve comunque una nuova copia.
 	 *
-	 * @return la CardDefinition ricevuta; null se l'ha già ricevuto in questa stagione
+	 * @return id della carta ricevuta; {@code null} se l'ha già ricevuto in questa stagione
+	 *         o la carta manca dal catalogo
 	 */
 	private Long grantSeasonAscendant(Player player, Match match, LocalDate today, Instant now) {
 		LocalDate seasonStart = sunSignCalculator.seasonStart(today);
@@ -256,7 +271,7 @@ public class MissionService {
 
 	// ------------------------------------------------------------ Lettura
 
-	/** GET /api/missions. */
+	/** Tavola delle missioni disponibili oggi, per periodo, con l'avanzamento del giocatore. */
 	@Transactional(readOnly = true)
 	public MissionsResponseDto getMissions(Long playerId) {
 		LocalDate today = periods.today();
@@ -305,7 +320,11 @@ public class MissionService {
 		return new ProgressDto(done, daily.size());
 	}
 
-	/** Esito della partita per chi guarda (GET /api/matches/{id}). */
+	/**
+	 * Premi di una partita per chi guarda, per il Rotolo.
+	 *
+	 * @return 0 crediti se la sfida non è stata premiata al giocatore
+	 */
 	@Transactional(readOnly = true)
 	public MatchRewardsDto rewardsFor(Long playerId, Long matchId) {
 		long credits = creditRepo.findByPlayerIdAndMatchId(playerId, matchId)

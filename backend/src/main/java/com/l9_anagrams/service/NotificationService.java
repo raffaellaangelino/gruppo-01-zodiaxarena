@@ -22,8 +22,9 @@ import com.l9_anagrams.repo.NotificationRepo;
 import com.l9_anagrams.repo.PlayerRepo;
 
 /**
- * Notifiche salvate (contratto §13): chi non è collegato le trova al rientro con GET /api/notifications.
+ * Notifiche salvate (contratto §13): chi non è collegato le trova al rientro con {@code GET /api/notifications}.
  *
+ * <p>
  * {@link #notify} salva la riga nella transazione di chi la chiama (se quella viene annullata, la notifica
  * sparisce con lei) e manda l'evento SSE NOTIFICATION_CREATED solo dopo il commit, così chi lo riceve e
  * riscarica trova già la notifica.
@@ -46,12 +47,11 @@ public class NotificationService {
 	}
 
 	/**
-	 * Salva una notifica per recipient e, dopo il commit, la segnala sul suo stream.
+	 * Salva una notifica e, dopo il commit, la segnala sullo stream di chi la riceve.
 	 *
-	 * @param recipient chi la riceve
-	 * @param type      tipo (i testi li scrive il frontend)
-	 * @param actor     chi ha causato l'evento, null per gli eventi di sistema
-	 * @param ref       a cosa si riferisce
+	 * @param type  i testi li scrive il frontend
+	 * @param actor chi ha causato l'evento, {@code null} per gli eventi di sistema
+	 * @param ref   la sfida, partita, scambio o amicizia a cui si riferisce
 	 */
 	@Transactional
 	public void notify(Player recipient, NotificationType type, Player actor, NotificationRefDto ref) {
@@ -71,7 +71,14 @@ public class NotificationService {
 		afterCommit(() -> sseRegistry.send(recipientId, EVENT_NOTIFICATION_CREATED, event));
 	}
 
-	/** §13.1: dalla più recente, a pagine con cursore (l'id dell'ultima notifica ricevuta). */
+	/**
+	 * Notifiche dalla più recente, a pagine (§13.1).
+	 *
+	 * @param cursor id dell'ultima notifica della pagina precedente; {@code null} per la prima
+	 * @param limit  da 1 a 50, default 20
+	 * @return {@code nextCursor} è {@code null} sull'ultima pagina
+	 * @throws IllegalArgumentException 400 VALIDATION_ERROR se {@code limit} o {@code cursor} non sono validi
+	 */
 	@Transactional(readOnly = true)
 	public NotificationListDto list(String email, String cursor, Integer limit) {
 		Player me = currentPlayer(email);
@@ -91,7 +98,12 @@ public class NotificationService {
 		return new NotificationListDto(items.stream().map(NotificationDto::from).toList(), nextCursor);
 	}
 
-	/** §13.2: { ids } oppure { all: true }. Gli id di altri giocatori vengono ignorati. */
+	/**
+	 * Segna come lette alcune notifiche o tutte (§13.2). Gli id di altri giocatori vengono ignorati.
+	 *
+	 * @throws IllegalArgumentException 400 VALIDATION_ERROR se la richiesta non ha esattamente uno tra
+	 *                                  {@code ids} non vuoto e {@code all: true}
+	 */
 	@Transactional
 	public void markRead(String email, NotificationReadRequestDto request) {
 		if (request == null || request.markAll() == request.markIds()) {
@@ -106,7 +118,7 @@ public class NotificationService {
 		}
 	}
 
-	/** Per il contatore della campanella in GET /api/players/me (§3.1). */
+	/** Per il contatore della campanella in {@code GET /api/players/me} (§3.1). */
 	@Transactional(readOnly = true)
 	public long countUnread(Long playerId) {
 		return notificationRepo.countByRecipientIdAndReadAtIsNull(playerId);

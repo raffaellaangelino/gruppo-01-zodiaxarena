@@ -10,11 +10,10 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
 /**
- * Recupero della password (zodiax.password-reset.*).
+ * Recupero della password ({@code zodiax.password-reset.*}).
  *
  * @param ttl         validità del token inviato per email
- * @param from        mittente dell'email
- * @param frontendUrl base del sito: il link è {frontendUrl}/reset-password?token=...
+ * @param frontendUrl base del sito: il link è {@code {frontendUrl}/reset-password?token=...}
  * @param cooldown    intervallo minimo tra due richieste per lo stesso account: prima non parte
  *                    nessuna email e il token già inviato resta valido
  */

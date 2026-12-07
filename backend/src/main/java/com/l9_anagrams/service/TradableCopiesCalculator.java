@@ -17,16 +17,19 @@ import com.l9_anagrams.repo.DeckRepo;
 import com.l9_anagrams.repo.PlayerCardRepo;
 
 /**
- * Regole delle copie scambiabili (contratto §4.2 tradableCopies, §9, D-023), in un solo punto
+ * Regole delle copie scambiabili (contratto §4.2 {@code tradableCopies}, §9, D-023), in un solo punto
  * per scambi e collezione.
  *
+ * <p>
  * Non sono scambiabili:
- * - le copie dentro un mazzo qualsiasi (fino a 3 mazzi), come carta o come Ascendente;
- * - il Sole iniziale (pianeta Sole nel segno del giocatore): ne resta sempre almeno 1 copia.
+ * <ul>
+ * <li>le copie dentro un mazzo qualsiasi, come carta o come Ascendente;</li>
+ * <li>il Sole iniziale (pianeta Sole nel segno del giocatore): ne resta sempre almeno 1 copia.</li>
+ * </ul>
  *
- * tradableCopies = quantity − max(copieNeiMazzi, 1 se è il Sole iniziale altrimenti 0)
- * (il Sole iniziale di solito è anche nel mazzo: è la stessa copia e non si conta due volte).
- *
+ * <p>
+ * {@code tradableCopies = quantity - max(copieNeiMazzi, 1 se è il Sole iniziale altrimenti 0)}:
+ * il Sole iniziale di solito è anche nel mazzo, ed è la stessa copia, che non si conta due volte.
  * Le copie offerte in scambi PENDING non sono bloccate: vince il primo scambio accettato.
  */
 @Component
@@ -113,7 +116,9 @@ public class TradableCopiesCalculator {
 
 		/**
 		 * Le copie da cedere: solo copie fuori da ogni mazzo, dalla più recente.
-		 * Chi chiama deve aver già verificato quantity ≤ tradableCopies, così il Sole
+		 *
+		 * <p>
+		 * Chi chiama deve aver già verificato {@code quantity <= tradableCopies}, così il Sole
 		 * iniziale conserva sempre almeno una copia.
 		 */
 		public List<PlayerCard> pickCopiesToGive(Long cardId, int quantity) {

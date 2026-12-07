@@ -18,7 +18,6 @@ public class Planet {
     @Column(nullable = false, unique = true)
     private String name;
 
-    /** Rarità */
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private PlanetTier tier;

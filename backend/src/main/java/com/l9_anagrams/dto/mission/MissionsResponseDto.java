@@ -4,7 +4,7 @@ import com.l9_anagrams.dto.home.ProgressDto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 
-/** GET /api/missions (contratto §12). Le ricompense si accreditano da sole: niente "Riscuoti". */
+/** Tavola delle missioni (contratto §12). Le ricompense si accreditano da sole: niente "Riscuoti". */
 @Schema(description = "Missions board. Rewards are credited automatically: there is no claim action")
 public record MissionsResponseDto(
 		MissionPeriodDto daily,

@@ -22,18 +22,21 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 /**
- * Limite di richieste per IP su un endpoint pubblico (un metodo e un percorso): al massimo
- * {@code limit} richieste per IP in una finestra fissa di {@code window}. Oltre: 429
- * TOO_MANY_REQUESTS con l'header Retry-After (secondi alla fine della finestra). Ogni istanza ha i
- * suoi contatori: un endpoint non consuma il limite di un altro.
+ * Limite di richieste per IP su un endpoint pubblico (un metodo e un percorso) (B19).
+ *
  * <p>
- * Usato su GET /api/auth/nickname-available e POST /api/auth/password-reset (B19).
+ * Al massimo {@code limit} richieste per IP in una finestra fissa di {@code window}. Oltre: 429
+ * TOO_MANY_REQUESTS con l'header {@code Retry-After} (secondi alla fine della finestra). Ogni istanza ha i
+ * suoi contatori: un endpoint non consuma il limite di un altro. Usato su
+ * {@code GET /api/auth/nickname-available} e {@code POST /api/auth/password-reset}.
+ *
  * <p>
  * IP del client: se la richiesta arriva da un indirizzo interno (nginx nella rete docker) si usa
- * X-Real-IP, che nginx sovrascrive sempre con l'indirizzo reale ({@code proxy_set_header X-Real-IP
- * $remote_addr}); altrimenti l'indirizzo della connessione. X-Forwarded-For non si usa: il client
+ * {@code X-Real-IP}, che nginx sovrascrive sempre con l'indirizzo reale ({@code proxy_set_header X-Real-IP
+ * $remote_addr}); altrimenti l'indirizzo della connessione. {@code X-Forwarded-For} non si usa: il client
  * può scriverci quello che vuole e nginx lo inoltra. Parametri e corpo della richiesta (nickname,
  * email) non vengono mai letti né registrati nei log.
+ *
  * <p>
  * Contatori in memoria: valgono per una sola istanza del backend e si azzerano al riavvio.
  */
@@ -91,6 +94,7 @@ public class IpRateLimitFilter extends OncePerRequestFilter {
 				"Too many requests, retry later");
 	}
 
+	/** {@code X-Real-IP} solo se la connessione viene da un proxy interno, altrimenti l'indirizzo remoto. */
 	static String clientIp(HttpServletRequest request) {
 		String remote = request.getRemoteAddr();
 		String realIp = request.getHeader(REAL_IP_HEADER);

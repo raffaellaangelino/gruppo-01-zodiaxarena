@@ -14,7 +14,7 @@ import com.l9_anagrams.enums.PackUnavailableReason;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 
-/** GET /api/shop/packs: saldo, contatore del Sole e pacchetti in vendita. */
+/** Negozio: saldo, contatore del Sole e pacchetti in vendita. */
 @Schema(description = "Shop: the player's credits, Sun counter and the packs on sale")
 public record ShopPacksResponseDto(
 		@Schema(description = "Player's credits", example = "340") long balance,

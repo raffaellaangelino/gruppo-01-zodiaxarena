@@ -14,7 +14,7 @@ import com.l9_anagrams.entity.Match;
 
 public interface CreditTransactionRepo extends JpaRepository<CreditTransaction, Long> {
 
-	/** Sfide premiate al giocatore nell'intervallo [from, to). */
+	/** Sfide premiate al giocatore in {@code [from, to)}, contate dalle transazioni {@code CHALLENGE}. */
 	@Query("""
 			select count(t) from CreditTransaction t
 			where t.player.id = :playerId
@@ -23,7 +23,7 @@ public interface CreditTransactionRepo extends JpaRepository<CreditTransaction, 
 			""")
 	long countRewardedChallenges(@Param("playerId") Long playerId, @Param("from") Instant from, @Param("to") Instant to);
 
-	/** Sfide premiate al giocatore contro quell'avversario in [from, to), chiunque dei due l'abbia lanciata. */
+	/** Come {@link #countRewardedChallenges}, solo contro {@code opponentId}, chiunque dei due abbia lanciato la sfida. */
 	@Query("""
 			select count(t) from CreditTransaction t join t.match m
 			where t.player.id = :playerId
@@ -34,7 +34,7 @@ public interface CreditTransactionRepo extends JpaRepository<CreditTransaction, 
 	long countRewardedAgainst(@Param("playerId") Long playerId, @Param("opponentId") Long opponentId,
 			@Param("from") Instant from, @Param("to") Instant to);
 
-	/** Le partite premiate al giocatore in [from, to), con i due giocatori (per DISTINCT_OPPONENTS). */
+	/** Partite premiate al giocatore in {@code [from, to)}, con i due giocatori già caricati (per {@code DISTINCT_OPPONENTS}). */
 	@Query("""
 			select m from CreditTransaction t join t.match m
 			join fetch m.challenger join fetch m.challenged
@@ -44,10 +44,9 @@ public interface CreditTransactionRepo extends JpaRepository<CreditTransaction, 
 			""")
 	List<Match> findRewardedMatches(@Param("playerId") Long playerId, @Param("from") Instant from, @Param("to") Instant to);
 
-	/** Il premio di fine sfida del giocatore per quella partita, se c'è. */
 	Optional<CreditTransaction> findByPlayerIdAndMatchId(Long playerId, Long matchId);
 
-	/** Quali di queste partite sono state premiate al giocatore (una sola query per la lista delle sfide). */
+	/** Quali di queste partite sono state premiate al giocatore: una sola query per tutta la lista delle sfide. */
 	@Query("""
 			select t.match.id from CreditTransaction t
 			where t.player.id = :playerId and t.match.id in :matchIds

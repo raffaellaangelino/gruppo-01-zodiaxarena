@@ -8,14 +8,14 @@ import com.l9_anagrams.dto.home.ProgressDto;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 /**
- * Stato del mazzo natale (o anteprima, con configured false).
+ * Stato del mazzo natale, o anteprima con {@code configured} a {@code false}.
  *
- * @param configured  true se il giocatore ha già impostato il mazzo natale
+ * @param configured  {@code true} se il giocatore ha già impostato il mazzo natale
  * @param reward      crediti del completamento
- * @param completed   true se completato e premiato
- * @param completedAt quando è stato premiato; null altrimenti
- * @param timeKnown   true se è stata indicata l'ora di nascita; null se non impostato
- * @param progress    carte possedute sulle 8; null se non impostato e non in anteprima
+ * @param completed   {@code true} se completato e premiato
+ * @param completedAt quando è stato premiato; {@code null} altrimenti
+ * @param timeKnown   {@code true} se è stata indicata l'ora di nascita; {@code null} se non impostato
+ * @param progress    carte possedute sulle 8; {@code null} se non impostato e non in anteprima
  * @param cards       le 8 carte obiettivo (Sole, Luna, Mercurio, Venere, Marte, Giove, Saturno, Ascendente);
  *                    vuota se non impostato
  */

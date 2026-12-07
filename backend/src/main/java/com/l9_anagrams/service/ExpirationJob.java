@@ -6,9 +6,12 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 /**
- * Scadenza anche senza richieste (B3): ogni zodiax.expiration.check-ms (default 60 secondi) porta a
- * EXPIRED le sfide e gli scambi PENDING oltre la scadenza. Ogni riga ha la sua transazione: un errore
- * su una non ferma le altre, e la prossima esecuzione ci riprova.
+ * Scadenza anche senza richieste (B3).
+ *
+ * <p>
+ * Ogni {@code zodiax.expiration.check-ms} (default 60 secondi) porta a EXPIRED le sfide e gli scambi
+ * PENDING oltre la scadenza. Ogni riga ha la sua transazione: un errore su una non ferma le altre,
+ * e la prossima esecuzione ci riprova.
  */
 @Component
 public class ExpirationJob {
@@ -21,6 +24,7 @@ public class ExpirationJob {
 		this.expirationService = expirationService;
 	}
 
+	/** Alla prima esecuzione completa anche le scadenze mancanti delle righe create prima di B3. */
 	@Scheduled(initialDelayString = "${zodiax.expiration.initial-delay-ms:30000}",
 			fixedDelayString = "${zodiax.expiration.check-ms:60000}")
 	public void expireDue() {

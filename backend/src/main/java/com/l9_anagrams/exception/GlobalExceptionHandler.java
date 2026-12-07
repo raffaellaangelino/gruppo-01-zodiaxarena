@@ -17,6 +17,14 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.server.ResponseStatusException;
 
+/**
+ * Traduce le eccezioni in {@link ApiErrorResponse}.
+ *
+ * <p>
+ * {@link ResourceNotFoundException} diventa 404, {@link ConflictException} 409,
+ * {@link RuleViolationException} 422 con le regole violate in {@code fieldErrors.rules},
+ * {@link ApiException} lo stato che porta con sé.
+ */
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
@@ -35,6 +43,7 @@ public class GlobalExceptionHandler {
 		return build(exception.getStatus(), exception.getCode(), exception.getMessage(), exception.getDetails());
 	}
 
+	/** Un vincolo del database violato da una richiesta concorrente, che i controlli non hanno visto. */
 	@ExceptionHandler(DataIntegrityViolationException.class)
 	public ResponseEntity<ApiErrorResponse> integrity(DataIntegrityViolationException exception) {
 		return build(HttpStatus.CONFLICT, ApiErrorCode.CONFLICT,
@@ -70,7 +79,7 @@ public class GlobalExceptionHandler {
 		return build(HttpStatus.BAD_REQUEST, ApiErrorCode.VALIDATION_ERROR, exception.getMessage(), Map.of());
 	}
 
-	/** Due salvataggi contemporanei della stessa riga (@Version, ad esempio sul Deck). */
+	/** Due salvataggi contemporanei della stessa riga ({@code @Version}, ad esempio sul Deck). */
 	@ExceptionHandler(ObjectOptimisticLockingFailureException.class)
 	public ResponseEntity<ApiErrorResponse> optimisticLock(ObjectOptimisticLockingFailureException exception) {
 		return build(HttpStatus.CONFLICT, ApiErrorCode.CONFLICT,

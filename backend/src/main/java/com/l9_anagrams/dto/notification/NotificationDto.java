@@ -9,7 +9,7 @@ import com.l9_anagrams.enums.NotificationType;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 
-/** Una notifica di GET /api/notifications (contratto §13.1). createdAt è in UTC con la Z (§1.1). */
+/** Una notifica (contratto §13.1). {@code createdAt} è in UTC con la Z (§1.1). */
 public record NotificationDto(
 		@Schema(example = "301") Long id,
 		NotificationType type,

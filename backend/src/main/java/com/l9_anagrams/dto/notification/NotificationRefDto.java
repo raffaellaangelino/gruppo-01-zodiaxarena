@@ -5,7 +5,7 @@ import com.l9_anagrams.entity.Notification;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 
-/** A cosa si riferisce la notifica: solo i campi valorizzati (es. { "challengeId": 31 }). */
+/** A cosa si riferisce la notifica: solo i campi valorizzati (es. {@code { "challengeId": 31 }}). */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 @Schema(description = "Ids the notification points to; only the ones that apply are present")
 public record NotificationRefDto(

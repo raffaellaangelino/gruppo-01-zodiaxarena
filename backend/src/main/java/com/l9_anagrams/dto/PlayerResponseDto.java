@@ -6,6 +6,15 @@ import java.util.List;
 import com.l9_anagrams.entity.Player;
 import com.l9_anagrams.enums.God;
 
+/**
+ * Il giocatore autenticato (§3.1).
+ *
+ * @param id                  uguale ad {@code appUserId} ({@code @MapsId})
+ * @param god                 {@code null} finché non sceglie la Fazione
+ * @param pityCounter         Stelle consecutive senza Leggendaria, per la garanzia del Sole
+ * @param unreadNotifications 0 nelle risposte che non calcolano i contatori
+ * @param pending             {@link Pending#NONE} nelle risposte che non calcolano i contatori
+ */
 public record PlayerResponseDto(
 		Long id,
 		Long appUserId,
@@ -24,7 +33,7 @@ public record PlayerResponseDto(
 	/**
 	 * Contatori sulle voci della barra (contratto §3.1), del solo giocatore autenticato.
 	 *
-	 * @param challenges sfide "Da giocare": ricevute in attesa + giocate ricevute non ancora viste
+	 * @param challenges sfide "Da giocare": ricevute in attesa e giocate ricevute non ancora viste
 	 * @param trades     scambi ricevuti ancora PENDING (come la lista RECEIVED)
 	 * @param replays    partite READY non ancora viste da questo giocatore, da sfidante o da sfidato
 	 *                   (le sfide ricevute giocate e non viste contano anche in challenges)

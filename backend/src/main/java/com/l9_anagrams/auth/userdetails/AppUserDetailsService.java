@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 import com.l9_anagrams.auth.AppUserRepo;
 import com.l9_anagrams.entity.AppUser;
 
+/** Carica l'utente per email, letto dal DB a ogni richiesta: ruolo e cambio di credenziali sempre aggiornati. */
 @Service
 public class AppUserDetailsService implements UserDetailsService {
 	private final AppUserRepo repo;

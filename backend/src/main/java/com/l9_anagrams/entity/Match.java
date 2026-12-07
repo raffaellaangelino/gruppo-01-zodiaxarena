@@ -9,6 +9,14 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
 
+/**
+ * La partita di una sfida accettata, giocata dall'engine.
+ *
+ * <p>
+ * {@code enginePayload} è il {@code GameResult} dell'engine così com'è: storico, Rotolo e missioni lo
+ * rileggono senza ricalcolare nulla. {@code match} è una parola riservata in alcuni database, da qui
+ * il nome della tabella.
+ */
 @Entity
 @Table(name = "game_match")
 @Getter

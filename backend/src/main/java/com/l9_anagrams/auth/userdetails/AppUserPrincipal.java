@@ -7,8 +7,10 @@ import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
 /**
+ * Utente autenticato. {@link #userId()} è anche l'id del giocatore ({@code @MapsId}).
+ *
  * @param credentialsChangedAt ultimo cambio di password o email: gli access token emessi prima
- *                             sono rifiutati. null = mai cambiate.
+ *                             sono rifiutati; {@code null} se non sono mai cambiate
  */
 public record AppUserPrincipal(
 		Long userId,
@@ -25,7 +27,11 @@ public record AppUserPrincipal(
 		this(userId, email, passwordHash, authorities, null);
 	}
 
-	/** Vero se un access token emesso in {@code issuedAt} è precedente all'ultimo cambio delle credenziali. */
+	/**
+	 * Vero se un access token emesso in {@code issuedAt} è precedente all'ultimo cambio delle credenziali.
+	 *
+	 * @param issuedAt {@code null} ammesso: un token senza {@code iat} vale come emesso prima
+	 */
 	public boolean issuedBeforeCredentialsChange(Instant issuedAt) {
 		return credentialsChangedAt != null && (issuedAt == null || issuedAt.isBefore(credentialsChangedAt));
 	}

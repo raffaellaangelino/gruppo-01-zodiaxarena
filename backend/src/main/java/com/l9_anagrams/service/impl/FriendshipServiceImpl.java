@@ -27,6 +27,7 @@ import com.l9_anagrams.service.FriendshipService;
 import com.l9_anagrams.service.NotificationService;
 import com.l9_anagrams.service.NotificationSseRegistry;
 
+/** Implementa {@link FriendshipService}. */
 @Service
 public class FriendshipServiceImpl implements FriendshipService {
 
@@ -252,6 +253,7 @@ public class FriendshipServiceImpl implements FriendshipService {
         playerRepo.findByForUpdate(second);
     }
 
+    /** Il destinatario è il giocatore della coppia che non ha mandato la richiesta. */
     private boolean isAddressee(Friendship friendship, Long playerId) {
         if (friendship.getRequester().getId().equals(friendship.getPlayerLow().getId())) {
             return friendship.getPlayerHigh().getId().equals(playerId);

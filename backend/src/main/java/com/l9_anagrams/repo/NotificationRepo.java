@@ -14,7 +14,12 @@ import com.l9_anagrams.entity.Notification;
 
 public interface NotificationRepo extends JpaRepository<Notification, Long> {
 
-	/** Prima pagina: le più recenti. L'attore si carica insieme per non fare una query per riga. */
+	/**
+	 * Prima pagina delle notifiche, dalla più recente.
+	 *
+	 * <p>
+	 * L'attore si carica nella stessa query, per non farne una per riga.
+	 */
 	@Query("""
 			select n from Notification n left join fetch n.actor
 			where n.recipient.id = :recipientId
@@ -22,7 +27,7 @@ public interface NotificationRepo extends JpaRepository<Notification, Long> {
 			""")
 	List<Notification> findPage(@Param("recipientId") Long recipientId, Pageable pageable);
 
-	/** Pagine successive: quelle con id minore del cursore. */
+	/** Pagine successive: notifiche con id minore del cursore. */
 	@Query("""
 			select n from Notification n left join fetch n.actor
 			where n.recipient.id = :recipientId and n.id < :cursor
@@ -33,6 +38,11 @@ public interface NotificationRepo extends JpaRepository<Notification, Long> {
 
 	long countByRecipientIdAndReadAtIsNull(Long recipientId);
 
+	/**
+	 * Segna come lette le notifiche indicate, solo se sono del destinatario e non ancora lette.
+	 *
+	 * @return quante notifiche sono cambiate
+	 */
 	@Modifying
 	@Query("""
 			update Notification n set n.readAt = :now
@@ -41,10 +51,20 @@ public interface NotificationRepo extends JpaRepository<Notification, Long> {
 	int markRead(@Param("recipientId") Long recipientId, @Param("ids") Collection<Long> ids,
 			@Param("now") LocalDateTime now);
 
+	/**
+	 * Segna come lette tutte le notifiche non lette del destinatario.
+	 *
+	 * @return quante notifiche sono cambiate
+	 */
 	@Modifying
 	@Query("update Notification n set n.readAt = :now where n.recipient.id = :recipientId and n.readAt is null")
 	int markAllRead(@Param("recipientId") Long recipientId, @Param("now") LocalDateTime now);
 
+	/**
+	 * Cancella le notifiche create prima di {@code before}, per il job di pulizia.
+	 *
+	 * @return quante notifiche sono state cancellate
+	 */
 	@Modifying
 	@Query("delete from Notification n where n.createdAt < :before")
 	int deleteCreatedBefore(@Param("before") LocalDateTime before);

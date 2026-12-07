@@ -4,7 +4,7 @@ import java.util.List;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 
-/** Risposta 200 di POST /api/collection/recycle (Contratto API §4.4). */
+/** Esito del riciclo (contratto §4.4). */
 @Schema(description = "Result of a recycle: credits gained, new balance and trades no longer valid")
 public record RecycleResponseDto(
         @Schema(description = "Credits gained by this recycle", example = "60")

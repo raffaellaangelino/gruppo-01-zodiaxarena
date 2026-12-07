@@ -9,10 +9,11 @@ import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.info.Info;
 import io.swagger.v3.oas.models.security.SecurityScheme;
 
+/** Documento OpenAPI e schema {@code bearerAuth} per il pulsante "Authorize" di Swagger UI. */
 @Configuration
 public class OpenApiConfig {
 
-	/** Nome usato da @SecurityRequirement(name = "bearerAuth") nei controller. */
+	/** Nome usato da {@code @SecurityRequirement(name = "bearerAuth")} nei controller. */
 	public static final String BEARER_AUTH = "bearerAuth";
 
 	@Bean

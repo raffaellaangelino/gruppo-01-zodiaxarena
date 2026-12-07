@@ -8,8 +8,11 @@ import com.l9_anagrams.enums.TradeInvalidReason;
 import com.l9_anagrams.enums.TradeStatus;
 
 /**
- * Uno scambio negli elenchi (§9.1). give e receive sono sempre dal punto di vista di chi guarda;
- * direction: RECEIVED se chi guarda è il recipient, SENT se è il proposer.
+ * Uno scambio negli elenchi (§9.1).
+ *
+ * @param direction {@code RECEIVED} se chi guarda è il destinatario, {@code SENT} se l'ha proposto
+ * @param give      dal punto di vista di chi guarda
+ * @param receive   dal punto di vista di chi guarda
  */
 public record TradeItemDto(
 		Long id,

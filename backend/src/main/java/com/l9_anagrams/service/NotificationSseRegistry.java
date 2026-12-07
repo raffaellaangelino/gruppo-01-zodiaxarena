@@ -14,27 +14,33 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 /**
  * Stream SSE dei giocatori (contratto §13.3): uno o più per giocatore, uno per scheda o dispositivo.
  *
- * Ogni stream ricorda la sessione (sid dell'access token) con cui è stato aperto, così il logout
+ * <p>
+ * Ogni stream ricorda la sessione ({@code sid} dell'access token) con cui è stato aperto, così il logout
  * chiude solo gli stream di quella sessione e non quelli degli altri dispositivi.
  */
 @Service
 public class NotificationSseRegistry {
 	public static final String EVENT_SESSION_REVOKED = "SESSION_REVOKED";
 	public static final String EVENT_READY = "READY";
-	/** Motivo di SESSION_REVOKED quando la sessione è chiusa da un logout. */
+	/** Motivo di {@code SESSION_REVOKED} quando la sessione è chiusa da un logout. */
 	public static final String REASON_LOGOUT = "LOGOUT";
 
 	private final Map<Long, List<SseEmitter>> emitters = new ConcurrentHashMap<>();
-	/** Sessione di ogni stream; assente per gli stream aperti con un token senza sid. */
+	/** Sessione di ogni stream; assente per gli stream aperti con un token senza {@code sid}. */
 	private final Map<SseEmitter, String> sessionOf = new ConcurrentHashMap<>();
 
+	/**
+	 * Apre uno stream senza timeout; restano aperti finché il client non chiude o la sessione finisce.
+	 *
+	 * @param sessionId {@code sid} dell'access token, {@code null} ammesso: lo stream allora non si chiude col logout
+	 */
 	public SseEmitter subscribe(Long playerId, String sessionId) {
 		SseEmitter emitter = new SseEmitter(0L);
 		register(playerId, sessionId, emitter);
 		return emitter;
 	}
 
-	/** Registra lo stream e manda subito READY con {}: il client sa che lo stream è aperto. */
+	/** Registra lo stream e manda subito {@code READY} con {@code {}}: il client sa che lo stream è aperto. */
 	void register(Long playerId, String sessionId, SseEmitter emitter) {
 		emitters.computeIfAbsent(playerId, ignored -> new CopyOnWriteArrayList<>()).add(emitter);
 		if (sessionId != null) {
@@ -51,8 +57,11 @@ public class NotificationSseRegistry {
 	}
 
 	/**
-	 * Manda l'evento subito. Per gli eventi che annunciano una modifica salvata usare
-	 * {@link #sendAfterCommit}: chi riceve l'evento rilegge i dati e deve trovarli già scritti.
+	 * Manda l'evento subito a tutti gli stream del giocatore; non fa nulla se non è collegato.
+	 *
+	 * <p>
+	 * Per gli eventi che annunciano una modifica salvata usare {@link #sendAfterCommit}: chi riceve
+	 * l'evento rilegge i dati e deve trovarli già scritti.
 	 */
 	public void send(Long playerId, String eventName, Object payload) {
 		List<SseEmitter> subscribers = emitters.get(playerId);
@@ -77,8 +86,11 @@ public class NotificationSseRegistry {
 	}
 
 	/**
-	 * Battito ogni zodiax.sse.ping-ms (default 25 secondi): un commento ":ping", che il client non vede
-	 * come evento. Tiene aperte le connessioni dietro i proxy e fa scoprire gli stream chiusi.
+	 * Battito ogni {@code zodiax.sse.ping-ms} (default 25 secondi).
+	 *
+	 * <p>
+	 * È un commento {@code :ping}, che il client non vede come evento. Tiene aperte le connessioni
+	 * dietro i proxy e fa scoprire gli stream chiusi.
 	 */
 	@Scheduled(fixedRateString = "${zodiax.sse.ping-ms:25000}", initialDelayString = "${zodiax.sse.ping-ms:25000}")
 	public void ping() {
@@ -95,7 +107,9 @@ public class NotificationSseRegistry {
 
 	/**
 	 * Chiude tutti gli stream del giocatore (sessioni chiuse da un cambio di password o email).
-	 * Prima manda SESSION_REVOKED, così il client sa che non deve solo riconnettersi:
+	 *
+	 * <p>
+	 * Prima manda {@code SESSION_REVOKED}, così il client sa che non deve solo riconnettersi:
 	 * se la sua sessione è ancora valida (cookie nuovi) riapre lo stream, altrimenti torna al login.
 	 */
 	public void closeAll(Long playerId, String reason) {

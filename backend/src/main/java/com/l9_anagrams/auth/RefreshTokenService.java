@@ -22,7 +22,10 @@ import com.l9_anagrams.entity.RefreshToken;
 
 /**
  * Refresh token opachi (32 byte casuali, base64url) con rotazione e revoca.
- * Nel DB si salva solo l'hash SHA-256.
+ *
+ * <p>
+ * Nel DB si salva solo l'hash SHA-256. Ogni token appartiene a una sessione ({@code sid}), che resta
+ * la stessa a ogni rotazione: il logout chiude solo quella.
  */
 @Service
 public class RefreshTokenService {
@@ -51,8 +54,10 @@ public class RefreshTokenService {
 	}
 
 	/**
-	 * Token valido: il vecchio è revocato, {@code refreshToken} è il nuovo (in chiaro, per il cookie).
-	 * {@code sessionId} è quello della sessione, invariato dalla rotazione.
+	 * Token valido: il vecchio è revocato.
+	 *
+	 * @param refreshToken il nuovo token in chiaro, per il cookie
+	 * @param sessionId    quello della sessione, invariato dalla rotazione
 	 */
 	public record Rotated(Long userId, String email, String refreshToken, String sessionId) implements RotationResult {
 	}
@@ -61,7 +66,7 @@ public class RefreshTokenService {
 	public record Rejected() implements RotationResult {
 	}
 
-	/** Sessione chiusa da {@link #revoke}: sessionId è null per i token emessi prima delle sessioni. */
+	/** @param sessionId {@code null} per i token emessi prima delle sessioni */
 	public record RevokedSession(Long userId, String sessionId) {
 	}
 
@@ -86,8 +91,12 @@ public class RefreshTokenService {
 	}
 
 	/**
-	 * Rotazione: revoca il token usato e ne emette uno nuovo. Se il token era già revocato
-	 * (riuso, probabile furto) revoca tutti i refresh token dell'utente.
+	 * Rotazione: revoca il token usato e ne emette uno nuovo nella stessa sessione.
+	 *
+	 * <p>
+	 * Se il token era già revocato (riuso, probabile furto) revoca tutti i refresh token dell'utente.
+	 *
+	 * @param raw il token in chiaro dal cookie, {@code null} ammesso
 	 */
 	@Transactional
 	public RotationResult rotate(String raw) {
@@ -133,6 +142,8 @@ public class RefreshTokenService {
 
 	/**
 	 * Chiude tutte le sessioni dell'utente (cambio di password o email, reset).
+	 *
+	 * <p>
 	 * I token si cancellano e non si revocano: un token revocato riusato da un altro dispositivo
 	 * farebbe scattare la revoca per furto anche sulla sessione aperta subito dopo il cambio.
 	 */
@@ -147,6 +158,7 @@ public class RefreshTokenService {
 		repo.deleteExpiredOrRevoked(userId, clock.instant());
 	}
 
+	/** SHA-256 in esadecimale minuscolo; lo usano anche i token di recupero password. */
 	static String hash(String raw) {
 		try {
 			byte[] digest = MessageDigest.getInstance("SHA-256").digest(raw.getBytes(StandardCharsets.US_ASCII));

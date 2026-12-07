@@ -4,8 +4,10 @@ import java.util.List;
 
 /**
  * Le 8 posizioni fisse di un mazzo (Regolamento v2, V2-V4).
- * I nomi coincidono con le chiavi JSON del contratto (§5), così Jackson converte
- * "SOLE" in DeckSlot.SOLE senza configurazione.
+ *
+ * <p>
+ * I nomi coincidono con le chiavi JSON del contratto (§5), così Jackson converte {@code "SOLE"} in
+ * {@code DeckSlot.SOLE} senza configurazione.
  */
 public enum DeckSlot {
     SOLE, LUNA, MARTE, GIOVE, SATURNO, MERCURIO, VENERE,

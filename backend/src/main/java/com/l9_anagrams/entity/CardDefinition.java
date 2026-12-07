@@ -20,15 +20,18 @@ public class CardDefinition {
     private Long id;
 
     /**
-     * Codice stabile della carta (contratto §1.3): PIANETA-SEGNO-CASA per le creature
-     * (SOLE-LEONE-I), ASCENDENTE-SEGNO per gli Ascendenti. Si ricava dall'identità della carta,
-     * quindi è uguale in tutti gli ambienti. NOT NULL e UNIQUE li applica data.sql: con
-     * ddl-auto=update Hibernate non riesce ad aggiungere una colonna NOT NULL a una tabella piena.
+     * Codice stabile della carta (contratto §1.3): {@code PIANETA-SEGNO-CASA} per le creature
+     * ({@code SOLE-LEONE-I}), {@code ASCENDENTE-SEGNO} per gli Ascendenti.
+     *
+     * <p>
+     * Si ricava dall'identità della carta, quindi è uguale in tutti gli ambienti. NOT NULL e UNIQUE li
+     * applica {@code data.sql}: con {@code ddl-auto=update} Hibernate non riesce ad aggiungere una colonna
+     * NOT NULL a una tabella piena.
      */
     @Column(length = 40)
     private String code;
 
-    /** Numero editoriale stampato sulla carta: "005" per le creature, "ASC-05" per gli Ascendenti. */
+    /** Numero editoriale stampato sulla carta: {@code 005} per le creature, {@code ASC-05} per gli Ascendenti. */
     @Column(length = 10)
     private String number;
 
@@ -80,8 +83,10 @@ public class CardDefinition {
     }
 
     /**
-     * Codice stabile di una carta: SOLE-LEONE-I per una creatura, ASCENDENTE-LEONE per un Ascendente.
-     * Stessa regola del backfill in data.sql.
+     * Codice stabile di una carta: {@code SOLE-LEONE-I} per una creatura, {@code ASCENDENTE-LEONE} per un Ascendente.
+     *
+     * <p>
+     * Stessa regola del backfill in {@code data.sql}.
      */
     public static String codeOf(CardType type, House house, Sign sign, Planet planet) {
         String signName = sign.getName().trim().toUpperCase(Locale.ROOT);

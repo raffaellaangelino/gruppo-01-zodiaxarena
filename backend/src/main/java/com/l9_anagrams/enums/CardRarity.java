@@ -4,8 +4,10 @@ import com.l9_anagrams.entity.CardDefinition;
 
 /**
  * Rarità di una carta nei pacchetti.
+ *
+ * <p>
  * Per le creature viene dalla tier del pianeta; gli Ascendenti (senza pianeta) hanno una rarità propria.
- * Ogni rarità ha il suo valore di riciclo in crediti (Contratto API §4.4).
+ * Ogni rarità ha il suo valore di riciclo in crediti (contratto §4.4).
  */
 public enum CardRarity {
 	COMMON(5),

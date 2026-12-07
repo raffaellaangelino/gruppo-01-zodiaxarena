@@ -24,6 +24,12 @@ public interface FriendshipRepo extends JpaRepository<Friendship, Long> {
     @Override
     Optional<Friendship> findById(Long id);
 
+    /**
+     * Amicizie del giocatore in quello stato, dall'accettazione più recente.
+     *
+     * <p>
+     * La coppia si salva ordinata ({@code playerLow < playerHigh}): per questo si guarda in entrambe le colonne.
+     */
     @EntityGraph(attributePaths = { "playerLow", "playerHigh", "requester", "playerLow.sunSign", "playerHigh.sunSign" })
     @Query("select f from Friendship f "
             + "where f.status = :status and (f.playerLow.id = :playerId or f.playerHigh.id = :playerId) "
@@ -32,6 +38,7 @@ public interface FriendshipRepo extends JpaRepository<Friendship, Long> {
             @Param("playerId") Long playerId,
             @Param("status") FriendshipStatus status);
 
+    /** Richieste inviate dal giocatore in quello stato, dalla più recente. */
     @EntityGraph(attributePaths = { "playerLow", "playerHigh", "requester", "playerLow.sunSign", "playerHigh.sunSign" })
     @Query("select f from Friendship f "
             + "where f.requester.id = :requesterId and f.status = :status "
@@ -40,6 +47,7 @@ public interface FriendshipRepo extends JpaRepository<Friendship, Long> {
             @Param("requesterId") Long requesterId,
             @Param("status") FriendshipStatus status);
 
+    /** Richieste ricevute: il giocatore è nella coppia ma non è il {@code requester}. */
     @EntityGraph(attributePaths = { "playerLow", "playerHigh", "requester", "playerLow.sunSign", "playerHigh.sunSign" })
     @Query("select f from Friendship f "
             + "where f.requester.id <> :playerId "

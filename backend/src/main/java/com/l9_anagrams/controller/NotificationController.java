@@ -24,7 +24,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
-/** Notifiche salvate (contratto §13.1–13.2). Lo stream SSE avvisa con NOTIFICATION_CREATED (§13.3). */
+/** Notifiche salvate (contratto §13.1–13.2). Lo stream SSE avvisa con {@code NOTIFICATION_CREATED} (§13.3). */
 @RestController
 @RequestMapping("/api/notifications")
 @Tag(name = "Notifications", description = "Stored notifications: list and mark as read")

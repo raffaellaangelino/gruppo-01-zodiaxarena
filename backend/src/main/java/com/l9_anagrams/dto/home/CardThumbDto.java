@@ -5,8 +5,11 @@ import com.l9_anagrams.entity.CardDefinition;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 /**
- * Carta ridotta per la Home. L'illustrazione è un asset del frontend: il backend manda imgId,
- * da cui il frontend ricava l'immagine, e il codice stabile del catalogo (§1.3).
+ * Carta ridotta per la Home.
+ *
+ * <p>
+ * L'illustrazione è un asset del frontend: il backend manda {@code imgId}, da cui il frontend ricava
+ * l'immagine, e il codice stabile del catalogo (§1.3).
  */
 @Schema(description = "Reduced card for the Home deck strip")
 public record CardThumbDto(

@@ -9,6 +9,14 @@ import com.l9_anagrams.enums.ChallengeStatus;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 
+/**
+ * Una sfida nelle liste {@code TO_PLAY} e {@code SENT}.
+ *
+ * @param direction    {@code RECEIVED} o {@code SENT}, dal punto di vista di chi guarda
+ * @param opponent     l'altro giocatore della sfida
+ * @param matchId      {@code null} finché la sfida non è stata giocata
+ * @param cancelReason valorizzato solo per le sfide rifiutate, ritirate o scadute
+ */
 public record ChallengeItemDto(
 		Long id,
 		ChallengeStatus status,

@@ -27,7 +27,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
-/** Negozio (Contratto API §6): pacchetti in vendita, acquisto e apertura, riepilogo di un'apertura. */
+/** Negozio (contratto §6): pacchetti in vendita, acquisto e apertura, riepilogo di un'apertura. */
 @RestController
 @RequestMapping("/api/shop")
 @Tag(name = "Shop", description = "Card packs on sale, purchase and opening, opening summaries")

@@ -11,6 +11,13 @@ import org.springframework.web.bind.annotation.RestController;
 import jakarta.servlet.RequestDispatcher;
 import jakarta.servlet.http.HttpServletRequest;
 
+/**
+ * Risponde su {@code /error} con lo stesso formato di {@link GlobalExceptionHandler}.
+ *
+ * <p>
+ * Copre gli errori che non passano dai controller, per esempio un 401 dei filtri di sicurezza
+ * o un 404 su un path inesistente. Sui 5xx il messaggio è generico, per non esporre dettagli interni.
+ */
 @RestController
 public class ApiErrorController implements ErrorController {
 	@RequestMapping("/error")
@@ -34,6 +41,7 @@ public class ApiErrorController implements ErrorController {
 		return ResponseEntity.status(status).body(body);
 	}
 
+	/** Codice generico per uno stato HTTP; i 5xx diventano tutti {@code INTERNAL_ERROR}. */
 	static ApiErrorCode codeFor(HttpStatus status) {
 		return switch (status) {
 			case BAD_REQUEST -> ApiErrorCode.BAD_REQUEST;

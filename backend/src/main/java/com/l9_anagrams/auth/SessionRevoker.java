@@ -13,13 +13,16 @@ import com.l9_anagrams.service.AfterCommit;
 import com.l9_anagrams.service.NotificationSseRegistry;
 
 /**
- * Chiude tutte le sessioni di un utente dopo un cambio delle credenziali:
+ * Chiude tutte le sessioni di un utente dopo un cambio delle credenziali.
+ *
  * <ul>
- * <li>access token: credentialsChangedAt fa rifiutare quelli emessi prima (JwtAuthFilter);</li>
+ * <li>access token: {@code credentialsChangedAt} fa rifiutare quelli emessi prima ({@code JwtAuthFilter});</li>
  * <li>refresh token: cancellati;</li>
- * <li>stream SSE: chiusi dopo il commit, con l'evento SESSION_REVOKED.</li>
+ * <li>stream SSE: chiusi dopo il commit, con l'evento {@code SESSION_REVOKED}.</li>
  * </ul>
- * Chi ha fatto il cambio riceve subito una sessione nuova (AuthSessionService.start).
+ *
+ * <p>
+ * Chi ha fatto il cambio riceve subito una sessione nuova ({@link AuthSessionService#start}).
  */
 @Component
 public class SessionRevoker {
@@ -38,7 +41,11 @@ public class SessionRevoker {
 		this.clock = clock;
 	}
 
-	/** Da chiamare dentro la transazione che salva le nuove credenziali. */
+	/**
+	 * Da chiamare dentro la transazione che salva le nuove credenziali.
+	 *
+	 * @param reason motivo di {@code SESSION_REVOKED}, ad esempio {@code PASSWORD_CHANGED}
+	 */
 	@Transactional
 	public void revokeAll(AppUser user, String reason) {
 		// troncato al secondo come l'iat del JWT: il token emesso subito dopo resta valido

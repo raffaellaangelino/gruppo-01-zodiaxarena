@@ -19,6 +19,7 @@ import tools.jackson.databind.JsonNode;
 /**
  * Crediti di fine sfida (regolamento, "Come si guadagnano i crediti") e avanzamento delle missioni.
  *
+ * <p>
  * Per ciascuno dei due giocatori, separatamente: vince → win, perde o pareggia → played,
  * ma solo se oggi (zona configurata) ha meno di dailyLimit sfide premiate e meno di
  * perOpponentDailyLimit sfide premiate contro lo stesso avversario (chiunque l'abbia lanciata).
@@ -47,10 +48,13 @@ public class ChallengeRewardService {
 	}
 
 	/**
-	 * Da chiamare nella transazione di ChallengeService.accept, dopo l'esito dell'engine:
+	 * Premia i due giocatori di una sfida appena giocata.
+	 *
+	 * <p>
+	 * Va chiamato nella transazione di {@link ChallengeService#accept}, dopo l'esito dell'engine:
 	 * se la transazione viene annullata, nessuno riceve crediti né progressi.
 	 *
-	 * @param result GameResult dell'engine (lo stesso salvato in Match.enginePayload)
+	 * @param result {@code GameResult} dell'engine, lo stesso salvato in {@code Match.enginePayload}
 	 */
 	@Transactional
 	public void rewardMatch(Match match, JsonNode result) {
@@ -89,6 +93,7 @@ public class ChallengeRewardService {
 		return amount + missionService.advanceForMatch(player, match, facts);
 	}
 
+	/** Sotto i due limiti giornalieri: sfide premiate in tutto e contro lo stesso avversario. */
 	private boolean isRewardable(MatchFacts facts) {
 		LocalDate today = periods.today();
 		Instant from = periods.startOf(today);

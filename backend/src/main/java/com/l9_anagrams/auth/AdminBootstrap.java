@@ -24,11 +24,12 @@ import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validator;
 
 /**
- * Crea il primo admin all'avvio (B13): POST /api/backoffice/admin-users richiede già un admin.
+ * Crea il primo admin all'avvio (B13): {@code POST /api/backoffice/admin-users} richiede già un admin.
+ *
  * <p>
- * Agisce solo se le variabili ADMIN_BOOTSTRAP_* sono tutte valorizzate e nel database non esiste
+ * Agisce solo se le variabili {@code ADMIN_BOOTSTRAP_*} sono tutte valorizzate e nel database non esiste
  * ancora nessun account ADMIN: non è ripetibile, e una volta creato l'admin le variabili si possono
- * togliere. Usa la stessa registrazione di POST /api/backoffice/admin-users (account e giocatore
+ * togliere. Usa la stessa registrazione di {@code POST /api/backoffice/admin-users} (account e giocatore
  * completi). Qualunque problema finisce nel log senza bloccare l'avvio; la password non viene mai
  * registrata.
  */
@@ -65,6 +66,7 @@ public class AdminBootstrap implements ApplicationRunner {
 		DISABLED, INCOMPLETE, ADMIN_ALREADY_PRESENT, INVALID, CONFLICT, CREATED
 	}
 
+	/** Mai un'eccezione: ogni problema diventa un esito e una riga di log. */
 	public Outcome bootstrap() {
 		if (properties.isPartial()) {
 			log.warn("Admin bootstrap skipped: ADMIN_BOOTSTRAP_EMAIL, _PASSWORD, _NICKNAME and _BIRTH_DATE must all be set");

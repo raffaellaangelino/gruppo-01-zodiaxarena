@@ -24,8 +24,11 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 /**
- * Un mazzo (Cielo) del giocatore: fino a 3 per giocatore (limite controllato dal service).
- * Contiene 1 Ascendente e fino a 7 creature, come copie possedute (PlayerCard).
+ * Un mazzo (Cielo) del giocatore: fino a 3 per giocatore, limite controllato dal service.
+ *
+ * <p>
+ * Contiene 1 Ascendente e fino a 7 creature, come copie possedute ({@code PlayerCard}). Non salva gli
+ * slot: ogni creatura sta nello slot del suo pianeta.
  */
 @Entity
 @Table(name = "deck", indexes = @Index(name = "idx_deck_player", columnList = "player_id"))

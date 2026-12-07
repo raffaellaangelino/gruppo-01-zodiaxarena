@@ -5,7 +5,7 @@ import com.l9_anagrams.enums.God;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 
-/** Una voce di GET /api/factions: solo codici e valori, i testi li traduce il frontend. */
+/** Un Dio della fase attuale: solo codici e valori, i testi li traduce il frontend. */
 @Schema(description = "A god of the current phase, with the bonus it gives to creatures of its element when they enter play")
 public record FactionInfoDto(
 		@Schema(example = "EFESTO") God god,

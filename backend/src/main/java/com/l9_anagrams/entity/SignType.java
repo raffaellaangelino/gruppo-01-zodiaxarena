@@ -3,8 +3,9 @@ package com.l9_anagrams.entity;
 /**
  * Elemento di un segno.
  *
- * Vantaggi e abilità servono a descrivere la carta (GET /api/cards/{id}/detail, §4.3): in partita
- * li applica l'engine (Element.beats, RuleAbilities), che resta la fonte delle regole. Se l'engine
+ * <p>
+ * Vantaggi e abilità servono a descrivere la carta ({@code GET /api/cards/{id}/detail}, §4.3): in partita
+ * li applica l'engine ({@code Element.beats}, {@code RuleAbilities}), che resta la fonte delle regole. Se l'engine
  * cambia un vantaggio o un'abilità, va cambiato anche qui.
  */
 public enum SignType {
@@ -34,10 +35,12 @@ public enum SignType {
     }
 
     /**
-     * Codice dell'abilità dell'elemento, che il frontend traduce:
-     * FIRE_ATK_1 (+1 ATK in attacco), WATER_DEF_1 (+1 DEF all'ingresso),
-     * EARTH_PV_DAMAGE_MINUS_1 (-1 danno ai PV quando la carta cade),
-     * AIR_RANDOM_STATS (ATK e DEF tirati con 2d4 × 2 all'ingresso).
+     * Codice dell'abilità dell'elemento, che il frontend traduce.
+     *
+     * <p>
+     * {@code FIRE_ATK_1} (+1 ATK in attacco), {@code WATER_DEF_1} (+1 DEF all'ingresso),
+     * {@code EARTH_PV_DAMAGE_MINUS_1} (-1 danno ai PV quando la carta cade),
+     * {@code AIR_RANDOM_STATS} (ATK e DEF tirati con 2d4 × 2 all'ingresso).
      */
     public String abilityCode() {
         return switch (this) {

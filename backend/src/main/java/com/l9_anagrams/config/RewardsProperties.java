@@ -11,7 +11,7 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 
 /**
- * Crediti di fine sfida e periodi delle missioni (zodiax.rewards.*).
+ * Crediti di fine sfida e periodi delle missioni ({@code zodiax.rewards.*}).
  *
  * @param zone      fuso orario per giorno, settimana e mese (giorno da mezzanotte,
  *                  settimana da lunedì, mese dal giorno 1)

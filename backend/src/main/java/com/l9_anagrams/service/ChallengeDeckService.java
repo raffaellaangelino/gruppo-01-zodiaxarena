@@ -15,10 +15,12 @@ import com.l9_anagrams.entity.Deck;
 import com.l9_anagrams.entity.Player;
 import com.l9_anagrams.entity.PlayerCard;
 import com.l9_anagrams.exception.ApiErrorCode;
+import com.l9_anagrams.exception.ApiException;
 import com.l9_anagrams.exception.ResourceNotFoundException;
 import com.l9_anagrams.exception.RuleViolationException;
 import com.l9_anagrams.repo.DeckRepo;
 
+/** Copia di un mazzo al momento della sfida, così le modifiche successive non cambiano la partita. */
 @Service
 public class ChallengeDeckService {
 	private final DeckRepo deckRepo;
@@ -29,6 +31,18 @@ public class ChallengeDeckService {
 		this.deckService = deckService;
 	}
 
+	/**
+	 * Copia un mazzo del giocatore dopo averlo fatto validare dall'engine.
+	 *
+	 * <p>
+	 * La copia salva anche la Fazione (D-015) e l'Ascendente del momento. Le carte sono ordinate
+	 * per id della copia, perché nel mazzo sono un {@code Set}.
+	 *
+	 * @return la copia non ancora salvata, da agganciare alla sfida
+	 * @throws ResourceNotFoundException 404 RESOURCE_NOT_FOUND se il mazzo non esiste o è di un altro giocatore
+	 * @throws RuleViolationException    422 DECK_INVALID se manca la Fazione o l'engine rifiuta il mazzo
+	 * @throws ApiException              503 ENGINE_UNAVAILABLE se l'engine non risponde
+	 */
 	@Transactional(readOnly = true)
 	public ChallengeDeckSnapshot snapshotOwnedDeck(Player player, Long deckId) {
 		Deck deck = deckRepo.findByIdAndPlayerId(deckId, player.getId())

@@ -19,6 +19,13 @@ import jakarta.persistence.UniqueConstraint;
 import lombok.Getter;
 import lombok.Setter;
 
+/**
+ * Amicizia o richiesta d'amicizia tra due giocatori.
+ *
+ * <p>
+ * Una sola riga per coppia: l'id più basso va in {@code playerLow}, quello più alto in {@code playerHigh},
+ * e il vincolo unico impedisce due righe, in qualunque direzione. {@code requester} dice chi l'ha chiesta.
+ */
 @Entity
 @Table(name = "friendship", uniqueConstraints = @UniqueConstraint(
         name = "uk_friendship_player_pair",

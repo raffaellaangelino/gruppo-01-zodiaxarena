@@ -26,6 +26,7 @@ import com.l9_anagrams.repo.PlayerRepo;
 import com.l9_anagrams.service.CardDefinitionService;
 import com.l9_anagrams.service.PlayerCardService;
 
+/** Implementa {@link CardDefinitionService}. */
 @Service
 public class CardDefinitionServiceImpl implements CardDefinitionService {
 
@@ -48,10 +49,6 @@ public class CardDefinitionServiceImpl implements CardDefinitionService {
 		return repo.findByActiveTrue().stream().map(CardDefinitionResponseDto::from).toList();
 	}
 
-	/**
-	 * Anche una carta ritirata dal backoffice ha il suo dettaglio: chi la possiede la vede ancora
-	 * nella collezione. Non esce più dai pacchetti.
-	 */
 	@Override
 	@Transactional(readOnly = true)
 	public CardDetailDto getDetail(Long appUserId, Long cardId) {
@@ -70,8 +67,13 @@ public class CardDefinitionServiceImpl implements CardDefinitionService {
 	}
 
 	/**
-	 * I valori stampati: base del segno e bonus del pianeta. I segni d'Aria non hanno una base fissa
-	 * (si tira in partita): AIR_ROLL senza valore, come nelle statistiche del Cielo.
+	 * I valori stampati: base del segno e bonus del pianeta.
+	 *
+	 * <p>
+	 * I segni d'Aria non hanno una base fissa (si tira in partita): {@code AIR_ROLL} senza valore,
+	 * come nelle statistiche del Cielo.
+	 *
+	 * @return {@code null} per gli Ascendenti, che non hanno valori
 	 */
 	private static EffectiveStats printedStats(CardDefinition card) {
 		if (card.getType() == CardType.ASCENDANT || card.getPlanet() == null) {
@@ -92,8 +94,11 @@ public class CardDefinitionServiceImpl implements CardDefinitionService {
 	}
 
 	/**
-	 * Pacchetti in vendita che possono far uscire la rarità della carta (slot fissi e Stella), con le
-	 * stesse regole del backoffice. starOdds: la probabilità più alta che una Stella sia di quella rarità.
+	 * Pacchetti in vendita che possono far uscire la rarità della carta (slot fissi e Stella).
+	 *
+	 * <p>
+	 * Usa le stesse regole del backoffice. {@code starOdds} è la probabilità più alta che una Stella
+	 * sia di quella rarità, {@code null} se nessun pacchetto ha una Stella che la può dare.
 	 */
 	private CardDetailDto.HowToObtain howToObtain(CardDefinition card) {
 		if (!card.isActive()) {

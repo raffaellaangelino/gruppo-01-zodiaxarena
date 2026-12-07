@@ -23,6 +23,7 @@ import com.l9_anagrams.integration.engine.dto.EngineGameRequest;
 import com.l9_anagrams.integration.engine.dto.MatchParticipantSnapshot;
 import com.l9_anagrams.integration.engine.dto.SignSnapshot;
 
+/** Dagli snapshot del backend alle richieste dell'engine, e dalle sue risposte al vocabolario del backend. */
 @Component
 public class EngineRequestMapper {
 	public EngineGameRequest toEngineRequest(
@@ -35,13 +36,18 @@ public class EngineRequestMapper {
 		return new EngineGameRequest(toEnginePlayer(player1), toEnginePlayer(player2), seed);
 	}
 
-	/** Il mazzo da validare con POST /api/validate-deck: senza Dio, che non fa parte del mazzo. */
+	/** Il mazzo da validare con {@code POST /api/validate-deck}: senza Dio, che non fa parte del mazzo. */
 	public EngineDeckValidationRequest toEngineDeckRequest(DeckSnapshot deck) {
 		Objects.requireNonNull(deck, "Deck snapshot is required");
 		return new EngineDeckValidationRequest(toEngineAscendant(deck), toEngineCards(deck));
 	}
 
-	/** Dalla risposta dell'engine al vocabolario del backend (ARIA -> AIR, ...). */
+	/**
+	 * Dalla risposta dell'engine al vocabolario del backend ({@code ARIA} diventa {@code AIR}, ...).
+	 *
+	 * <p>
+	 * L'equilibrio ha sempre tutti e 4 gli elementi: quelli che l'engine non manda valgono 0.
+	 */
 	public DeckValidationResult toDeckValidationResult(EngineDeckValidationResponse response) {
 		List<DeckValidationResult.DeckRuleProblem> problems = response.problems() == null
 				? List.of()
@@ -63,7 +69,11 @@ public class EngineRequestMapper {
 		return new DeckValidationResult(response.valid(), problems, balance);
 	}
 
-	/** Le carte di cui chiedere i bonus fissi (POST /api/deck-stats); god null = nessuna Fazione. */
+	/**
+	 * Le carte di cui chiedere i bonus fissi ({@code POST /api/deck-stats}).
+	 *
+	 * @param god {@code null} se il giocatore non ha una Fazione
+	 */
 	public EngineDeckStatsRequest toEngineStatsRequest(God god, DeckSnapshot deck) {
 		Objects.requireNonNull(deck, "Deck snapshot is required");
 		return new EngineDeckStatsRequest(god, toEngineAscendant(deck), toEngineCards(deck));
@@ -71,7 +81,13 @@ public class EngineRequestMapper {
 
 	/**
 	 * Dalla risposta dell'engine alle statistiche del contratto, nello stesso ordine delle carte.
-	 * Un'origine sconosciuta o un numero di carte diverso è una risposta non valida.
+	 *
+	 * <p>
+	 * Un'origine sconosciuta o un numero di carte diverso è una risposta non valida: il chiamante
+	 * la traduce in 502.
+	 *
+	 * @throws IllegalStateException    se il numero di carte non è {@code expectedCards}
+	 * @throws IllegalArgumentException se un'origine non è del contratto
 	 */
 	public List<DeckResponse.EffectiveStats> toEffectiveStats(EngineDeckStatsResponse response, int expectedCards) {
 		if (response.cards() == null || response.cards().size() != expectedCards) {

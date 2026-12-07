@@ -24,8 +24,11 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 /**
- * Un acquisto con apertura di pacchetto. Salva ciò che serve a ricostruire la risposta:
- * lo stesso Idempotency-Key restituisce questa apertura, e il riepilogo si recupera per id.
+ * Un acquisto con apertura di pacchetto.
+ *
+ * <p>
+ * Salva ciò che serve a ricostruire la risposta: la stessa {@code Idempotency-Key} restituisce questa
+ * apertura, e il riepilogo si recupera per id.
  */
 @Entity
 @Table(name = "pack_opening",

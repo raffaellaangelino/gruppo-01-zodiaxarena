@@ -39,11 +39,15 @@ import com.l9_anagrams.repo.PlayerRepo;
 import com.l9_anagrams.repo.SignRepo;
 
 /**
- * Mazzo natale: missione unica. Il giocatore indica data di nascita, ora (facoltativa) e Ascendente;
- * il backend calcola le 8 carte obiettivo (Sole dal segno registrato, Luna e pianeti dal cielo di quel
- * momento, Ascendente dichiarato) e salva solo quelle, che poi non si cambiano. Quando il giocatore
- * possiede insieme tutte le carte, di qualsiasi Casa, riceve i crediti una sola volta.
+ * Mazzo natale: missione unica.
  *
+ * <p>
+ * Il giocatore indica data di nascita, ora (facoltativa) e Ascendente; il backend calcola le 8 carte
+ * obiettivo (Sole dal segno registrato, Luna e pianeti dal cielo di quel momento, Ascendente dichiarato)
+ * e salva solo quelle, che poi non si cambiano. Quando il giocatore possiede insieme tutte le carte,
+ * di qualsiasi Casa, riceve i crediti una sola volta.
+ *
+ * <p>
  * {@link #checkCompletion} va chiamato ogni volta che il giocatore riceve carte (pacchetti, scambi,
  * Ascendente della stagione). Aggiorna il saldo sull'entità bloccata, senza update massivi: così non
  * svuota il persistence context del chiamante.
@@ -94,7 +98,7 @@ public class NatalDeckService {
 		this.sseRegistry = sseRegistry;
 	}
 
-	/** GET /api/missions/natal. */
+	/** Mazzo natale salvato con l'avanzamento; se non è ancora impostato, solo la ricompensa. */
 	@Transactional(readOnly = true)
 	public NatalDeckResponseDto get(Long playerId) {
 		return chartRepo.findByPlayerId(playerId)
@@ -102,7 +106,13 @@ public class NatalDeckService {
 				.orElseGet(() -> new NatalDeckResponseDto(false, reward(), false, null, null, null, List.of()));
 	}
 
-	/** POST /api/missions/natal/preview: le carte che si otterrebbero, senza salvare nulla. */
+	/**
+	 * Le carte che si otterrebbero con questi dati, senza salvare nulla.
+	 *
+	 * @throws ResourceNotFoundException 404 RESOURCE_NOT_FOUND se il giocatore non esiste
+	 * @throws ApiException              422 BIRTH_DATE_MISMATCH se la data non è nel segno solare registrato
+	 * @throws IllegalArgumentException  400 VALIDATION_ERROR se l'Ascendente non è un segno
+	 */
 	@Transactional(readOnly = true)
 	public NatalDeckResponseDto preview(Long playerId, NatalDeckRequestDto request) {
 		Player player = playerRepo.findById(playerId).orElseThrow(NatalDeckService::playerNotFound);
@@ -116,8 +126,12 @@ public class NatalDeckService {
 	}
 
 	/**
-	 * POST /api/missions/natal: salva le carte obiettivo (una sola volta) e premia subito se il giocatore
-	 * le possiede già tutte.
+	 * Salva le carte obiettivo, una sola volta, e premia subito se il giocatore le possiede già tutte.
+	 *
+	 * @throws ResourceNotFoundException 404 RESOURCE_NOT_FOUND se il giocatore non esiste
+	 * @throws ConflictException         409 NATAL_CHART_ALREADY_SET se il mazzo natale è già impostato
+	 * @throws ApiException              422 BIRTH_DATE_MISMATCH se la data non è nel segno solare registrato
+	 * @throws IllegalArgumentException  400 VALIDATION_ERROR se l'Ascendente non è un segno
 	 */
 	@Transactional
 	public NatalDeckResponseDto setup(Long playerId, NatalDeckRequestDto request) {
@@ -140,9 +154,11 @@ public class NatalDeckService {
 	}
 
 	/**
-	 * Premia il mazzo natale se il giocatore ha appena completato la collezione. Idempotente: non fa nulla
-	 * se il mazzo non è impostato, è già premiato o manca ancora una carta. Gira nella transazione del
-	 * chiamante, che deve aver già salvato le carte nuove.
+	 * Premia il mazzo natale se il giocatore ha appena completato la collezione.
+	 *
+	 * <p>
+	 * Idempotente: non fa nulla se il mazzo non è impostato, è già premiato o manca ancora una carta.
+	 * Gira nella transazione del chiamante, che deve aver già salvato le carte nuove.
 	 *
 	 * @return i crediti accreditati ora, 0 altrimenti
 	 */
@@ -176,7 +192,11 @@ public class NatalDeckService {
 
 	// ------------------------------------------------------------ Calcolo
 
-	/** Le 8 carte obiettivo in ordine: Sole, Luna, Mercurio, Venere, Marte, Giove, Saturno, Ascendente. */
+	/**
+	 * Le 8 carte obiettivo in ordine: Sole, Luna, Mercurio, Venere, Marte, Giove, Saturno, Ascendente.
+	 *
+	 * @throws ApiException 422 BIRTH_DATE_MISMATCH se la data non è nel segno solare registrato
+	 */
 	private List<Target> targets(Player player, NatalDeckRequestDto request) {
 		String sunSignName = sunSignCalculator.calculateName(request.birthDate());
 		Sign sunSign = player.getSunSign();

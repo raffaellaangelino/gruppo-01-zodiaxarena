@@ -16,8 +16,11 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 /**
- * Token per il recupero della password, monouso. Nel DB c'è solo l'hash SHA-256 (hex), come per
- * il refresh token. Una nuova richiesta e la conferma cancellano tutti i token dell'utente.
+ * Token per il recupero della password, monouso.
+ *
+ * <p>
+ * Nel DB c'è solo l'hash SHA-256 (hex), come per il refresh token. Una nuova richiesta e la conferma
+ * cancellano tutti i token dell'utente.
  */
 @Entity
 @Table(name = "password_reset_token")

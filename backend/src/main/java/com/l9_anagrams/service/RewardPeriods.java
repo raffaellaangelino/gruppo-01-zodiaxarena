@@ -14,9 +14,11 @@ import com.l9_anagrams.config.RewardsProperties;
 import com.l9_anagrams.enums.MissionPeriod;
 
 /**
- * Orologio e periodi di crediti e missioni, nella zona di zodiax.rewards.zone:
- * il giorno parte da mezzanotte, la settimana da lunedì, il mese dal giorno 1.
- * Il cambio di periodo non richiede scheduler: un nuovo inizio periodo vuol dire nuove righe.
+ * Orologio e periodi di crediti e missioni, nella zona di {@code zodiax.rewards.zone}.
+ *
+ * <p>
+ * Il giorno parte da mezzanotte, la settimana da lunedì, il mese dal giorno 1. Il cambio di periodo
+ * non richiede scheduler: un nuovo inizio periodo vuol dire nuove righe.
  */
 @Component
 public class RewardPeriods {
@@ -44,7 +46,7 @@ public class RewardPeriods {
 		return clock.getZone();
 	}
 
-	/** Primo giorno del periodo che contiene il giorno indicato. */
+	/** Primo giorno del periodo che contiene il giorno indicato; la missione speciale è settimanale. */
 	public LocalDate periodStart(MissionPeriod period, LocalDate day) {
 		return switch (period) {
 			case DAILY -> day;
@@ -63,7 +65,7 @@ public class RewardPeriods {
 		};
 	}
 
-	/** Istante in cui il periodo in corso si rinnova (renewsAt). */
+	/** Istante in cui il periodo in corso si rinnova ({@code renewsAt}). */
 	public Instant renewsAt(MissionPeriod period) {
 		return startOf(periodEnd(period, today()));
 	}

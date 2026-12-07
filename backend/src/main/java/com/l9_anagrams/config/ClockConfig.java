@@ -10,11 +10,12 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 /**
- * Orologio del calendario lunare (LunarCalendar: Fazione, limite Luna Piena, Home), in UTC.
+ * Orologio del calendario lunare ({@code LunarCalendar}: Fazione, limite Luna Piena, Home), in UTC.
  *
- * zodiax.clock.offset (ZODIAX_CLOCK_OFFSET, durata ISO-8601, default PT0S) lo sposta in avanti o
- * indietro: serve solo a provare a mano la finestra della Fazione e il limite della Luna Piena senza
- * aspettare la luna piena. Token, crediti e missioni usano sempre l'ora vera.
+ * <p>
+ * {@code zodiax.clock.offset} ({@code ZODIAX_CLOCK_OFFSET}, durata ISO-8601, default {@code PT0S}) lo sposta
+ * in avanti o indietro: serve solo a provare a mano la finestra della Fazione e il limite della Luna Piena
+ * senza aspettare la luna piena. Token, crediti e missioni usano sempre l'ora vera.
  */
 @Configuration
 public class ClockConfig {

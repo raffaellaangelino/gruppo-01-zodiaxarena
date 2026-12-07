@@ -10,6 +10,12 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
 
+/**
+ * Copia di un mazzo al momento della sfida (D-015): Fazione, Ascendente e carte del catalogo.
+ *
+ * <p>
+ * Le modifiche successive al mazzo o alla Fazione non cambiano una sfida già lanciata.
+ */
 @Entity
 @Table(name = "challenge_deck_snapshot")
 @Getter

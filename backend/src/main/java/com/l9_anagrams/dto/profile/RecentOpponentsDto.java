@@ -4,11 +4,12 @@ import java.util.List;
 
 import com.l9_anagrams.dto.PlayerRefDto;
 
-/**
- * GET /api/players/recent-opponents (§10.2): la forma di §10.1. Dal più recente, senza ripetizioni.
- * pendingChallengeId non nullo = sfida già in attesa tra i due; isMe è sempre false (chi chiama è escluso).
- */
+/** Avversari recenti (§10.2), nella forma di §10.1: dal più recente, senza ripetizioni. */
 public record RecentOpponentsDto(List<Item> items) {
+	/**
+	 * @param pendingChallengeId la sfida già in attesa tra i due; {@code null} se non c'è
+	 * @param isMe               sempre {@code false}: chi chiama è escluso
+	 */
 
 	public record Item(PlayerRefDto player, Long pendingChallengeId, boolean isMe) {
 	}

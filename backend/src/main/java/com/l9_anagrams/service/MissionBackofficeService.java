@@ -21,9 +21,12 @@ import com.l9_anagrams.exception.ResourceNotFoundException;
 import com.l9_anagrams.repo.MissionDefinitionRepo;
 
 /**
- * Backoffice delle missioni. Obiettivo, ricompensa, tipo e parametri di una missione esistente
- * non si modificano (si disattiva e se ne crea una nuova) e nessuna missione si cancella:
- * PlayerMissionProgress punta all'id della definizione.
+ * Backoffice delle missioni.
+ *
+ * <p>
+ * Obiettivo, ricompensa, tipo e parametri di una missione esistente non si modificano (si disattiva
+ * e se ne crea una nuova) e nessuna missione si cancella: {@code PlayerMissionProgress} punta all'id
+ * della definizione.
  */
 @Service
 public class MissionBackofficeService {
@@ -35,6 +38,7 @@ public class MissionBackofficeService {
 		this.audit = audit;
 	}
 
+	/** Tutte le missioni, anche quelle disattivate, per periodo e ordine. */
 	@Transactional(readOnly = true)
 	public List<MissionDefinitionDto> list() {
 		return missionRepo.findAllByOrderByPeriodAscSortOrderAscIdAsc().stream()
@@ -42,6 +46,12 @@ public class MissionBackofficeService {
 				.toList();
 	}
 
+	/**
+	 * Crea una missione, attiva se non indicato.
+	 *
+	 * @throws ApiException      400 VALIDATION_ERROR se i parametri non sono coerenti col tipo o le date sono invertite
+	 * @throws ConflictException 409 CONFLICT se il codice è già usato
+	 */
 	@Transactional
 	public MissionDefinitionDto create(MissionCreateRequestDto request) {
 		validate(request);
@@ -69,6 +79,12 @@ public class MissionBackofficeService {
 		return MissionDefinitionDto.from(saved);
 	}
 
+	/**
+	 * Cambia solo attivazione e date di validità; i campi assenti nella richiesta restano com'erano.
+	 *
+	 * @throws ResourceNotFoundException 404 RESOURCE_NOT_FOUND se la missione non esiste
+	 * @throws ApiException              400 VALIDATION_ERROR se {@code validTo} è prima di {@code validFrom}
+	 */
 	@Transactional
 	public MissionDefinitionDto update(Long id, MissionUpdateRequestDto request) {
 		MissionDefinition mission = missionRepo.findById(id)
@@ -91,7 +107,11 @@ public class MissionBackofficeService {
 		return MissionDefinitionDto.from(saved);
 	}
 
-	/** Parametri coerenti con il tipo: quelli richiesti presenti e validi, gli altri assenti. */
+	/**
+	 * Parametri coerenti con il tipo: quelli richiesti presenti e validi, gli altri assenti.
+	 *
+	 * @throws ApiException 400 VALIDATION_ERROR con gli errori per campo
+	 */
 	static void validate(MissionCreateRequestDto request) {
 		Map<String, List<String>> errors = new LinkedHashMap<>();
 		MissionType type = request.type();

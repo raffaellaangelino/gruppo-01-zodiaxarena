@@ -6,8 +6,10 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 
 /**
- * Richiesta di POST /api/collection/recycle (Contratto API §4.4):
- * { "items": [ { "cardId": 9, "quantity": 1 } ] } oppure { "all": true }.
+ * Richiesta di {@code POST /api/collection/recycle} (contratto §4.4):
+ * {@code { "items": [ { "cardId": 9, "quantity": 1 } ] }} oppure {@code { "all": true }}.
+ *
+ * <p>
  * Qui si controlla solo la forma delle voci; che ci sia esattamente una delle due
  * modalità lo verifica il service (400 VALIDATION_ERROR).
  */

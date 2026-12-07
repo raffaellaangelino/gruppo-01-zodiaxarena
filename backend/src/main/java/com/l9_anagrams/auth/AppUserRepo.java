@@ -15,6 +15,5 @@ public interface AppUserRepo extends JpaRepository<AppUser, Long> {
 
 	public boolean existsByEmailIgnoreCase(String email);
 
-	/** Vero se esiste almeno un account con il ruolo indicato (bootstrap del primo admin). */
 	public boolean existsByRole(Role role);
 }

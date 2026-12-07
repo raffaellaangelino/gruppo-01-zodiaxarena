@@ -21,8 +21,10 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 /**
- * Probabilità di una rarità nella Stella di un pacchetto (es. EPIC 0.30).
- * La somma per pacchetto deve fare 1: lo controlla il service all'apertura.
+ * Probabilità di una rarità nella Stella di un pacchetto (es. {@code EPIC 0.30}).
+ *
+ * <p>
+ * La somma per pacchetto deve fare 1: lo controllano il backoffice al salvataggio e il Negozio all'apertura.
  */
 @Entity
 @Table(name = "pack_star_odds",

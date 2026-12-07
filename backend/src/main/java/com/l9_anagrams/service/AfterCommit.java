@@ -3,7 +3,7 @@ package com.l9_anagrams.service;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
-/** Esegue un'azione solo se la transazione va a buon fine (es. una notifica SSE). */
+/** Esegue un'azione solo se la transazione va a buon fine, per esempio una notifica SSE. */
 public final class AfterCommit {
 	private AfterCommit() {
 	}

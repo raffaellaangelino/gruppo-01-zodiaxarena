@@ -9,6 +9,13 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
 
+/**
+ * Una sfida tra due giocatori, dalla proposta alla partita giocata.
+ *
+ * <p>
+ * Lo sfidante gioca con la copia del mazzo fatta alla creazione. {@code challengedReadAt} e
+ * {@code challengerReadAt} dicono se ciascuno ha già visto il Rotolo: {@code null} vuol dire non visto.
+ */
 @Entity
 @Table(name = "challenge")
 @Getter
@@ -41,6 +48,7 @@ public class Challenge {
 	@Column(nullable = false)
 	private LocalDateTime updatedAt;
 
+	/** {@code null} solo per le righe create prima delle scadenze: il job la completa all'avvio. */
 	private LocalDateTime expiresAt;
 	private LocalDateTime challengedReadAt;
 	private LocalDateTime challengerReadAt;

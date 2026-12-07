@@ -12,9 +12,10 @@ import com.l9_anagrams.auth.userdetails.AppUserPrincipal;
 
 /**
  * Audit delle operazioni del backoffice che cambiano catalogo, prezzi o configurazioni.
- * Una riga sul logger "AUDIT" per operazione: chi (id dell'admin), cosa, su quale entità.
+ *
+ * <p>
+ * Una riga sul logger {@code AUDIT} per operazione: chi (id dell'admin), cosa, su quale entità.
  * Dentro una transazione la riga si scrive solo dopo il commit: un'operazione annullata non compare.
- * Mai password o altri segreti nei dettagli.
  */
 @Component
 public class BackofficeAuditLogger {
@@ -28,6 +29,11 @@ public class BackofficeAuditLogger {
 		CARD, PACK, MISSION, ADMIN_USER
 	}
 
+	/**
+	 * Registra un'operazione dell'admin autenticato.
+	 *
+	 * @param details testo libero, {@code null} ammesso; mai password o altri segreti
+	 */
 	public void record(Action action, Entity entity, Object entityId, String details) {
 		String line = "admin=%s action=%s entity=%s id=%s details=%s"
 				.formatted(currentAdminId(), action, entity, entityId, details == null ? "-" : details);
@@ -43,7 +49,7 @@ public class BackofficeAuditLogger {
 		}
 	}
 
-	/** Id dell'AppUser autenticato; "system" fuori da una richiesta (es. bootstrap del primo admin). */
+	/** Id dell'AppUser autenticato; {@code system} fuori da una richiesta (es. bootstrap del primo admin). */
 	private static String currentAdminId() {
 		Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
 		if (authentication != null && authentication.getPrincipal() instanceof AppUserPrincipal principal) {

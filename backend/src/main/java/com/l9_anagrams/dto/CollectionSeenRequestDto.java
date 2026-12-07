@@ -9,9 +9,11 @@ import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 
 /**
- * Richiesta di POST /api/collection/seen (Contratto API §4.2): { "cardIds": [9, 12] }.
- * Sono id del catalogo (CardDefinition), come cardId in GET /api/collection.
- * Lista vuota e id ripetuti sono ammessi; id null, negativi o più di MAX_CARDS danno 400.
+ * Richiesta di {@code POST /api/collection/seen} (contratto §4.2): {@code { "cardIds": [9, 12] }}.
+ *
+ * <p>
+ * Sono id del catalogo ({@code CardDefinition}), come {@code cardId} in {@code GET /api/collection}.
+ * Lista vuota e id ripetuti sono ammessi; id {@code null}, negativi o più di {@link #MAX_CARDS} danno 400.
  */
 @Schema(description = "Catalog card ids the player has just seen in the collection")
 public record CollectionSeenRequestDto(

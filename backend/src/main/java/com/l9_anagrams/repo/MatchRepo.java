@@ -15,7 +15,7 @@ import com.l9_anagrams.enums.MatchOutcome;
 
 public interface MatchRepo extends JpaRepository<Match, Long> {
 
-	/** La partita solo se chi la chiede è uno dei due giocatori (altrimenti vuoto → 404). */
+	/** La partita, solo se chi la chiede è uno dei due giocatori: altrimenti vuoto, quindi 404. */
 	@Query("""
 			select m from Match m
 			join fetch m.challenge
@@ -28,13 +28,16 @@ public interface MatchRepo extends JpaRepository<Match, Long> {
 	Optional<Match> findByIdAndParticipant(@Param("id") Long id, @Param("playerId") Long playerId);
 
 	/**
-	 * Storico (§8.1): partite READY del giocatore, dalla più recente, con chiave (completedAt, id) per un
-	 * cursore stabile anche a parità di timestamp. I filtri si applicano prima del limite (pageable).
+	 * Storico (§8.1): partite READY del giocatore, dalla più recente.
 	 *
-	 * @param filterOpponent false = qualunque avversario
-	 * @param filterOutcome  false = qualunque esito; altrimenti l'esito da cercare se il giocatore è lo
-	 *                       sfidante (asChallenger) o lo sfidato (asChallenged)
-	 * @param hasCursor      false = prima pagina (cursorAt e cursorId ignorati)
+	 * <p>
+	 * La chiave {@code (completedAt, id)} tiene stabile il cursore anche a parità di timestamp.
+	 * I filtri si applicano prima del limite di {@code page}.
+	 *
+	 * @param filterOpponent {@code false} per qualunque avversario
+	 * @param filterOutcome  {@code false} per qualunque esito; altrimenti si cerca {@code asChallenger} se il
+	 *                       giocatore è lo sfidante, {@code asChallenged} se è lo sfidato
+	 * @param hasCursor      {@code false} per la prima pagina: {@code cursorAt} e {@code cursorId} si ignorano
 	 */
 	@Query("""
 			select m from Match m
@@ -66,7 +69,7 @@ public interface MatchRepo extends JpaRepository<Match, Long> {
 			@Param("cursorId") Long cursorId,
 			Pageable page);
 
-	/** pending.replays (§3.1): partite READY che il giocatore non ha ancora segnato come viste, da entrambi i lati. */
+	/** {@code pending.replays} (§3.1): partite READY che il giocatore non ha ancora segnato come viste, da entrambi i lati. */
 	@Query("""
 			select count(m) from Match m
 			where m.status = com.l9_anagrams.enums.MatchStatus.READY
@@ -75,7 +78,11 @@ public interface MatchRepo extends JpaRepository<Match, Long> {
 			""")
 	long countUnseenReady(@Param("playerId") Long playerId);
 
-	/** Partite READY per esito tra uno sfidante e uno sfidato: righe [MatchOutcome, Long]. */
+	/**
+	 * Partite READY per esito tra uno sfidante e uno sfidato, solo in quel verso.
+	 *
+	 * @return righe {@code [MatchOutcome, Long]}
+	 */
 	@Query("""
 			select m.outcome, count(m) from Match m
 			where m.status = com.l9_anagrams.enums.MatchStatus.READY
@@ -84,7 +91,11 @@ public interface MatchRepo extends JpaRepository<Match, Long> {
 			""")
 	List<Object[]> countOutcomesBetween(@Param("challengerId") Long challengerId, @Param("challengedId") Long challengedId);
 
-	/** Partite READY per esito in cui il giocatore è lo sfidante: righe [MatchOutcome, Long]. */
+	/**
+	 * Partite READY per esito in cui il giocatore è lo sfidante.
+	 *
+	 * @return righe {@code [MatchOutcome, Long]}
+	 */
 	@Query("""
 			select m.outcome, count(m) from Match m
 			where m.status = com.l9_anagrams.enums.MatchStatus.READY and m.challenger.id = :playerId
@@ -92,7 +103,11 @@ public interface MatchRepo extends JpaRepository<Match, Long> {
 			""")
 	List<Object[]> countOutcomesAsChallenger(@Param("playerId") Long playerId);
 
-	/** Partite READY per esito in cui il giocatore è lo sfidato: righe [MatchOutcome, Long]. */
+	/**
+	 * Partite READY per esito in cui il giocatore è lo sfidato.
+	 *
+	 * @return righe {@code [MatchOutcome, Long]}
+	 */
 	@Query("""
 			select m.outcome, count(m) from Match m
 			where m.status = com.l9_anagrams.enums.MatchStatus.READY and m.challenged.id = :playerId
@@ -100,7 +115,7 @@ public interface MatchRepo extends JpaRepository<Match, Long> {
 			""")
 	List<Object[]> countOutcomesAsChallenged(@Param("playerId") Long playerId);
 
-	/** true se i due hanno giocato almeno una partita READY, in un verso o nell'altro (PlayerRef.faced). */
+	/** Se i due hanno giocato almeno una partita READY, in un verso o nell'altro ({@code PlayerRef.faced}). */
 	@Query("""
 			select count(m) > 0 from Match m
 			where m.status = com.l9_anagrams.enums.MatchStatus.READY
@@ -110,7 +125,9 @@ public interface MatchRepo extends JpaRepository<Match, Long> {
 
 	/**
 	 * Avversari recenti (§10.2): per ogni avversario, l'ultima partita READY con il giocatore.
-	 * Righe [Player avversario, LocalDateTime ultima completedAt, Long ultimo id], dalla più recente.
+	 *
+	 * @return righe {@code [Player, LocalDateTime, Long]}: avversario, ultima {@code completedAt} e ultimo id,
+	 *         dalla più recente
 	 */
 	@Query("""
 			select p, max(m.completedAt), max(m.id) from Match m

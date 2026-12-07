@@ -6,6 +6,7 @@ import com.l9_anagrams.entity.Friendship;
 import com.l9_anagrams.entity.Player;
 import com.l9_anagrams.enums.FriendshipStatus;
 
+/** @param direction {@code SENT} o {@code RECEIVED}, dal punto di vista di chi guarda */
 public record FriendRequestItemDto(
         Long id,
         FriendshipStatus status,

@@ -7,9 +7,13 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 /**
- * PATCH di una missione: solo active, validFrom, validTo. Un campo assente resta com'è;
- * validFrom/validTo a null tolgono il limite. Obiettivo, ricompensa e tipo non si modificano:
- * si disattiva la missione e se ne crea una nuova.
+ * PATCH di una missione: solo {@code active}, {@code validFrom}, {@code validTo}.
+ *
+ * <p>
+ * Un campo assente resta com'è; {@code validFrom} e {@code validTo} a {@code null} tolgono il limite.
+ * Per distinguere "assente" da "{@code null}" i setter delle date segnano che il campo è arrivato: per
+ * questo è una classe e non un record. Obiettivo, ricompensa e tipo non si modificano: si disattiva la
+ * missione e se ne crea una nuova.
  */
 @Schema(description = "Only active, validFrom and validTo can change. A missing field is left unchanged; "
 		+ "validFrom/validTo set to null remove the limit")

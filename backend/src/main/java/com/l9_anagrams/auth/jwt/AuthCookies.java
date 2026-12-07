@@ -8,9 +8,11 @@ import org.springframework.stereotype.Component;
 import com.l9_anagrams.auth.config.JwtProperties;
 
 /**
- * Cookie HttpOnly di autenticazione. za_access viaggia su tutte le API,
- * za_refresh solo verso /api/auth (refresh e logout).
- * Protezione CSRF: SameSite=Strict e il controllo dell'origine di OriginCheckFilter.
+ * Cookie HttpOnly di autenticazione.
+ *
+ * <p>
+ * {@code za_access} viaggia su tutte le API, {@code za_refresh} solo verso {@code /api/auth} (refresh e logout).
+ * Protezione CSRF: {@code SameSite=Strict} e il controllo dell'origine di {@code OriginCheckFilter}.
  */
 @Component
 public class AuthCookies {
@@ -33,6 +35,7 @@ public class AuthCookies {
 		return build(REFRESH_COOKIE, refreshToken, REFRESH_PATH, props.refreshTtl());
 	}
 
+	/** Stesso nome e path, {@code Max-Age=0}: il browser lo cancella. */
 	public ResponseCookie clearAccess() {
 		return build(ACCESS_COOKIE, "", ACCESS_PATH, Duration.ZERO);
 	}

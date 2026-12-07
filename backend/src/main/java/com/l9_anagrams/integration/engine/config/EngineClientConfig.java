@@ -8,6 +8,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
 
+/** Il {@code RestClient} dell'engine, con URL e timeout di {@link EngineProperties}. */
 @Configuration
 @EnableConfigurationProperties(EngineProperties.class)
 public class EngineClientConfig {

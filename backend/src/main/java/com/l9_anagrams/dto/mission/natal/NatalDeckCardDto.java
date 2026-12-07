@@ -5,10 +5,10 @@ import io.swagger.v3.oas.annotations.media.Schema;
 /**
  * Una carta obiettivo del mazzo natale.
  *
- * @param planet           pianeta (es. "MARTE"); null per l'Ascendente
- * @param sign             segno (es. "TORO")
- * @param cardDefinitionId la carta di catalogo che la rappresenta (Casa I); null se manca dal catalogo
- * @param owned            true se il giocatore ne possiede una copia, di qualsiasi Casa
+ * @param planet           pianeta (es. {@code MARTE}); {@code null} per l'Ascendente
+ * @param sign             segno (es. {@code TORO})
+ * @param cardDefinitionId la carta di catalogo che la rappresenta (Casa I); {@code null} se manca dal catalogo
+ * @param owned            {@code true} se il giocatore ne possiede una copia, di qualsiasi Casa
  */
 @Schema(description = "A natal deck target card: any House counts")
 public record NatalDeckCardDto(

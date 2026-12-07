@@ -21,11 +21,12 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 /**
- * Protezione CSRF delle richieste che modificano dati (POST, PUT, PATCH, DELETE sotto /api).
+ * Protezione CSRF delle richieste che modificano dati (POST, PUT, PATCH, DELETE sotto {@code /api}) (B19).
+ *
  * <p>
- * I cookie di sessione (za_access, za_refresh) partono da soli anche da un'altra pagina: per questo,
- * oltre a SameSite=Strict (che non distingue porte diverse dello stesso host), il browser deve
- * dichiarare un'origine ammessa.
+ * I cookie di sessione ({@code za_access}, {@code za_refresh}) partono da soli anche da un'altra pagina:
+ * per questo, oltre a {@code SameSite=Strict} (che non distingue porte diverse dello stesso host), il browser
+ * deve dichiarare un'origine ammessa.
  * <ul>
  * <li>Header {@code Authorization: Bearer}: nessun controllo. Un'altra origine non può aggiungerlo
  * senza CORS, che il backend non abilita; e con l'header il cookie non viene usato.</li>
@@ -35,6 +36,8 @@ import jakarta.servlet.http.HttpServletResponse;
  * ammessa.</li>
  * <li>{@code Origin} assente e nessun cookie (curl, client non browser): passa.</li>
  * </ul>
+ *
+ * <p>
  * Rifiuto: 403 CSRF_ORIGIN_REJECTED nel formato comune degli errori.
  */
 public class OriginCheckFilter extends OncePerRequestFilter {
@@ -88,7 +91,7 @@ public class OriginCheckFilter extends OncePerRequestFilter {
 				|| WebUtils.getCookie(request, AuthCookies.REFRESH_COOKIE) != null;
 	}
 
-	/** schema://host[:porta] di un URL; stringa vuota se non è un URL assoluto. */
+	/** {@code schema://host[:porta]} di un URL; stringa vuota se non è un URL assoluto. */
 	private static String originOf(String url) {
 		try {
 			URI uri = URI.create(url);

@@ -46,6 +46,7 @@ import com.l9_anagrams.service.RegistrationService;
 import com.l9_anagrams.service.ReservedNicknames;
 import com.l9_anagrams.service.SunSignCalculator;
 
+/** Implementa {@link RegistrationService}. */
 @Service
 public class RegistrationServiceImpl implements RegistrationService {
 	private static final long WELCOME_CREDITS = 300;
@@ -239,6 +240,14 @@ public class RegistrationServiceImpl implements RegistrationService {
 		};
 	}
 
+	/**
+	 * Le 7 creature iniziali: il Sole nel segno del giocatore, poi un segno a caso per ogni altro pianeta.
+	 *
+	 * <p>
+	 * Ogni elemento compare da 1 a 3 volte; si sceglie solo tra le carte attive.
+	 *
+	 * @throws IllegalStateException se il catalogo attivo non permette una distribuzione valida
+	 */
 	private List<StarterCard> selectStarterCards(List<Planet> planets, Planet sun, Sign sunSign) {
 		List<Sign> signs = signRepo.findAll();
 		Map<SignType, Integer> counts = new EnumMap<>(SignType.class);
@@ -278,6 +287,7 @@ public class RegistrationServiceImpl implements RegistrationService {
 		return selected;
 	}
 
+	/** Dopo questa scelta restano abbastanza pianeti per gli elementi mancanti, e abbastanza posti sotto il 3. */
 	private boolean canCompleteElementDistribution(
 			Map<SignType, Integer> counts,
 			SignType selectedType,

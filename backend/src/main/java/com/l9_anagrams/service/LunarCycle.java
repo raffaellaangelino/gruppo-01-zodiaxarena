@@ -4,7 +4,9 @@ import java.time.Duration;
 import java.time.Instant;
 
 /**
- * Un ciclo lunare: dalla luna piena (start, incluso) alla successiva (end, escluso).
+ * Un ciclo lunare: dalla luna piena ({@code start}, incluso) alla successiva ({@code end}, escluso).
+ *
+ * <p>
  * La finestra di cambio Fazione dura 72 ore dall'istante della luna piena (regolamento §Fazione).
  */
 public record LunarCycle(Instant start, Instant end) {
@@ -20,7 +22,7 @@ public record LunarCycle(Instant start, Instant end) {
 		return start.plus(FACTION_WINDOW);
 	}
 
-	/** Finestra aperta: start ≤ instant < start + 72h. */
+	/** Finestra aperta: {@code start <= instant < start + 72h}. */
 	public boolean isFactionWindowOpen(Instant instant) {
 		return !instant.isBefore(start) && instant.isBefore(factionWindowEnd());
 	}

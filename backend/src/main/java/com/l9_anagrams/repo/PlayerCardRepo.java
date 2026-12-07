@@ -19,78 +19,50 @@ import jakarta.persistence.LockModeType;
 
 public interface PlayerCardRepo extends JpaRepository<PlayerCard, Long> {
 
-    /**
-     * Collezione del giocatore, con carta, segno e pianeta già caricati
-     * Recupera tutte le carte possedute dal giocatore per mostrare la sua
-     * collezione
-     * restituisce la lista di tutte le carte nell'inventario dell'utente
-     */
     @EntityGraph(attributePaths = { "cardDefinition", "cardDefinition.sign", "cardDefinition.planet" })
     List<PlayerCard> findByPlayerId(Long playerId);
 
-    /**
-     * Dettaglio Carta e Possesso
-     * ? chiedere al saggio se ha senso
-     * recupera una specifica carta (id) garantendo che appartenga a quel
-     * determinato giocatore(playerId). Utile per controlli di sicurezza.
-     */
     @EntityGraph(attributePaths = { "cardDefinition", "cardDefinition.sign", "cardDefinition.planet" })
     Optional<PlayerCard> findByIdAndPlayerId(Long id, Long PlayerId);
 
-    /**
-     * Validazione insieme di carte per scambi/mazzi
-     * se chiedi carte e la query ne restituisce 4, significa che il giocatore stava
-     * tentando di usare/scambiare una carta che non possiede
-     */
     @EntityGraph(attributePaths = { "cardDefinition", "cardDefinition.sign", "cardDefinition.planet" })
     List<PlayerCard> findByIdInAndPlayerId(Collection<Long> ids, Long playerId);
 
-    // totale carte possedute dall'utente
     long countByPlayerId(Long playerId);
 
-    // true se il giocatore possiede già almeno un'istanza di una specifica carta
     boolean existsByPlayerIdAndCardDefinitionId(Long playerId, Long cardDefinitionId);
 
-    /**
-     * ricavare gli ID di tutte le carte già possedute dall'utente
-     * JPQL personalizzata con distinct per evitare duplicati se l'utente possiede
-     * più doppioni della stessa carta
-     */
+    /** Id del catalogo delle carte possedute: i doppioni contano una volta. */
     @Query("select distinct pc.cardDefinition.id from PlayerCard pc where pc.player.id = :playerId")
     List<Long> findOwnedCardDefinitionIds(@Param("playerId") Long playerID);
 
-    /**
-     * Doppioni per rarità/gacha
-     * metodo che supporta il meccanismo anti-doppione quando si aprono pacchetti
-     * per le carte di alta rarità
-     */
+    /** Come {@link #findOwnedCardDefinitionIds}, solo per i pianeti di quella tier. Non usato al momento. */
     @Query("select distinct pc.cardDefinition.id from PlayerCard pc "
             + "where pc.player.id = :playerId and pc.cardDefinition.planet.tier = :tier")
     List<Long> findOwnedCardDefinitionIdsByTier(
             @Param("playerId") Long playerId,
             @Param("tier") PlanetTier tier);
 
-    /**
-     * Filtro carte possedute per tipo
-     * per filtrare ascendenti o quali creature un utente possiede già (utile per
-     * completamente della collezione)
-     */
+    /** Come {@link #findOwnedCardDefinitionIds}, solo per un tipo di carta: serve al completamento della collezione. */
     @Query("select distinct pc.cardDefinition.id from PlayerCard pc "
             + "where pc.player.id = :playerId and pc.cardDefinition.type = :type")
     List<Long> findOwnedCardDefinitionIdsByType(@Param("playerId") Long playerId, @Param("type") CardType type);
 
     /**
-     * Concorrenza e Blocco Scambi
-     * impedisce che due transazioni contemporanee scambino la stessa carta due
-     * volte o creino un deadlock nel database
+     * Le copie bloccate in scrittura, in ordine di id.
+     *
+     * <p>
+     * L'ordine fisso evita deadlock tra transazioni che bloccano le stesse copie, come due scambi.
      */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select pc from PlayerCard pc where pc.id in :ids order by pc.id")
     List<PlayerCard> findAllByIdForUpdate(@Param("ids") Collection<Long> ids);
 
     /**
-     * Segna come viste le copie del giocatore di queste carte del catalogo (POST /api/collection/seen).
-     * Solo copie sue: le carte degli altri giocatori non cambiano. Rieseguita non cambia nulla.
+     * Segna come viste le copie del giocatore di queste carte del catalogo ({@code POST /api/collection/seen}).
+     *
+     * <p>
+     * Tocca solo le copie sue. Rieseguita non cambia nulla.
      *
      * @return quante copie erano ancora nuove
      */
@@ -99,10 +71,7 @@ public interface PlayerCardRepo extends JpaRepository<PlayerCard, Long> {
             + "where pc.player.id = :playerId and pc.cardDefinition.id in :cardIds and pc.unseen = true")
     int markSeen(@Param("playerId") Long playerId, @Param("cardIds") Collection<Long> cardIds);
 
-    /**
-     * Coppie (pianeta, segno) delle carte possedute, di qualsiasi Casa; planetId è null per gli Ascendenti.
-     * Serve al mazzo natale.
-     */
+    /** Coppie (pianeta, segno) delle carte possedute, di qualsiasi Casa: servono al mazzo natale. */
     @Query("select distinct new com.l9_anagrams.repo.OwnedPlanetSign(p.id, s.id) from PlayerCard pc "
             + "join pc.cardDefinition cd left join cd.planet p join cd.sign s where pc.player.id = :playerId")
     List<OwnedPlanetSign> findOwnedPlanetSigns(@Param("playerId") Long playerId);

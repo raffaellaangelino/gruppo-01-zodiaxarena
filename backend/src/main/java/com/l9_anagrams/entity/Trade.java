@@ -14,8 +14,10 @@ import lombok.Setter;
 
 /**
  * Proposta di scambio tra due giocatori (contratto §9).
- * Salva solo carte del catalogo e quantità (TradeItem), mai le singole copie:
- * quali PlayerCard passano di mano lo decide il service al momento dell'accettazione.
+ *
+ * <p>
+ * Salva solo carte del catalogo e quantità ({@code TradeItem}), mai le singole copie: quali
+ * {@code PlayerCard} passano di mano lo decide il service al momento dell'accettazione.
  */
 @Entity
 @Table(name = "trade", indexes = {
@@ -48,7 +50,7 @@ public class Trade {
 
 	private LocalDateTime respondedAt;
 
-	/** Valorizzato solo quando status = INVALID. */
+	/** Valorizzato solo quando lo stato è {@code INVALID}. */
 	@Enumerated(EnumType.STRING)
 	private TradeInvalidReason invalidReason;
 

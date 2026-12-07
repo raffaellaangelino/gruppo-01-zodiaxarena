@@ -1,12 +1,12 @@
 package com.l9_anagrams.enums;
 
-/** Esito di una partita dal punto di vista di chi guarda (storico §8.1, filtro ?result=). */
+/** Esito di una partita dal punto di vista di chi guarda (storico §8.1, filtro {@code ?result=}). */
 public enum MatchResult {
 	WIN,
 	LOSS,
 	DRAW;
 
-	/** L'esito per un lato: challenger = true se chi guarda è lo sfidante (lato A). */
+	/** @param challenger {@code true} se chi guarda è lo sfidante (lato A) */
 	public static MatchResult of(MatchOutcome outcome, boolean challenger) {
 		return switch (outcome) {
 			case DRAW -> DRAW;
@@ -15,7 +15,11 @@ public enum MatchResult {
 		};
 	}
 
-	/** Il MatchOutcome che corrisponde a questo esito per lo sfidante (challenger = true) o lo sfidato. */
+	/**
+	 * Il {@link MatchOutcome} da cercare nel DB per questo esito: serve al filtro dello storico.
+	 *
+	 * @param challenger {@code true} per lo sfidante, {@code false} per lo sfidato
+	 */
 	public MatchOutcome outcomeFor(boolean challenger) {
 		return switch (this) {
 			case DRAW -> MatchOutcome.DRAW;

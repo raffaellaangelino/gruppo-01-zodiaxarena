@@ -40,8 +40,10 @@ public class AppUser {
 	private Role role = Role.USER;
 
 	/**
-	 * Ultimo cambio di password o email (o reset), troncato al secondo come l'iat del JWT.
-	 * Gli access token emessi prima non sono più validi. null = mai cambiate.
+	 * Ultimo cambio di password o email (o reset), troncato al secondo come l'{@code iat} del JWT.
+	 *
+	 * <p>
+	 * Gli access token emessi prima non sono più validi. {@code null} se non sono mai cambiate.
 	 */
 	private Instant credentialsChangedAt;
 

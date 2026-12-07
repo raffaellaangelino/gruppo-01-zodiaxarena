@@ -1,5 +1,6 @@
 package com.l9_anagrams.exception;
 
+/** Codici di errore del contratto, nel campo {@code code} di {@link ApiErrorResponse}. */
 public enum ApiErrorCode {
 	VALIDATION_ERROR,
 	BAD_REQUEST,

@@ -16,15 +16,13 @@ import jakarta.persistence.LockModeType;
 
 public interface TradeRepo extends JpaRepository<Trade, Long> {
 
-	/** Box RECEIVED (recipient) e SENT (proposer): scambi in uno stato, dal più recente. */
 	List<Trade> findByRecipientIdAndStatusOrderByCreatedAtDesc(Long recipientId, TradeStatus status);
 
-	/** pending.trades (§3.1): scambi ricevuti in uno stato (PENDING, come la lista RECEIVED). */
 	long countByRecipientIdAndStatus(Long recipientId, TradeStatus status);
 
 	List<Trade> findByProposerIdAndStatusOrderByCreatedAtDesc(Long proposerId, TradeStatus status);
 
-	/** Box CLOSED: tutti gli stati diversi da PENDING, in entrambe le direzioni. */
+	/** Box CLOSED: scambi in uno stato diverso da PENDING, in entrambe le direzioni, dal più recente. */
 	@Query("""
 			select t from Trade t
 			where (t.proposer.id = :playerId or t.recipient.id = :playerId)
@@ -33,22 +31,20 @@ public interface TradeRepo extends JpaRepository<Trade, Long> {
 			""")
 	List<Trade> findClosed(@Param("playerId") Long playerId);
 
-	/** Lo scambio, solo se chi guarda è proposer o recipient (altrimenti 404). */
+	/** Lo scambio, solo se chi guarda è {@code proposer} o {@code recipient}: altrimenti vuoto, quindi 404. */
 	@Query("select t from Trade t where t.id = :id and (t.proposer.id = :playerId or t.recipient.id = :playerId)")
 	Optional<Trade> findByIdAndParticipant(@Param("id") Long id, @Param("playerId") Long playerId);
 
-	/** Lo scambio, solo se chi guarda è il recipient (accept, decline). */
 	Optional<Trade> findByIdAndRecipientId(Long id, Long recipientId);
 
-	/** Lo scambio, solo se chi guarda è il proposer (withdraw). */
 	Optional<Trade> findByIdAndProposerId(Long id, Long proposerId);
 
-	/** Lo scambio bloccato in scrittura (scadenza, B3). */
+	/** Lo scambio bloccato in scrittura, per la scadenza (B3). */
 	@Lock(LockModeType.PESSIMISTIC_WRITE)
 	@Query("select t from Trade t where t.id = :id")
 	Optional<Trade> findByIdForUpdate(@Param("id") Long id);
 
-	/** Scambi PENDING scaduti (expiresAt <= now), per il job della scadenza. */
+	/** Id degli scambi PENDING scaduti ({@code expiresAt <= now}), per il job della scadenza (B3). */
 	@Query("""
 			select t.id from Trade t
 			where t.status = com.l9_anagrams.enums.TradeStatus.PENDING
@@ -57,7 +53,7 @@ public interface TradeRepo extends JpaRepository<Trade, Long> {
 			""")
 	List<Long> findDueIds(@Param("now") LocalDateTime now);
 
-	/** Scambi PENDING scaduti in cui il giocatore è proposer o recipient. */
+	/** Come {@link #findDueIds}, solo gli scambi in cui il giocatore è {@code proposer} o {@code recipient}. */
 	@Query("""
 			select t.id from Trade t
 			where t.status = com.l9_anagrams.enums.TradeStatus.PENDING
@@ -67,10 +63,9 @@ public interface TradeRepo extends JpaRepository<Trade, Long> {
 			""")
 	List<Long> findDueIdsInvolving(@Param("playerId") Long playerId, @Param("now") LocalDateTime now);
 
-	/** Scambi creati prima delle scadenze (expiresAt mancante): si completano una volta, dal job. */
 	List<Trade> findByStatusAndExpiresAtIsNull(TradeStatus status);
 
-	/** Scambi PENDING in cui il giocatore è proposer o recipient (invalidazione dopo un riciclo, D-023). */
+	/** Scambi PENDING in cui il giocatore è {@code proposer} o {@code recipient}: dopo un riciclo si ricontrollano (D-023). */
 	@Query("""
 			select t from Trade t
 			where t.status = com.l9_anagrams.enums.TradeStatus.PENDING
@@ -79,7 +74,7 @@ public interface TradeRepo extends JpaRepository<Trade, Long> {
 			""")
 	List<Trade> findPendingInvolving(@Param("playerId") Long playerId);
 
-	/** Carte del catalogo che il giocatore offre in scambi PENDING (campo inOpenTrade della collezione). */
+	/** Carte del catalogo che il giocatore offre in scambi PENDING (campo {@code inOpenTrade} della collezione). */
 	@Query("""
 			select distinct i.cardDefinition.id from TradeItem i
 			where i.trade.proposer.id = :playerId

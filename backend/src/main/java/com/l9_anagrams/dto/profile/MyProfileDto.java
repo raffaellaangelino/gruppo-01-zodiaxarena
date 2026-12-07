@@ -8,7 +8,7 @@ import com.l9_anagrams.dto.faction.FactionDto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 
-/** GET /api/players/me/profile (§10.3). */
+/** Profilo del giocatore autenticato (§10.3). */
 public record MyProfileDto(
 		@Schema(example = "Lyra") String nickname,
 		@Schema(description = "Sun sign code", example = "LEONE") String sign,

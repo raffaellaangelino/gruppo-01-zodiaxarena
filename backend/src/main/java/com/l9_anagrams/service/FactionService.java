@@ -30,12 +30,13 @@ import com.l9_anagrams.repo.DeckRepo;
 import com.l9_anagrams.repo.PlayerRepo;
 
 /**
- * Fazione del giocatore (contratto §11). Il giocatore si identifica con l'userId del token
- * (Player.id = AppUser.id).
+ * Fazione del giocatore (contratto §11).
  *
- * Regole: la prima scelta (onboarding) è sempre permessa e non conta come cambio; dopo, un solo
- * cambio per ciclo lunare e solo nelle 72 ore che partono dalla luna piena. Il cambio vale per i
- * Cieli e le sfide future: le sfide già create tengono il Dio copiato nel loro ChallengeDeckSnapshot.
+ * <p>
+ * La prima scelta (onboarding) è sempre permessa e non conta come cambio; dopo, un solo cambio per
+ * ciclo lunare e solo nelle 72 ore che partono dalla luna piena. Il cambio vale per i Cieli e le
+ * sfide future: le sfide già create tengono il Dio copiato nel loro {@code ChallengeDeckSnapshot}.
+ * Il giocatore si identifica con l'userId del token ({@code Player.id = AppUser.id}).
  */
 @Service
 public class FactionService {
@@ -50,12 +51,16 @@ public class FactionService {
 		this.lunarCalendar = lunarCalendar;
 	}
 
-	/** GET /api/factions: i Dei della fase attuale (Ade solo dalla fase 2). */
+	/** {@code GET /api/factions}: i Dei della fase attuale (Ade solo dalla fase 2). */
 	public List<FactionInfoDto> listFactions() {
 		return Arrays.stream(God.values()).map(FactionInfoDto::of).toList();
 	}
 
-	/** GET /api/players/me/faction */
+	/**
+	 * Fazione attuale, finestra di cambio e quante creature di ogni Cielo ogni Dio potenzierebbe.
+	 *
+	 * @throws ResourceNotFoundException 404 RESOURCE_NOT_FOUND se il giocatore non esiste
+	 */
 	@Transactional(readOnly = true)
 	public PlayerFactionResponseDto getFaction(Long playerId) {
 		Player player = playerRepo.findById(playerId).orElseThrow(FactionService::playerNotFound);
@@ -69,10 +74,11 @@ public class FactionService {
 	}
 
 	/**
-	 * PUT /api/players/me/faction: prima scelta o cambio.
+	 * Prima scelta o cambio della Fazione. Scegliere il Dio attuale non consuma il cambio del ciclo.
 	 *
-	 * @throws ConflictException 409 FACTION_WINDOW_CLOSED fuori dalla finestra della luna piena,
-	 *                           409 FACTION_ALREADY_CHANGED se già cambiata in questo ciclo
+	 * @throws ResourceNotFoundException 404 RESOURCE_NOT_FOUND se il giocatore non esiste
+	 * @throws ConflictException         409 FACTION_WINDOW_CLOSED se si è fuori dalla finestra della luna piena
+	 * @throws ConflictException         409 FACTION_ALREADY_CHANGED se è già stata cambiata in questo ciclo
 	 */
 	@Transactional
 	public PlayerResponseDto chooseFaction(Long playerId, God god) {
@@ -120,7 +126,7 @@ public class FactionService {
 		return player.getFactionChangedAt() != null && cycle.contains(player.getFactionChangedAt());
 	}
 
-	/** Per ogni Cielo, quante creature riceverebbero il bonus di ciascun Dio (stesso elemento). */
+	/** Per ogni Cielo, in ordine di id, quante creature riceverebbero il bonus di ciascun Dio (stesso elemento). */
 	static List<DeckImpactDto> deckImpact(List<Deck> decks) {
 		return decks.stream()
 				.sorted(Comparator.comparing(Deck::getId))

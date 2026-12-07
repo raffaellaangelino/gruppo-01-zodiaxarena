@@ -11,7 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.l9_anagrams.repo.NotificationRepo;
 
-/** Cancella ogni notte le notifiche più vecchie di zodiax.notifications.retention-days (default 30). */
+/** Cancella ogni notte le notifiche più vecchie di {@code zodiax.notifications.retention-days} (default 30). */
 @Component
 public class NotificationCleanupJob {
 	private static final Logger log = LoggerFactory.getLogger(NotificationCleanupJob.class);
