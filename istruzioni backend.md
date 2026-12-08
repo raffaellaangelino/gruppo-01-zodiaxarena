@@ -77,7 +77,7 @@ Dopo il primo accesso conviene cambiare la password. Il `.env` non è tracciato 
 ### Configurazioni non valide
 
 - Un pacchetto non si salva (né si ripristina) se una rarità che può far uscire (slot fissi, o Stella con probabilità > 0) non ha carte attive.
-- Una carta non si disattiva (e non si cambia tipo, segno o pianeta) se serve al gioco: carte del Sole (prima carta di ogni account), Cielo di Ermes (allenamento), ultimo Ascendente attivo, ultima carta attiva di una rarità che un pacchetto in vendita può far uscire.
+- Una carta non si disattiva (e non si cambia tipo, segno o pianeta) se serve al gioco: carte del Sole (prima carta di ogni account), ultimo Ascendente attivo, ultima carta attiva di una rarità che un pacchetto in vendita può far uscire.
 - La registrazione sceglie le carte iniziali solo tra quelle attive.
 
 ### Regole di conservazione

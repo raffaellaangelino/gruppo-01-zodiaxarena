@@ -28,7 +28,6 @@ import com.l9_anagrams.service.BackofficeAuditLogger;
 import com.l9_anagrams.service.BackofficeAuditLogger.Action;
 import com.l9_anagrams.service.BackofficeAuditLogger.Entity;
 import com.l9_anagrams.service.BackofficeCardService;
-import com.l9_anagrams.service.TrainingService;
 
 /** Implementa {@link BackofficeCardService} e protegge le carte senza le quali il gioco si rompe. */
 @Service
@@ -197,16 +196,13 @@ public class BackofficeCardServiceImpl implements BackofficeCardService {
     }
 
     /**
-     * Carte senza le quali il gioco si rompe: la carta del Sole (account nuovi), il Cielo di Ermes
-     * (allenamento), l'ultimo Ascendente attivo (account nuovi) e l'ultima carta attiva di una rarità
-     * che un pacchetto in vendita può far uscire (acquisti).
+     * Carte senza le quali il gioco si rompe: la carta del Sole (account nuovi), l'ultimo Ascendente
+     * attivo (account nuovi) e l'ultima carta attiva di una rarità che un pacchetto in vendita può far
+     * uscire (acquisti).
      */
     private void requireNotNeededByGame(CardDefinition card) {
         if (card.getType() == CardType.CREATURE && SUN_PLANET_NAME.equals(card.getPlanet().getName())) {
             throw requiredByGame("Sun cards are given to every new account");
-        }
-        if (TrainingService.isErmesCard(card)) {
-            throw requiredByGame("The card belongs to Ermes' training deck");
         }
 
         CardRarity rarity = CardRarity.of(card);

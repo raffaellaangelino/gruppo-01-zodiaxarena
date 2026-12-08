@@ -155,14 +155,6 @@ class BackofficeCardServiceImplTest {
 	}
 
 	@Test
-	void ermesTrainingCardsCannotBeDeactivated() {
-		stored(creature(1L, VENERE, BILANCIA));
-		stored(ascendant(2L, BILANCIA));
-		assertEquals(ApiErrorCode.CARD_REQUIRED_BY_GAME, codeOf(() -> service.softDelete(1L)));
-		assertEquals(ApiErrorCode.CARD_REQUIRED_BY_GAME, codeOf(() -> service.softDelete(2L)));
-	}
-
-	@Test
 	void theLastActiveAscendantCannotBeDeactivated() {
 		CardDefinition last = stored(ascendant(14L, TORO));
 		when(cardRepo.findByActiveTrue()).thenReturn(oneCardPerRarity());

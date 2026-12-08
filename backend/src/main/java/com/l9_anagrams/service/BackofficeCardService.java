@@ -51,8 +51,8 @@ public interface BackofficeCardService {
      * Disattiva una carta: non esce più dai pacchetti. Su una carta già disattivata non fa nulla.
      *
      * @throws ResourceNotFoundException 404 RESOURCE_NOT_FOUND se la carta non esiste
-     * @throws ConflictException         409 CARD_REQUIRED_BY_GAME se è una carta del Sole, del mazzo di Ermes,
-     *                                   l'ultimo Ascendente attivo o l'ultima carta di una rarità in vendita
+     * @throws ConflictException         409 CARD_REQUIRED_BY_GAME se è una carta del Sole, l'ultimo Ascendente
+     *                                   attivo o l'ultima carta di una rarità in vendita
      */
     void softDelete(Long id);
 

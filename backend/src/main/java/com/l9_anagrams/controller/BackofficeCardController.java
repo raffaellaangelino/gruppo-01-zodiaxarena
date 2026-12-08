@@ -95,7 +95,7 @@ public class BackofficeCardController {
     @Operation(summary = "Soft-delete a card definition", description = "Set active=false while preserving historical references. Inactive cards leave the public catalog, the packs and the welcome cards. Cards the game needs cannot be deactivated.")
     @ApiResponses({
             @ApiResponse(responseCode = "204", description = "Card definition deactivated"),
-            @ApiResponse(responseCode = "409", description = "CARD_REQUIRED_BY_GAME: Sun card, card of Ermes' training deck, last active ascendant, or last active card of a rarity that a pack on sale can draw", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
+            @ApiResponse(responseCode = "409", description = "CARD_REQUIRED_BY_GAME: Sun card, last active ascendant, or last active card of a rarity that a pack on sale can draw", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
             @ApiResponse(responseCode = "401", description = "Authentication required", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
             @ApiResponse(responseCode = "404", description = "Card definition not found; also returned to non-admin users, so the backoffice is not revealed", content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
     })
