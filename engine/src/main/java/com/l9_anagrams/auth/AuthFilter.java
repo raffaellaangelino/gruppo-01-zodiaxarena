@@ -34,7 +34,7 @@ public class AuthFilter extends OncePerRequestFilter {
 
 		String requestApiKey = request.getHeader("X-API-KEY");
 
-		if (expectedApiKey != null && expectedApiKey.equals(requestApiKey)) {
+		if (expectedApiKey != null && !expectedApiKey.isBlank() && expectedApiKey.equals(requestApiKey)) {
 			ApiKeyAuthentication authentication = new ApiKeyAuthentication(requestApiKey,
 					AuthorityUtils.NO_AUTHORITIES);
 			SecurityContextHolder.getContext().setAuthentication(authentication);

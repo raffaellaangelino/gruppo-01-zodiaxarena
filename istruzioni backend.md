@@ -47,7 +47,7 @@ Login, register e refresh rispondono con il campo `"admin": true|false` (e il cl
 ### Primo admin
 
 Creato all'avvio del backend dalle variabili `ADMIN_BOOTSTRAP_EMAIL`, `ADMIN_BOOTSTRAP_PASSWORD`, `ADMIN_BOOTSTRAP_NICKNAME`, `ADMIN_BOOTSTRAP_BIRTH_DATE` (in `.env`), **solo se nel database non esiste ancora nessun admin**: ai riavvii successivi non fa nulla e lo scrive nel log. Con le variabili vuote è disattivato. Gli altri admin si creano con `POST /api/backoffice/admin-users`.
-Dopo il primo accesso conviene cambiare la password; prima della consegna le credenziali vanno tolte da `.env` (che è tracciato da git) e ruotate.
+Dopo il primo accesso conviene cambiare la password. Il `.env` non è tracciato da git: il modello senza segreti è `.env.example`.
 
 | Area | Endpoint | Metodo | Risultato |
 |---|---|---|---|

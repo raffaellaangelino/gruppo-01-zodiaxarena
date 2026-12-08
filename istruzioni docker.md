@@ -6,6 +6,8 @@ NB: sulla macchina virtuale non usate WSL2
 ## COMANDI
 i comandi devono essere lanciati dalla cartella root con `docker-compose.yml`
 
+al primo avvio creare il `.env` dal modello (`cp .env.example .env`) e riempire i valori `<...>`: il `.env` contiene segreti e non va committato
+
 ```bash
 docker compose up --build -d
 ```
