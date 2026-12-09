@@ -1,0 +1,173 @@
+{
+	"properties": [
+		{
+			"name": "zodiax.jwt.secret-key",
+			"type": "java.lang.String",
+			"description": "Chiave HMAC (base64) usata per firmare gli access token JWT."
+		},
+		{
+			"name": "zodiax.jwt.access-ttl",
+			"type": "java.time.Duration",
+			"description": "Durata dell'access token JWT e del cookie za_access (formato ISO-8601, es. PT15M).",
+			"defaultValue": "PT15M"
+		},
+		{
+			"name": "zodiax.jwt.refresh-ttl",
+			"type": "java.time.Duration",
+			"description": "Durata del refresh token e del cookie za_refresh (formato ISO-8601, es. P7D).",
+			"defaultValue": "P7D"
+		},
+		{
+			"name": "zodiax.jwt.cookie-secure",
+			"type": "java.lang.Boolean",
+			"description": "Attributo Secure dei cookie di autenticazione. false solo in sviluppo su http.",
+			"defaultValue": true
+		},
+		{
+			"name": "zodiax.security.allowed-origins",
+			"type": "java.util.List<java.lang.String>",
+			"description": "Origini (schema://host[:porta]) da cui il browser puo' mandare richieste che modificano dati con i cookie di sessione (controllo CSRF di OriginCheckFilter).",
+			"defaultValue": [
+				"http://localhost:8080",
+				"http://localhost:5173",
+				"http://localhost:8081"
+			]
+		},
+		{
+			"name": "zodiax.security.nickname-rate-limit",
+			"type": "java.lang.Integer",
+			"description": "Richieste per IP ammesse nella finestra su GET /api/auth/nickname-available, poi 429.",
+			"defaultValue": 30
+		},
+		{
+			"name": "zodiax.security.nickname-rate-window",
+			"type": "java.time.Duration",
+			"description": "Durata della finestra del limite su GET /api/auth/nickname-available (formato ISO-8601).",
+			"defaultValue": "PT1M"
+		},
+		{
+			"name": "zodiax.security.password-reset-rate-limit",
+			"type": "java.lang.Integer",
+			"description": "Richieste per IP ammesse nella finestra su POST /api/auth/password-reset, poi 429.",
+			"defaultValue": 5
+		},
+		{
+			"name": "zodiax.security.password-reset-rate-window",
+			"type": "java.time.Duration",
+			"description": "Durata della finestra del limite su POST /api/auth/password-reset (formato ISO-8601).",
+			"defaultValue": "PT15M"
+		},
+		{
+			"name": "zodiax.admin-bootstrap.email",
+			"type": "java.lang.String",
+			"description": "Email del primo admin creato all'avvio. Il bootstrap parte solo se tutte le proprieta' zodiax.admin-bootstrap.* sono valorizzate e nel database non c'e' ancora un admin."
+		},
+		{
+			"name": "zodiax.admin-bootstrap.password",
+			"type": "java.lang.String",
+			"description": "Password iniziale del primo admin, da cambiare dopo il primo accesso."
+		},
+		{
+			"name": "zodiax.admin-bootstrap.nickname",
+			"type": "java.lang.String",
+			"description": "Nickname del giocatore associato al primo admin."
+		},
+		{
+			"name": "zodiax.admin-bootstrap.birth-date",
+			"type": "java.lang.String",
+			"description": "Data di nascita ISO (yyyy-MM-dd) del primo admin: serve al segno solare del giocatore."
+		},
+		{
+			"name": "zodiax.password-reset.ttl",
+			"type": "java.time.Duration",
+			"description": "Validita' del token di reset password inviato per email (formato ISO-8601).",
+			"defaultValue": "PT30M"
+		},
+		{
+			"name": "zodiax.password-reset.from",
+			"type": "java.lang.String",
+			"description": "Mittente delle email di reset password.",
+			"defaultValue": "no-reply@zodiax.test"
+		},
+		{
+			"name": "zodiax.password-reset.frontend-url",
+			"type": "java.lang.String",
+			"description": "Base del sito per il link di reset: {frontend-url}/reset-password?token=...",
+			"defaultValue": "http://localhost:8080"
+		},
+		{
+			"name": "zodiax.password-reset.cooldown",
+			"type": "java.time.Duration",
+			"description": "Intervallo minimo tra due richieste di reset per lo stesso account: prima non parte nessuna email e il token gia' inviato resta valido.",
+			"defaultValue": "PT1M"
+		},
+		{
+			"name": "engine.base-url",
+			"type": "java.lang.String",
+			"description": "URL base dell'engine di gioco."
+		},
+		{
+			"name": "engine.api-key",
+			"type": "java.lang.String",
+			"description": "Chiave inviata all'engine nell'header X-API-KEY; se manca ogni chiamata risponde 503."
+		},
+		{
+			"name": "engine.connect-timeout",
+			"type": "java.time.Duration",
+			"description": "Tempo massimo per aprire la connessione con l'engine (formato ISO-8601, es. PT3S)."
+		},
+		{
+			"name": "engine.read-timeout",
+			"type": "java.time.Duration",
+			"description": "Tempo massimo di attesa della risposta dell'engine; oltre diventa 504 (formato ISO-8601, es. PT30S)."
+		},
+		{
+			"name": "zodiax.rewards.zone",
+			"type": "java.lang.String",
+			"description": "Fuso orario per giorno (da mezzanotte), settimana (da lunedi') e mese (dal giorno 1) di crediti e missioni.",
+			"defaultValue": "UTC"
+		},
+		{
+			"name": "zodiax.rewards.challenge.win",
+			"type": "java.lang.Integer",
+			"description": "Crediti di fine sfida per una vittoria.",
+			"defaultValue": 5
+		},
+		{
+			"name": "zodiax.rewards.challenge.played",
+			"type": "java.lang.Integer",
+			"description": "Crediti di fine sfida per una sconfitta o un pareggio.",
+			"defaultValue": 2
+		},
+		{
+			"name": "zodiax.rewards.challenge.daily-limit",
+			"type": "java.lang.Integer",
+			"description": "Sfide premiate al giorno per giocatore.",
+			"defaultValue": 5
+		},
+		{
+			"name": "zodiax.rewards.challenge.per-opponent-daily-limit",
+			"type": "java.lang.Integer",
+			"description": "Sfide premiate al giorno contro lo stesso avversario.",
+			"defaultValue": 1
+		},
+		{
+			"name": "zodiax.rewards.natal-deck",
+			"type": "java.lang.Integer",
+			"description": "Crediti per il mazzo natale completato (una sola volta).",
+			"defaultValue": 200
+		},
+		{
+			"name": "zodiax.clock.offset",
+			"type": "java.time.Duration",
+			"description": "Sposta l'orologio del calendario lunare (finestra della Fazione, limite della Luna Piena). Solo per test manuali: token, crediti e missioni usano sempre l'ora vera.",
+			"defaultValue": "PT0S"
+		},
+		{
+			"name": "zodiax.notifications.retention-days",
+			"type": "java.lang.Integer",
+			"description": "Giorni dopo i quali il job notturno cancella le notifiche.",
+			"defaultValue": 30
+		}
+	]
+}

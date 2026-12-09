@@ -1,0 +1,82 @@
+/* =====================================================================
+   Finestra modale: posizione, velo e misure su mobile.
+   Riferimento: COMPONENTS (Finestra), tavola Sfide-Nuova (gen_sf.overlay).
+   ===================================================================== */
+
+@layer components {
+  /* Pagina ferma sotto una finestra aperta (vedi Dialog.tsx) */
+  html.dialog-open,
+  html.dialog-open body {
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+
+  .dialog {
+    margin: auto;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--za-text);
+    max-height: calc(100dvh - 2rem);
+    overflow: visible;
+  }
+
+  .dialog::backdrop {
+    background: var(--za-scrim);
+    backdrop-filter: blur(3px);
+  }
+
+  /* Lo scorrimento sta dentro la Tessera: fondo e fili restano interi */
+  .dialog__body {
+    max-height: calc(100dvh - 2rem);
+    overflow-y: auto;
+  }
+
+  /* Mobile (rev. 07/12, richiesta dell'utente): una carta al centro, staccata dai bordi di 12 px
+     con la cornice visibile su tutti i lati, alta quanto il contenuto; scorre dentro solo se serve */
+  @media (width < 48rem) {
+    .dialog {
+      max-width: none;
+      width: calc(100% - 1.5rem);
+      height: fit-content;
+      max-height: calc(100dvh - 1.5rem);
+    }
+    .dialog__panel,
+    .dialog__body {
+      max-width: none;
+      width: 100%;
+      height: auto;
+      max-height: calc(100dvh - 1.5rem);
+    }
+
+    /* Foglio: attaccato in basso, alto quanto il contenuto (al massimo il 90% dello schermo) */
+    /* Staccato di 8 px dai bordi e dal fondo (più l'area sicura): la cornice si vede intera,
+       angoli bassi compresi (attaccato al bordo dello schermo li tagliava) */
+    .dialog.dialog--sheet {
+      margin: auto 0.5rem calc(0.5rem + env(safe-area-inset-bottom));
+      width: calc(100% - 1rem);
+      height: fit-content; /* auto allungherebbe il <dialog> a tutto lo schermo */
+      max-height: 90dvh;
+      animation: za-sheet-in var(--za-dur-slow) var(--za-ease-out) both;
+    }
+    .dialog--sheet .dialog__panel,
+    .dialog--sheet .dialog__body {
+      height: auto;
+      max-height: 90dvh;
+    }
+    .dialog--sheet .dialog__body {
+      max-height: calc(90dvh - env(safe-area-inset-bottom));
+    }
+  }
+
+  @keyframes za-sheet-in {
+    from {
+      transform: translateY(100%);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .dialog.dialog--sheet {
+      animation: none;
+    }
+  }
+}
