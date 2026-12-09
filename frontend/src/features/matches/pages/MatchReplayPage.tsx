@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link, useParams } from 'react-router'
+import { Link, useNavigate, useParams } from 'react-router'
 import { MockDataNotice } from '@/app/shell/MockDataNotice'
 import { PATHS, matchVerdictPath } from '@/app/paths'
 import { ArenaBackdrop } from '@/components/arena/ArenaBackdrop'
@@ -20,7 +20,6 @@ import { ReplayPlate } from '@/features/matches/components/arena/ReplayPlate'
 import { RoundSeal } from '@/features/matches/components/arena/RoundSeal'
 import { RoundTrack } from '@/features/matches/components/arena/RoundTrack'
 import { StatBreakdown } from '@/features/matches/components/arena/StatBreakdown'
-import { VerdictCta } from '@/features/matches/components/arena/VerdictCta'
 import { useReplay } from '@/features/matches/hooks/useReplay'
 import { ReplayMotionContext } from '@/features/matches/hooks/useReplayMotion'
 import { MATCH_COPY } from '@/features/matches/messages'
@@ -67,6 +66,7 @@ export function MatchReplayPage() {
 
 /** Il Racconto di una partita trovata: aprirlo la segna come vista. */
 function MatchReplay({ match }: { match: Match }) {
+  const navigate = useNavigate()
   useMarkMatchSeen(match.id)
   const steps = useMemo(() => buildReplay(match), [match])
   // Le carte del primo round si scaricano appena arrivano i dati: quando l'animazione le distribuisce
@@ -95,6 +95,17 @@ function MatchReplay({ match }: { match: Match }) {
   const motionState = useMemo(() => ({ animate, speed, runKey: index }), [animate, speed, index])
   const { change } = step
   const isDesktop = useMediaQuery(MEDIA.desktop)
+
+  // Lascia terminare l'animazione del filo prima di aprire il verdetto.
+  useEffect(() => {
+    if (!atEnd) return
+    const delay =
+      animate && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        ? MOTION.end.cut / speed
+        : 0
+    const timer = window.setTimeout(() => void navigate(verdict, { replace: true }), delay)
+    return () => window.clearTimeout(timer)
+  }, [atEnd, animate, speed, navigate, verdict])
 
   // Telefono: una vibrazione breve all'impatto (più lunga se una carta cade), dove il browser la
   // permette (Android) e se il giocatore non ha chiesto di ridurre il movimento
@@ -239,10 +250,7 @@ function MatchReplay({ match }: { match: Match }) {
       />
     )
     // La riga della Cronaca: la frase del passo; un tocco mette in pausa e apre la Cronaca intera.
-    // Alla fine al suo posto c'è «Vai al verdetto».
-    const ticker = atEnd ? (
-      <VerdictCta to={verdict} className="inline-flex" />
-    ) : (
+    const ticker = (
       <button
         type="button"
         aria-label={COPY.openChronicle}
@@ -373,29 +381,18 @@ function MatchReplay({ match }: { match: Match }) {
             <div className={`xl:absolute xl:-translate-x-1/2 ${CARD_TOP} ${POOL_X.me}`}>
               {creature(me)}
             </div>
-            {/* A fine partita il blocco si appoggia dal basso e cresce verso l'alto: il pulsante
-              resta tra le due carte, sopra i nomi e i bonus (che sono più larghi delle carte). */}
-            <div
-              className={`self-center pt-4 xl:absolute xl:left-1/2 xl:-translate-x-1/2 xl:pt-0 ${
-                atEnd ? 'xl:bottom-[calc(45.8%+1.625rem)]' : 'xl:top-[calc(54.2%-7.375rem)]'
-              }`}
-            >
+            <div className="self-center pt-4 xl:absolute xl:top-[calc(54.2%-7.375rem)] xl:left-1/2 xl:-translate-x-1/2 xl:pt-0">
               <RoundSeal
                 round={step.round}
                 advantage={step.advantage}
                 roundChanged={index > 0 && steps[index - 1].round !== step.round}
                 advantageNow={step.kind === 'advantage'}
-              >
-                {atEnd && <VerdictCta to={verdict} className="mt-3 hidden xl:inline-flex" />}
-              </RoundSeal>
+              />
             </div>
             <div className={`xl:absolute xl:-translate-x-1/2 ${CARD_TOP} ${POOL_X.opponent}`}>
               {creature(opponent)}
             </div>
           </div>
-
-          {/* Mobile e tablet: tra le carte non c'è spazio, il pulsante ha una riga sua */}
-          {atEnd && <VerdictCta to={verdict} className="order-2 mt-2 inline-flex xl:hidden" />}
 
           <div className={`order-3 xl:absolute xl:top-[9.3%] xl:-translate-x-1/2 ${POOL_X.me}`}>
             {plate(me)}

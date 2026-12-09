@@ -19,7 +19,7 @@ export const SHOP_COPY = {
   sunShort: (n: number) => `Sole garantito entro ${n} ${n === 1 ? 'Stella' : 'Stelle'}`,
   title: 'Negozio',
   credits: 'crediti',
-  open: 'Apri',
+  open: 'Apriti cielo',
   cards: (n: number) => `${n} carte`,
   balanceAfter: 'Saldo dopo:',
   short: (n: number) => `Ti mancano ${n} crediti`,

@@ -61,8 +61,10 @@ export const NEW_CHALLENGE_COPY = {
   title: 'Nuova sfida',
   search: 'Cerca un giocatore per nome',
   searchHint: 'Scrivi almeno 3 lettere del nickname.',
-  firstSearch:
-    'Scrivi il nickname di chi vuoi sfidare. Non conosci ancora nessuno? Chiedi il nickname a un amico: lo trova nel suo Profilo.',
+  friends: 'Amici',
+  friendsLoading: 'Caricamento degli amici…',
+  friendsFailed: 'Impossibile caricare la lista degli amici.',
+  noFriends: 'Non hai ancora amici nella lista.',
   searching: 'Cerco…',
   /** @param query Testo cercato. */
   noResults: (query: string) => `Nessun giocatore con "${query}" nel nome.`,

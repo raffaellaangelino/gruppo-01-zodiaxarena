@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query'
 import { useId, useState, type FormEvent } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { PATHS } from '@/app/paths'
@@ -16,12 +17,13 @@ import { recentOpponents } from '@/features/challenges/opponents'
 import { ChallengesToPlayPage } from '@/features/challenges/pages/ChallengesToPlayPage'
 import { useChallenges } from '@/features/challenges/queries'
 import { useMyDeck } from '@/features/decks/queries'
+import { friendsQuery } from '@/features/friends/queries'
 import { usePlayerSummary } from '@/features/player/queries'
 import { PLAYER_SEARCH_AVAILABLE, usePlayerSearch } from '@/features/players/hooks/usePlayerSearch'
 
 /**
  * Nuova sfida (F04, tavola Sfide-Nuova): una finestra sopra "Da giocare". A sinistra si sceglie
- * l'avversario, cercandolo per nome o tra quelli recenti; a destra il riepilogo e "Lancia la sfida".
+ * l'avversario, cercandolo per nome, tra gli amici o tra quelli recenti; a destra il riepilogo e "Lancia la sfida".
  * Da "Sfida" in una lista arriva con l'avversario già scelto (`?avversario=id`).
  *
  * Il gruppo e "Allenati con Ermes" della tavola arrivano con i loro endpoint: l'allenamento oggi
@@ -33,16 +35,31 @@ export function NewChallengePage() {
   const player = usePlayerSummary()
   const toPlay = useChallenges('TO_PLAY')
   const sent = useChallenges('SENT')
+  const friends = useQuery(friendsQuery)
   const [query, setQuery] = useState('')
   const search = usePlayerSearch(query)
   const { launch, launching, failure, reset } = useCreateChallenge()
   const groupName = useId()
 
   const recents = recentOpponents([...toPlay, ...sent], 6)
-  const preselectedId = Number(params.get('avversario')) || null
+  const pendingByPlayer = new Map<number, string>()
+  for (const challenge of [...sent, ...toPlay]) {
+    if (challenge.status === 'PENDING') {
+      pendingByPlayer.set(
+        challenge.opponent.id,
+        challenge.direction === 'SENT' ? PATHS.challengesSent : PATHS.challenges,
+      )
+    }
+  }
+
+  const preselectedId = Number(params.get('avversario'))
   const preselected =
-    recents.find((r) => r.player.id === preselectedId && !r.pending)?.player ?? null
-  const [opponent, setOpponent] = useState<PlayerRef | null>(preselected)
+    friends.data?.find(({ player }) => player.id === preselectedId)?.player ??
+    recents.find(({ player }) => player.id === preselectedId)?.player ??
+    null
+  const [selection, setSelection] = useState<PlayerRef | null>(null)
+  const chosen = selection ?? preselected
+  const opponent = chosen && !pendingByPlayer.has(chosen.id) ? chosen : null
 
   const sky = useMyDeck()
   const { deckId } = sky
@@ -51,29 +68,29 @@ export function NewChallengePage() {
   const close = () => void navigate(PATHS.challenges, { replace: true })
 
   const choose = (next: PlayerRef) => {
-    setOpponent(next)
+    setSelection(next)
     reset()
   }
 
-  // Chi è già tra i risultati della ricerca non si ripete tra i recenti: una sola riga per giocatore.
-  const foundIds = new Set(search.results.map((r) => r.player.id))
+  const resultOptions: OpponentOption[] = search.results.map(({ player, pendingChallengeId }) => ({
+    player,
+    pendingHref:
+      pendingByPlayer.get(player.id) ?? (pendingChallengeId ? PATHS.challengesSent : undefined),
+  }))
+  // Ogni giocatore compare una sola volta nel gruppo di radio.
+  const listedIds = new Set(resultOptions.map(({ player }) => player.id))
+  const friendOptions: OpponentOption[] = (friends.data ?? [])
+    .filter(({ player }) => !listedIds.has(player.id))
+    .map(({ player }) => ({ player, pendingHref: pendingByPlayer.get(player.id) }))
+  for (const { player } of friendOptions) listedIds.add(player.id)
+
   const recentOptions: OpponentOption[] = recents
-    .filter(({ player: p }) => !foundIds.has(p.id))
-    .map(({ player: p, pending, lastAt }) => ({
-      player: p,
+    .filter(({ player }) => !listedIds.has(player.id))
+    .map(({ player, pending, lastAt }) => ({
+      player,
       meta: pending ? undefined : `ultima sfida ${shortDateLabel(lastAt)}`,
-      pendingHref: pending
-        ? pending.direction === 'SENT'
-          ? PATHS.challengesSent
-          : PATHS.challenges
-        : undefined,
+      pendingHref: pendingByPlayer.get(player.id),
     }))
-  const resultOptions: OpponentOption[] = search.results.map(
-    ({ player: p, pendingChallengeId }) => ({
-      player: p,
-      pendingHref: pendingChallengeId ? PATHS.challengesSent : undefined,
-    }),
-  )
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -102,10 +119,6 @@ export function NewChallengePage() {
                 {query.trim() && !search.active && (
                   <p className="text-text-muted type-meta">{NEW_CHALLENGE_COPY.searchHint}</p>
                 )}
-                {/* Primo ingresso: nessun avversario recente, la colonna non resta vuota */}
-                {!query.trim() && recentOptions.length === 0 && (
-                  <p className="text-text-muted type-meta">{NEW_CHALLENGE_COPY.firstSearch}</p>
-                )}
                 {search.active && search.searching && (
                   <p className="text-text-muted type-meta">{NEW_CHALLENGE_COPY.searching}</p>
                 )}
@@ -132,6 +145,25 @@ export function NewChallengePage() {
                 <p className="text-text-muted type-meta">{NEW_CHALLENGE_COPY.searchUnavailable}</p>
               )
             )}
+            {friendOptions.length > 0 ? (
+              <div className="max-h-60 overflow-y-auto overscroll-contain p-1">
+                <OpponentList
+                  title={NEW_CHALLENGE_COPY.friends}
+                  name={groupName}
+                  options={friendOptions}
+                  selectedId={opponent?.id ?? null}
+                  onSelect={choose}
+                />
+              </div>
+            ) : friends.isPending ? (
+              <output className="text-text-muted type-meta">
+                {NEW_CHALLENGE_COPY.friendsLoading}
+              </output>
+            ) : friends.isError ? (
+              <FormAlert>{NEW_CHALLENGE_COPY.friendsFailed}</FormAlert>
+            ) : friends.data.length === 0 ? (
+              <p className="text-text-muted type-meta">{NEW_CHALLENGE_COPY.noFriends}</p>
+            ) : null}
             {recentOptions.length > 0 ? (
               <OpponentList
                 title={NEW_CHALLENGE_COPY.recent}

@@ -1,4 +1,4 @@
-import { useRef, type ReactNode } from 'react'
+import { useRef } from 'react'
 import { ElementEmblem } from '@/components/game/ElementEmblem'
 import { Icon } from '@/components/ui/Icon'
 import { ELEMENT_WITH_ARTICLE } from '@/domain/labels'
@@ -18,8 +18,6 @@ export interface RoundSealProps {
   roundChanged?: boolean
   /** Il vantaggio è appena annunciato: gli stemmi pulsano e la freccia passa. */
   advantageNow?: boolean
-  /** Sotto il medaglione, al posto del vantaggio (a fine partita: "Vai al Verdetto"). */
-  children?: ReactNode
   /** Telefono: medaglione più piccolo e vantaggio a fianco, su una riga sola fra le due carte. */
   compact?: boolean
 }
@@ -34,7 +32,6 @@ export function RoundSeal({
   advantage,
   roundChanged = false,
   advantageNow = false,
-  children,
   compact = false,
 }: RoundSealProps) {
   const numberRef = useRef<HTMLElement>(null)
@@ -93,8 +90,7 @@ export function RoundSeal({
           {round}
         </b>
       </div>
-      {children}
-      {!children && advantage && (
+      {advantage && (
         <div
           className={`flex text-shadow-scene ${compact ? 'items-center gap-2.5' : 'flex-col items-center gap-2'}`}
         >

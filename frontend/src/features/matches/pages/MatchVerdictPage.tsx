@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { useParams } from 'react-router'
 import { MockDataNotice } from '@/app/shell/MockDataNotice'
 import { PATHS, matchPath, newChallengePath } from '@/app/paths'
@@ -17,6 +17,7 @@ import { VerdictReward } from '@/features/matches/components/arena/VerdictReward
 import { MATCH_COPY } from '@/features/matches/messages'
 import { MatchNotFound } from '@/features/matches/components/MatchNotFound'
 import { useAnimatedValue } from '@/features/matches/hooks/useAnimatedValue'
+import { prefersReducedMotion } from '@/features/matches/hooks/useReplayMotion'
 import { MATCH_IS_SAMPLE, useMatch } from '@/features/matches/queries'
 import type { Match, MatchSide } from '@/features/matches/types'
 import './verdict.css'
@@ -92,6 +93,14 @@ function MatchVerdict({ match }: { match: Match }) {
   // Telefono (rev. 07/12, richiesta dell'utente): il verdetto sta in uno schermo; i momenti
   // decisivi si aprono in un foglio dal basso invece di allungare la pagina
   const isPhone = !useMediaQuery(MEDIA.tablet)
+  const vibratedMatch = useRef<number | null>(null)
+  useEffect(() => {
+    if (!isPhone || !won || vibratedMatch.current === match.id) return
+    if (prefersReducedMotion() || typeof navigator.vibrate !== 'function') return
+    vibratedMatch.current = match.id
+    navigator.vibrate([60, 50, 100])
+  }, [isPhone, won, match.id])
+
   const [momentsOpen, setMomentsOpen] = useState(false)
   const momentsSheetList = (
     <ol className="flex flex-col divide-y divide-line-soft">

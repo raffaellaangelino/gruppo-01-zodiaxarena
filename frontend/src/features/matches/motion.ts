@@ -39,8 +39,6 @@ export const MOTION = {
   round: { flip: 300 },
   end: {
     cut: 700,
-    ctaDelay: 500,
-    cta: 360,
   },
 } as const
 

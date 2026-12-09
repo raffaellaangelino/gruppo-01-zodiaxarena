@@ -8,7 +8,6 @@ export const MATCH_COPY = {
   /** Telefono: la stessa azione in breve (la barra in alto è stretta). */
   replayShort: 'Riguarda',
   chronicleTitle: 'Il Rotolo di Lachesi',
-  toVerdict: 'Vai al Verdetto',
   moments: {
     WIN: 'Cosa ha deciso la partita',
     LOSS: 'Cosa puoi cambiare',
