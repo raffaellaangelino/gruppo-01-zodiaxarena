@@ -1,5 +1,5 @@
+import { InlineError } from '@/components/ui/InlineError'
 import { MEDIA } from '@/config/breakpoints'
-import { HomeBackdrop } from '@/features/home/components/HomeBackdrop'
 import { HomeDesktop } from '@/features/home/components/HomeDesktop'
 import { HomeMobile } from '@/features/home/components/HomeMobile'
 import { useHomeSummary } from '@/features/home/queries'
@@ -12,22 +12,23 @@ interface HomePageProps {
 
 /**
  * Home del giocatore (S03, D-021, tavole Home scenica e Home mobile).
- * I dati arrivano già pronti (`BootGate`): la pagina sceglie solo l'impaginazione.
+ * L’arena e l’azione principale sono disponibili mentre si carica il riepilogo.
  */
 export function HomePage({ pageTitle = 'Home' }: HomePageProps) {
   const isDesktop = useMediaQuery(MEDIA.desktop)
   const player = usePlayerSummary()
-  const home = useHomeSummary()
+  const { summary, rewarded, failed, retry } = useHomeSummary(player.deckIds[0] ?? null)
+  const summaryStatus = failed ? (
+    <InlineError message="Non riusciamo a caricare il riepilogo della Home." onRetry={retry} />
+  ) : (
+    <output className="text-text-soft type-meta">Caricamento del riepilogo…</output>
+  )
+  const layoutProps = { home: summary, player, rewarded, summaryStatus }
 
   return (
-    <main className="relative min-h-dvh bg-scene-base">
+    <main className="relative min-h-dvh">
       {pageTitle && <title>{`${pageTitle} · Zodiax Arena`}</title>}
-      <HomeBackdrop desktop={isDesktop} />
-      {isDesktop ? (
-        <HomeDesktop home={home} player={player} />
-      ) : (
-        <HomeMobile home={home} player={player} />
-      )}
+      {isDesktop ? <HomeDesktop {...layoutProps} /> : <HomeMobile {...layoutProps} />}
     </main>
   )
 }

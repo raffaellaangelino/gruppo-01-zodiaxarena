@@ -44,7 +44,7 @@ export function AppShell() {
         </>
       )}
       <PageErrorBoundary>
-        <Suspense fallback={<PageLoading />}>
+        <Suspense fallback={<PageLoading plain={pathname === PATHS.home} />}>
           <Outlet />
         </Suspense>
       </PageErrorBoundary>

@@ -1,27 +1,42 @@
 import { lazy, Suspense } from 'react'
-import { Navigate, Outlet, Route, Routes } from 'react-router'
-import { ArenaLayout } from '@/app/arena/ArenaLayout'
-import { BootGate } from '@/app/boot/BootGate'
+import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router'
 import { PATHS } from '@/app/paths'
-import { AppShell } from '@/app/shell/AppShell'
 import { GuestOnly } from '@/features/auth/components/GuestOnly'
 import { RequireAuth } from '@/features/auth/components/RequireAuth'
-import { LoginPage } from '@/features/auth/pages/LoginPage'
-import { ChallengesLayout } from '@/features/challenges/components/ChallengesLayout'
-import { HomePage } from '@/features/home/pages/HomePage'
 import { OnboardingGate } from '@/features/onboarding/components/OnboardingGate'
-import { TradesLayout } from '@/features/trades/components/TradesLayout'
 import { NotFoundPage } from '@/pages/NotFoundPage'
-import { BackofficeShell } from '@/features/backoffice/components/BackofficeShell'
 import { AUTH_ENABLED } from '@/config/env'
 import { PageLoading } from '@/app/PageLoading'
 
 /*
- * Le pagine si scaricano quando servono (rev. 07/12, prestazioni sul telefono): nel file principale
- * restano l'impalcatura, la landing, l'accesso, la Home e la 404; il resto (backoffice, Guida,
- * arena, sezioni) arriva in pezzi separati. Le cornici (guscio, arena, backoffice) hanno già la loro
- * attesa; per le pagine fuori dalle cornici c'è quella intorno a <Routes>.
+ * Ogni area carica il proprio codice quando serve. Le cornici hanno una propria attesa,
+ * mentre quella intorno a <Routes> copre il primo caricamento.
  */
+const ArenaLayout = lazy(() =>
+  import('@/app/arena/ArenaLayout').then((m) => ({ default: m.ArenaLayout })),
+)
+const BootGate = lazy(() => import('@/app/boot/BootGate').then((m) => ({ default: m.BootGate })))
+const AppShell = lazy(() => import('@/app/shell/AppShell').then((m) => ({ default: m.AppShell })))
+const LoginPage = lazy(() =>
+  import('@/features/auth/pages/LoginPage').then((m) => ({ default: m.LoginPage })),
+)
+const ChallengesLayout = lazy(() =>
+  import('@/features/challenges/components/ChallengesLayout').then((m) => ({
+    default: m.ChallengesLayout,
+  })),
+)
+const HomePage = lazy(() =>
+  import('@/features/home/pages/HomePage').then((m) => ({ default: m.HomePage })),
+)
+const TradesLayout = lazy(() =>
+  import('@/features/trades/components/TradesLayout').then((m) => ({ default: m.TradesLayout })),
+)
+const BackofficeShell = lazy(() =>
+  import('@/features/backoffice/components/BackofficeShell').then((m) => ({
+    default: m.BackofficeShell,
+  })),
+)
+
 const ForgotPasswordPage = lazy(() =>
   import('@/features/auth/pages/ForgotPasswordPage').then((m) => ({
     default: m.ForgotPasswordPage,
@@ -172,8 +187,9 @@ const BackofficeAdminsPage = lazy(() =>
  * - Percorso sconosciuto: la pagina 404 (tavola Sistema-404), per chi ha fatto l'accesso e per chi no.
  */
 export function AppRoutes() {
+  const { pathname } = useLocation()
   return (
-    <Suspense fallback={<PageLoading />}>
+    <Suspense fallback={<PageLoading plain={pathname === PATHS.home} />}>
       <Routes>
         <Route path={PATHS.privacy} element={<PrivacyPage />} />
         {/* Il link dell'email si apre dove capita, anche con una sessione aperta */}

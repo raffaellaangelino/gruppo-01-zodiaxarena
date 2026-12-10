@@ -1,12 +1,4 @@
-/**
- * Scaricamento anticipato dei pezzi delle pagine (rev. 07/12, prestazioni sul telefono).
- *
- * Le pagine sono pezzi separati (vedi AppRoutes): senza aiuto, quello della pagina aperta partiva
- * solo dopo i dati di avvio (BootGate), in catena. Qui (1) il pezzo della pagina aperta si chiede
- * subito, in parallelo ai dati; (2) quando il telefono è libero si scaricano le sezioni principali,
- * così passare dall'una all'altra è immediato. Gli `import()` sono gli stessi di AppRoutes: il
- * browser li scarica una volta sola.
- */
+/** Avvia il download della pagina corrente mentre partono i dati di avvio. */
 const PAGES: [prefix: string, load: () => Promise<unknown>][] = [
   ['/collezione/cielo', () => import('@/features/decks/pages/SkyPage')],
   ['/collezione', () => import('@/features/collection/pages/CollectionPage')],
@@ -26,37 +18,39 @@ const PAGES: [prefix: string, load: () => Promise<unknown>][] = [
   ['/fazione', () => import('@/features/player/pages/FactionPage')],
   ['/impostazioni', () => import('@/features/settings/pages/SettingsPage')],
   ['/guida', () => import('@/features/guide/pages/GuidePage')],
-  ['/registrati', () => import('@/features/registration/pages/RegisterPage')],
 ]
 
-/** Le sezioni della barra in basso: quelle in cui si passa più spesso. */
-const MAIN = ['/collezione', '/collezione/cielo', '/negozio', '/sfide', '/scambi']
+const PUBLIC_PAGES = new Map<string, () => Promise<unknown>>([
+  ['/regolamento', () => import('@/features/landing/pages/PublicGuidePage')],
+  ['/privacy', () => import('@/features/legal/pages/PrivacyPage')],
+  ['/accedi', () => import('@/features/auth/pages/LoginPage')],
+  ['/registrati', () => import('@/features/registration/pages/RegisterPage')],
+  ['/recupera-password', () => import('@/features/auth/pages/ForgotPasswordPage')],
+  ['/reset-password', () => import('@/features/auth/pages/ResetPasswordPage')],
+])
 
-const loaderFor = (path: string) => PAGES.find(([prefix]) => path.startsWith(prefix))?.[1]
+/** Le altre sezioni si caricano quando si naviga, senza competere con la pagina aperta. */
+export function preloadCurrentPage(pathname: string, authenticated: boolean) {
+  const publicPage = PUBLIC_PAGES.get(pathname.replace(/\/+$/, ''))
+  if (publicPage) {
+    void publicPage()
+    return
+  }
+  if (!authenticated) {
+    if (pathname === '/') void import('@/features/landing/pages/LandingPage')
+    return
+  }
 
-/** Chiede subito il pezzo della pagina aperta (verdetto e partita hanno un percorso a parte). */
-export function preloadCurrentPage(pathname: string) {
-  if (/^\/partite\/[^/]+\/verdetto/.test(pathname))
+  void import('@/app/boot/BootGate')
+  if (/^\/partite\/[^/]+\/verdetto\/?$/.test(pathname)) {
     void import('@/features/matches/pages/MatchVerdictPage')
-  else if (pathname.startsWith('/partite/')) void import('@/features/matches/pages/MatchReplayPage')
-  else void loaderFor(pathname)?.()
-}
-
-/**
- * Dopo il caricamento, a telefono libero, scarica le sezioni principali (solo per chi ha fatto
- * l'accesso). Aspetta qualche secondo: su rete lenta toglieva banda alle immagini della pagina
- * aperta. Niente se il telefono chiede di risparmiare dati o è su una rete lenta.
- */
-export function prefetchMainPages() {
-  const net = (
-    navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }
-  ).connection
-  if (net?.saveData || /(^|-)2g|3g/.test(net?.effectiveType ?? '')) return
-  const run = () => MAIN.forEach((path) => void loaderFor(path)?.())
-  setTimeout(() => {
-    // Safari non ha requestIdleCallback: lì si parte subito dopo l'attesa
-    if (typeof window.requestIdleCallback === 'function')
-      window.requestIdleCallback(run, { timeout: 4000 })
-    else run()
-  }, 4000)
+  } else if (pathname.startsWith('/partite/')) {
+    void import('@/features/matches/pages/MatchReplayPage')
+  } else if (pathname === '/') {
+    void import('@/app/shell/AppShell')
+    void import('@/features/home/pages/HomePage')
+  } else {
+    const load = PAGES.find(([path]) => pathname === path || pathname.startsWith(path + '/'))?.[1]
+    void load?.()
+  }
 }

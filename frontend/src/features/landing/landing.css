@@ -4,12 +4,12 @@
    ===================================================================== */
 
 .zl-bg {
-  background: var(--za-scene-base) url('../../assets/landing/zl-75a83c0e.jpg') 50% 30% / cover
-    no-repeat;
+  background: var(--za-scene-base) url('../../assets/landing/hero.webp') 50% 30% / cover no-repeat;
 }
-.zl-arena {
-  background: var(--za-scene-base) url('../../assets/landing/zl-a2cfd7f9.jpg') 50% 50% / cover
-    no-repeat;
+
+.public-shell #contenuto > section:not(#top) {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 45rem;
 }
 
 @keyframes zl-drift {
@@ -251,5 +251,17 @@
   }
   .zl-o5 {
     transform: translate(190px, -150px) rotate(18deg);
+  }
+}
+
+@media (width <= 40rem) {
+  .zl-bg {
+    background-image: url('../../assets/landing/hero-mobile.webp');
+  }
+
+  .zl-bg.zl-drift,
+  .zl-spin,
+  .zl-spin-rev {
+    animation: none;
   }
 }

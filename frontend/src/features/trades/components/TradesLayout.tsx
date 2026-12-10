@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Outlet, useLocation } from 'react-router'
 import { Dialog } from '@/components/overlay/Dialog'
@@ -9,7 +10,7 @@ import { PageTabs } from '@/components/navigation/PageTabs'
 import { GoldButton } from '@/components/ui/GoldButton'
 import { TRADE_SEARCH_ID, TradeWithPanel } from '@/features/trades/components/TradeWithPanel'
 import { TRADES_COPY } from '@/features/trades/messages'
-import { useTrades } from '@/features/trades/queries'
+import { tradesQuery } from '@/features/trades/queries'
 import { PageHeader } from '@/components/layout/PageHeader'
 
 /**
@@ -22,7 +23,8 @@ import { PageHeader } from '@/components/layout/PageHeader'
  * con chi, il tavolo si apre dopo.
  */
 export function TradesLayout() {
-  const toAnswer = useTrades('RECEIVED').filter((t) => t.status === 'PENDING').length
+  const received = useQuery(tradesQuery('RECEIVED')).data
+  const toAnswer = received?.filter((trade) => trade.status === 'PENDING').length
 
   // Telefono e tablet (rev. 07/12, richiesta dell'utente): «Proponi uno scambio» apre un foglio con
   // gli stessi contenuti del pannello, invece di portare giù fino alla ricerca

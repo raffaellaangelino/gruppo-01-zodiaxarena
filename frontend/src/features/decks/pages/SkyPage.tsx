@@ -1,3 +1,4 @@
+import { useSuspenseQueries } from '@tanstack/react-query'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router'
 import { PorticoBackdrop } from '@/components/layout/PorticoBackdrop'
@@ -11,9 +12,9 @@ import { SecondaryButton } from '@/components/ui/SecondaryButton'
 import { TertiaryButton } from '@/components/ui/TertiaryButton'
 import type { Element, Faction, PlanetCode } from '@/domain/game'
 import { PLANET_LABELS } from '@/domain/labels'
-import { useCatalog, type Catalog } from '@/features/cards/queries'
+import { catalogQuery, type Catalog } from '@/features/cards/queries'
 import { CollectionHeader } from '@/features/collection/components/CollectionHeader'
-import { useCollection } from '@/features/collection/queries'
+import { collectionQuery } from '@/features/collection/queries'
 import type { OwnedCard } from '@/features/collection/types'
 import { DeckSwitcher } from '@/features/decks/components/DeckSwitcher'
 import { ElementBalance } from '@/features/decks/components/ElementBalance'
@@ -313,8 +314,14 @@ function SkyEditor({
   /** Carta da mettere nella sua casella all'apertura ("Usa nel Cielo"): resta da salvare. */
   incoming?: number | null
 }) {
-  const catalog = useCatalog()
-  const { owned } = useCollection()
+  const [
+    { data: catalog },
+    {
+      data: { owned },
+    },
+  ] = useSuspenseQueries({
+    queries: [catalogQuery, collectionQuery],
+  })
   const isDesktop = useMediaQuery(MEDIA.desktop)
   const isTablet = useMediaQuery(MEDIA.tablet)
   const [placed] = useState(() => placeCard(saved.slots, incoming, catalog, owned))

@@ -1,3 +1,4 @@
+import { useSuspenseQueries } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { PATHS } from '@/app/paths'
 import { ScrollPanel } from '@/components/panels/ScrollPanel'
@@ -9,7 +10,7 @@ import { PlayWithBar, ReceivedChallengeRow } from '@/features/challenges/compone
 import { useChallengeAction } from '@/features/challenges/hooks/useChallengeAction'
 import { CHALLENGES_COPY } from '@/features/challenges/messages'
 import { recentOpponents } from '@/features/challenges/opponents'
-import { useChallenges } from '@/features/challenges/queries'
+import { challengesQuery } from '@/features/challenges/queries'
 import type { Challenge } from '@/features/challenges/types'
 import { useMyDeck } from '@/features/decks/queries'
 
@@ -30,8 +31,9 @@ const hasMatch = (c: Challenge): c is Challenge & { matchId: number } => c.match
  * allo Storico, così le sfide ricevute non vengono schiacciate.
  */
 export function ChallengesToPlayPage() {
-  const toPlay = useChallenges('TO_PLAY')
-  const sent = useChallenges('SENT')
+  const [{ data: toPlay }, { data: sent }] = useSuspenseQueries({
+    queries: [challengesQuery('TO_PLAY'), challengesQuery('SENT')],
+  })
   const decline = useChallengeAction('decline')
   const { deck } = useMyDeck()
 

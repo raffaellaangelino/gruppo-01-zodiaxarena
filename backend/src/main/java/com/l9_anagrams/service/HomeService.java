@@ -63,13 +63,14 @@ public class HomeService {
 	/**
 	 * Compone la Home. Se l'engine non risponde, la Home arriva lo stesso senza il Cielo.
 	 *
+	 * @param includeDeck se effettuare la lettura e la validazione del mazzo
 	 * @param playerId da {@code AppUserPrincipal.userId()}; {@code email} identifica lo stesso giocatore
 	 */
-	public HomeResponseDto getHome(String email, Long playerId) {
+	public HomeResponseDto getHome(String email, Long playerId, boolean includeDeck) {
 		return new HomeResponseDto(
 				missionService.rewardedChallengesToday(playerId),
 				waiting(email),
-				deck(email, playerId),
+				includeDeck ? deck(email, playerId) : null,
 				missionService.dailyMissionsToday(playerId),
 				packs(playerId),
 				fullMoon());

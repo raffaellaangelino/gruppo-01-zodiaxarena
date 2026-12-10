@@ -3,21 +3,16 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta
-      name="description"
-      content="Zodiax Arena è il gioco di carte collezionabili tra astrologia e mitologia greca. Gratis il Sole del tuo segno e altre 7 carte: componi il tuo Cielo e sfida il destino."
-    />
+    <meta name="description" content="%PAGE_DESCRIPTION%" />
     <meta name="theme-color" content="#10172B" />
     <!-- Anteprima per motori di ricerca e condivisioni (testi della landing). %SITE_URL% è
          l'indirizzo pubblico, dato alla build (vite.config.ts): vuoto, gli indirizzi restano relativi -->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Zodiax Arena" />
     <meta property="og:locale" content="it_IT" />
-    <meta property="og:title" content="Zodiax Arena · Gioca con il tuo segno" />
-    <meta
-      property="og:description"
-      content="Il gioco di carte collezionabili che mischia astrologia e mitologia greca. Gratis: il Sole del tuo segno e altre 7 carte."
-    />
+    <meta property="og:title" content="%PAGE_TITLE%" />
+    <meta property="og:description" content="%PAGE_DESCRIPTION%" />
+    <!-- canonical -->
     <meta property="og:image" content="%SITE_URL%/og-image.jpg" />
     <meta property="og:image:type" content="image/jpeg" />
     <meta property="og:image:width" content="1200" />
@@ -27,6 +22,76 @@
       content="Il logo di Zodiax Arena davanti al trono vuoto di Zeus, nel cielo stellato"
     />
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="%PAGE_TITLE%" />
+    <meta name="twitter:description" content="%PAGE_DESCRIPTION%" />
+    <meta name="twitter:image" content="%SITE_URL%/og-image.jpg" />
+    <!-- landing-start -->
+    <link
+      rel="preload"
+      as="image"
+      href="/src/assets/landing/hero.webp"
+      data-audience="guest"
+      media="not all"
+      data-media="(width > 40rem)"
+      fetchpriority="high"
+    />
+    <link
+      rel="preload"
+      as="image"
+      href="/src/assets/landing/hero-mobile.webp"
+      data-audience="guest"
+      media="not all"
+      data-media="(width <= 40rem)"
+      fetchpriority="high"
+    />
+    <link
+      rel="preload"
+      as="image"
+      href="/src/assets/landing/zl-9228ca45.webp"
+      data-audience="guest"
+      media="not all"
+      data-media="(width <= 54rem)"
+      fetchpriority="high"
+    />
+    <link
+      rel="preload"
+      as="image"
+      href="/src/assets/landing/zl-8797e94f.webp"
+      data-audience="guest"
+      media="not all"
+      data-media="(width > 54rem)"
+      fetchpriority="high"
+    />
+    <link
+      rel="preload"
+      as="image"
+      href="/src/assets/images/keyart-home.webp"
+      data-audience="player"
+      media="not all"
+      data-media="(width > 40rem)"
+      fetchpriority="high"
+    />
+    <link
+      rel="preload"
+      as="image"
+      href="/src/assets/images/keyart-home-mobile.webp"
+      data-audience="player"
+      media="not all"
+      data-media="(width <= 40rem)"
+      fetchpriority="high"
+    />
+    <script>
+      // La Home autenticata e la landing condividono lo stesso indirizzo.
+      let audience = 'guest'
+      try {
+        if (localStorage.getItem('za.auth.token')) audience = 'player'
+      } catch {
+        // Lo storage può essere disabilitato dal browser.
+      }
+      for (const preload of document.querySelectorAll('link[data-audience]')) {
+        if (preload.dataset.audience === audience) preload.media = preload.dataset.media
+      }
+    </script>
     <!-- Dati strutturati: che cos'è il sito, per i risultati di ricerca -->
     <script type="application/ld+json">
       {
@@ -43,6 +108,7 @@
         "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" }
       }
     </script>
+    <!-- landing-end -->
     <!-- Icona: il sole d'oro con la Z del logo del team (sorgente in design/art/asset/logo/favicon) -->
     <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32" />
@@ -53,7 +119,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Zodiax" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <title>Zodiax Arena</title>
+    <title>%PAGE_TITLE%</title>
   </head>
   <body>
     <div id="root"></div>

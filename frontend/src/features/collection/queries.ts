@@ -3,10 +3,11 @@ import {
   useMutation,
   useQuery,
   useQueryClient,
+  useSuspenseQueries,
   useSuspenseQuery,
 } from '@tanstack/react-query'
 import { useMemo } from 'react'
-import { useCatalog } from '@/features/cards/queries'
+import { catalogQuery } from '@/features/cards/queries'
 import { shouldUseMocks } from '@/config/env'
 import {
   fetchCardDetail,
@@ -40,8 +41,14 @@ export function useCollection(): Collection {
  * @returns Le posizioni nell'ordine del catalogo e la collezione.
  */
 export function useCollectionEntries(): { entries: CollectionEntry[]; collection: Collection } {
-  const { cards } = useCatalog()
-  const collection = useCollection()
+  const [
+    {
+      data: { cards },
+    },
+    { data: collection },
+  ] = useSuspenseQueries({
+    queries: [catalogQuery, collectionQuery],
+  })
   const entries = useMemo(() => toEntries(cards, collection), [cards, collection])
   return { entries, collection }
 }

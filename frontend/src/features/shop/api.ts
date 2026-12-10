@@ -17,14 +17,11 @@ export interface ShopSampleContext {
  * vengono dal backend: niente è scritto nel frontend.
  *
  * @param signal Per annullare la richiesta.
- * @param sample Contesto dei dati di esempio.
+ * @param credits Saldo da usare nella modalità di esempio.
  * @returns Saldo, contatore del Sole e pacchetti.
  */
-export async function fetchShop(
-  signal: AbortSignal,
-  sample: ShopSampleContext,
-): Promise<ShopCatalog> {
-  if (shouldUseMocks()) return mockResponse(shopCatalogMock(sample.credits), signal)
+export async function fetchShop(signal: AbortSignal, credits: number): Promise<ShopCatalog> {
+  if (shouldUseMocks()) return mockResponse(shopCatalogMock(credits), signal)
   return request<ShopCatalog>('/shop/packs', { signal })
 }
 
@@ -34,17 +31,19 @@ export async function fetchShop(
  *
  * @param code Pacchetto.
  * @param idempotencyKey Chiave dell'acquisto (una per tentativo dell'utente).
- * @param sample Contesto dei dati di esempio.
+ * @param loadSample Carica il contesto solo nella modalità di esempio.
  * @returns L'apertura.
  * @throws {ApiError} 409 `INSUFFICIENT_CREDITS` o `LIMIT_REACHED`, 0 se il server non risponde.
  */
 export async function purchasePack(
   code: string,
   idempotencyKey: string,
-  sample: ShopSampleContext,
+  loadSample: () => Promise<ShopSampleContext>,
 ): Promise<PackOpening> {
-  if (shouldUseMocks())
+  if (shouldUseMocks()) {
+    const sample = await loadSample()
     return mockResponse(purchaseMock(code, sample.credits, sample.catalog, sample.owned))
+  }
   return request<PackOpening>(`/shop/packs/${encodeURIComponent(code)}/purchase`, {
     method: 'POST',
     headers: { 'Idempotency-Key': idempotencyKey },

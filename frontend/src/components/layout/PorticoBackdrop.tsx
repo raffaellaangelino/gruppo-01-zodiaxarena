@@ -1,4 +1,5 @@
 import porticoUrl from '@/assets/images/portico.webp'
+import mobilePorticoUrl from '@/assets/images/portico-mobile.webp'
 
 /** Proprietà di {@link PorticoBackdrop}. */
 export interface PorticoBackdropProps {
@@ -17,12 +18,15 @@ export interface PorticoBackdropProps {
 export function PorticoBackdrop({ variant = 'default' }: PorticoBackdropProps) {
   return (
     <div aria-hidden="true" className="fixed inset-0 -z-10 bg-scene-base">
-      <img
-        src={porticoUrl}
-        alt=""
-        className="size-full object-cover"
-        style={{ objectPosition: '50% 100%' }}
-      />
+      <picture>
+        <source media="(width <= 40rem) and (aspect-ratio <= 1/1)" srcSet={mobilePorticoUrl} />
+        <img
+          src={porticoUrl}
+          alt=""
+          className="size-full object-cover"
+          style={{ objectPosition: '50% 100%' }}
+        />
+      </picture>
       <div
         className={`absolute inset-0 ${variant === 'reading' ? 'bg-(image:--za-scene-veil-portico-reading)' : 'bg-(--za-scene-veil-portico)'}`}
       />

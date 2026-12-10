@@ -43,6 +43,8 @@ export function GodStage({ figure, element, name, epithet }: GodStageProps) {
         <span className="absolute bottom-8.5 left-1/2 size-50 -translate-x-1/2 rounded-full border border-gold/45 max-sm:size-32" />
         <img
           src={figure}
+          loading="lazy"
+          decoding="async"
           alt=""
           className="relative block h-72.5 w-auto max-w-[112%] object-contain transition-transform duration-(--za-dur-base) ease-(--za-ease-out) group-hover:-translate-y-1 motion-reduce:transition-none max-sm:h-42"
         />

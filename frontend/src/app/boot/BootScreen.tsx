@@ -5,6 +5,8 @@ import { InlineError } from '@/components/ui/InlineError'
 
 /** Proprietà di {@link BootScreen}. */
 export interface BootScreenProps {
+  /** Mostra una superficie semplice mentre si scarica lo sfondo della Home. */
+  plain?: boolean
   /** Se il caricamento è fallito: messaggio e "Riprova" al posto dell'attesa. */
   error?: { message: string; onRetry: () => void }
 }
@@ -14,10 +16,10 @@ export interface BootScreenProps {
  * pagine interne (il portico), il logo, una costellazione che si accende. Compare solo se i dati tardano
  * (vedi `useBootPhase`) e lascia il posto alla Home già completa.
  */
-export function BootScreen({ error }: BootScreenProps) {
+export function BootScreen({ error, plain = false }: BootScreenProps) {
   return (
     <div className="fixed inset-0 isolate z-50 animate-enter motion-reduce:animate-none">
-      <PorticoBackdrop />
+      {!plain && <PorticoBackdrop />}
 
       <div className="relative flex h-full flex-col items-center justify-center gap-8 px-4">
         <Logo height={72} />

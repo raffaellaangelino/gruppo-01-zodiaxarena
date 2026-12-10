@@ -1,10 +1,15 @@
+import { lazy } from 'react'
 import { Navigate, Outlet, useLocation } from 'react-router'
 import { AUTH_ENABLED } from '@/config/env'
 import { PATHS } from '@/app/paths'
 import { PageMeta } from '@/app/seo'
 import type { LoginRedirectState } from '@/features/auth/types'
 import { useAuth } from '@/features/auth/useAuth'
-import { LandingPage } from '@/features/landing/pages/LandingPage'
+const LandingPage = lazy(() =>
+  import('@/features/landing/pages/LandingPage').then((module) => ({
+    default: module.LandingPage,
+  })),
+)
 
 /**
  * Protegge le pagine riservate ai giocatori con una sessione.

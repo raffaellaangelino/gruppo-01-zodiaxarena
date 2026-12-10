@@ -1,18 +1,25 @@
+import { useLocation } from 'react-router'
+import { PATHS } from '@/app/paths'
+import { AUTH_ENABLED } from '@/config/env'
+import { useAuth } from '@/features/auth/useAuth'
 import keyartUrl from '@/assets/images/keyart-home.webp'
+import mobileKeyartUrl from '@/assets/images/keyart-home-mobile.webp'
 
-/** Proprietà di {@link HomeBackdrop}. */
-export interface HomeBackdropProps {
-  /** Desktop: key art a tutto schermo. Mobile: ritagliata sul trono in alto (560 px). */
-  desktop: boolean
-}
+import { MEDIA } from '@/config/breakpoints'
+import { useMediaQuery } from '@/hooks/useMediaQuery'
 
 /**
  * Sfondo della Home: la key art del Trono Vuoto (D-021) con il velo che rende leggibile la scena.
  * Cambia solo con espansioni e grandi aggiornamenti.
  */
-export function HomeBackdrop({ desktop }: HomeBackdropProps) {
+export function HomeBackdrop() {
+  const { pathname } = useLocation()
+  const { isAuthenticated } = useAuth()
+  const desktop = useMediaQuery(MEDIA.desktop)
+  if (pathname !== PATHS.home || (AUTH_ENABLED && !isAuthenticated)) return null
+
   return desktop ? (
-    <div aria-hidden="true" className="fixed inset-0 overflow-hidden">
+    <div aria-hidden="true" className="pointer-events-none fixed inset-0 overflow-hidden">
       <img
         src={keyartUrl}
         alt=""
@@ -23,14 +30,20 @@ export function HomeBackdrop({ desktop }: HomeBackdropProps) {
       <div className="absolute inset-0 bg-(image:--za-scene-veil-home)" />
     </div>
   ) : (
-    <div aria-hidden="true" className="absolute inset-x-0 top-0 h-140 overflow-hidden">
-      <img
-        src={keyartUrl}
-        alt=""
-        fetchPriority="high"
-        className="h-135 w-full object-cover"
-        style={{ objectPosition: '50% 0' }}
-      />
+    <div
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-x-0 top-0 h-140 overflow-hidden"
+    >
+      <picture>
+        <source media="(width <= 40rem)" srcSet={mobileKeyartUrl} />
+        <img
+          src={keyartUrl}
+          alt=""
+          fetchPriority="high"
+          className="h-135 w-full object-cover"
+          style={{ objectPosition: '50% 0' }}
+        />
+      </picture>
       <div className="absolute inset-0 bg-(image:--za-scene-veil-home-m)" />
     </div>
   )

@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.time.Clock;
@@ -77,7 +78,7 @@ class HomeServiceTest {
 
 	@Test
 	void newPlayerHasEmptyHome() {
-		HomeResponseDto dto = home.getHome(EMAIL, PLAYER_ID);
+		HomeResponseDto dto = home.getHome(EMAIL, PLAYER_ID, true);
 
 		assertTrue(dto.waiting().isEmpty());
 		assertNull(dto.deck());
@@ -86,6 +87,15 @@ class HomeServiceTest {
 		assertEquals(new ProgressDto(0, 4), dto.missions());
 		// ciclo 2026-11-24T14:53:33Z → 2026-12-24T01:28:15Z: finestra della Fazione chiusa
 		assertEquals(new FullMoonDto(Instant.parse("2026-12-24T01:28:15Z"), false), dto.fullMoon());
+	}
+
+	@Test
+	void summaryWithoutDeckSkipsDeckLookupAndValidation() {
+		HomeResponseDto dto = home.getHome(EMAIL, PLAYER_ID, false);
+
+		assertNull(dto.deck());
+		assertEquals(new ProgressDto(0, 5), dto.rewardedChallenges());
+		verifyNoInteractions(deckRepo, deckService, cardDefinitionRepo);
 	}
 
 	@Test
@@ -100,7 +110,7 @@ class HomeServiceTest {
 						List.of(new TradeCardDto(2L, 1), new TradeCardDto(3L, 1))),
 				trade(13L, TradeStatus.DECLINED, bob, List.of(), List.of()))));
 
-		List<WaitingItemDto> waiting = home.getHome(EMAIL, PLAYER_ID).waiting();
+		List<WaitingItemDto> waiting = home.getHome(EMAIL, PLAYER_ID, true).waiting();
 
 		assertEquals(3, waiting.size());
 		assertEquals(WaitingItemDto.CHALLENGE_RECEIVED, waiting.get(0).kind());
@@ -122,7 +132,7 @@ class HomeServiceTest {
 	void affordableIsBalanceOverCheapestPack() {
 		when(shopService.listPacks(PLAYER_ID)).thenReturn(shop(340, List.of(pack(300), pack(100))));
 
-		HomeResponseDto dto = home.getHome(EMAIL, PLAYER_ID);
+		HomeResponseDto dto = home.getHome(EMAIL, PLAYER_ID, true);
 
 		assertEquals(3, dto.packs().affordable());
 		assertEquals(new SunCounterDto(6, 10), dto.packs().sunCounter());
@@ -143,7 +153,7 @@ class HomeServiceTest {
 		when(cardDefinitionRepo.findAllById(any())).thenReturn(List.of(card(7L, "LUNA-CANCRO-I", "za-007-luna-cancro.png"),
 				card(5L, "SOLE-LEONE-I", "za-005-sole-leone.png")));
 
-		HomeResponseDto dto = home.getHome(EMAIL, PLAYER_ID);
+		HomeResponseDto dto = home.getHome(EMAIL, PLAYER_ID, true);
 
 		assertEquals("Cielo di Fuoco", dto.deck().name());
 		assertTrue(dto.deck().valid());
@@ -159,7 +169,7 @@ class HomeServiceTest {
 		when(deckService.getDeck(EMAIL, 10L)).thenThrow(
 				new ApiException(HttpStatus.SERVICE_UNAVAILABLE, ApiErrorCode.ENGINE_UNAVAILABLE, "down"));
 
-		HomeResponseDto dto = home.getHome(EMAIL, PLAYER_ID);
+		HomeResponseDto dto = home.getHome(EMAIL, PLAYER_ID, true);
 
 		assertNull(dto.deck());
 		assertFalse(dto.waiting() == null);

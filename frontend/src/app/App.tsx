@@ -8,6 +8,7 @@ import { OfflineNotice } from '@/components/layout/OfflineNotice'
 import { RotateNotice } from '@/components/layout/RotateNotice'
 import { ToastProvider } from '@/components/overlay/Toaster'
 import { AuthProvider } from '@/features/auth/AuthProvider'
+import { HomeBackdrop } from '@/features/home/components/HomeBackdrop'
 import { readToken } from '@/features/auth/tokenStorage'
 import { setTokenProvider } from '@/lib/http'
 
@@ -27,6 +28,7 @@ export function App() {
             <ScrollToTop />
             <CanonicalUrl />
             <ToastProvider>
+              <HomeBackdrop />
               <AppRoutes />
             </ToastProvider>
             <RotateNotice />

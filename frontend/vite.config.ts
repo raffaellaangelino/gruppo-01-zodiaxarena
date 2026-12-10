@@ -1,6 +1,7 @@
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig, type Plugin, type ProxyOptions } from 'vite'
+import { PAGE_DESCRIPTIONS, PUBLIC_PAGE_META } from './src/app/pageDescriptions.ts'
 import { PATHS } from './src/app/paths.ts'
 
 /**
@@ -35,43 +36,111 @@ const proxy: Record<string, ProxyOptions> = {
  */
 const siteUrl = (process.env.SITE_URL ?? '').replace(/\/+$/, '')
 
-/** Pagine aperte a tutti, da far trovare ai motori di ricerca. */
-const PUBLIC_PAGES: string[] = [PATHS.home, PATHS.rules, PATHS.register, PATHS.login, PATHS.privacy]
+const escapeMarkup = (value: string) =>
+  value
+    .replaceAll('&', '&amp;')
+    .replaceAll('"', '&quot;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
 
-/**
- * SEO della build: completa `%SITE_URL%` in `index.html` e scrive `robots.txt` (le pagine del
- * gioco e del backoffice sono personali: fuori dalla scansione) e, se c'è l'indirizzo, la sitemap.
- */
+/** Metadati pubblici disponibili anche per i crawler che non eseguono JavaScript. */
 function seo(): Plugin {
-  const privatePrefixes = [
-    ...new Set(
-      Object.values(PATHS)
-        .filter((path) => !PUBLIC_PAGES.includes(path))
-        .map((path) => '/' + path.split('/')[1]),
-    ),
-  ].filter((prefix) => prefix !== '/')
+  let isBuild = false
+  const pageHtml = (html: string, page?: (typeof PUBLIC_PAGE_META)[number]) => {
+    const title = escapeMarkup(page?.title ?? 'Zodiax Arena')
+    const description = escapeMarkup(page?.description ?? PAGE_DESCRIPTIONS.landing)
+    const address = escapeMarkup(siteUrl + (page?.path ?? ''))
+    const canonical =
+      siteUrl && page
+        ? `<link rel="canonical" href="${address}" />
+    <meta property="og:url" content="${address}" />`
+        : ''
+    return html
+      .replaceAll('%SITE_URL%', escapeMarkup(siteUrl))
+      .replaceAll('%PAGE_TITLE%', title)
+      .replaceAll('%PAGE_DESCRIPTION%', description)
+      .replace('<!-- canonical -->', canonical)
+      .replace('<!-- landing-start -->', '')
+      .replace('<!-- landing-end -->', '')
+  }
+
   return {
     name: 'zodiax-seo',
-    transformIndexHtml: { order: 'pre', handler: (html) => html.replaceAll('%SITE_URL%', siteUrl) },
-    generateBundle() {
-      const robots = [
-        'User-agent: *',
-        ...privatePrefixes.sort().map((prefix) => `Disallow: ${prefix}`),
-        ...(siteUrl ? ['', `Sitemap: ${siteUrl}/sitemap.xml`] : []),
-      ]
-      this.emitFile({ type: 'asset', fileName: 'robots.txt', source: robots.join('\n') + '\n' })
-      if (!siteUrl) return
-      const today = new Date().toISOString().slice(0, 10)
-      const urls = PUBLIC_PAGES.map(
-        (path) => `  <url><loc>${siteUrl}${path}</loc><lastmod>${today}</lastmod></url>`,
-      )
-      const sitemap = [
-        '<?xml version="1.0" encoding="UTF-8"?>',
-        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
-        ...urls,
-        '</urlset>',
-      ]
-      this.emitFile({ type: 'asset', fileName: 'sitemap.xml', source: sitemap.join('\n') + '\n' })
+    configResolved(config) {
+      isBuild = config.command === 'build'
+    },
+    transformIndexHtml: {
+      order: 'pre',
+      handler(html, context) {
+        if (isBuild) return html
+        return pageHtml(
+          html,
+          PUBLIC_PAGE_META.find(({ path }) => path === context.path) ?? PUBLIC_PAGE_META[0],
+        )
+      },
+    },
+    generateBundle: {
+      order: 'post',
+      handler(_options, bundle) {
+        const index = bundle['index.html']
+        if (index?.type !== 'asset' || typeof index.source !== 'string') {
+          this.error('index.html mancante nella build del frontend')
+        }
+        const template = index.source
+        const secondaryTemplate = template.replace(
+          /<!-- landing-start -->[\s\S]*?<!-- landing-end -->/,
+          '',
+        )
+        index.source = pageHtml(template, PUBLIC_PAGE_META[0])
+        this.emitFile({
+          type: 'asset',
+          fileName: '__app.html',
+          source: pageHtml(secondaryTemplate),
+        })
+        for (const page of PUBLIC_PAGE_META.slice(1)) {
+          this.emitFile({
+            type: 'asset',
+            fileName: `${page.path.slice(1)}/index.html`,
+            source: pageHtml(secondaryTemplate, page),
+          })
+        }
+
+        // Mantiene gli URL dinamici di React e distingue un percorso inesistente da una pagina.
+        const routes = Object.values(PATHS)
+          .filter((path) => path !== PATHS.home)
+          .map((path) => path.replace(/:[^/]+/g, '[^/]+'))
+        this.emitFile({
+          type: 'asset',
+          fileName: 'spa-routes.conf',
+          source:
+            [
+              'map $uri $zodiax_spa_route {',
+              '    default 0;',
+              ...routes.map((path) => `    ~*^${path}/?$ 1;`),
+              '}',
+            ].join('\n') + '\n',
+        })
+
+        const robots = [
+          'User-agent: *',
+          'Disallow: /api/',
+          ...(siteUrl ? ['', `Sitemap: ${siteUrl}/sitemap.xml`] : []),
+        ]
+        this.emitFile({ type: 'asset', fileName: 'robots.txt', source: robots.join('\n') + '\n' })
+        if (!siteUrl) return
+
+        const urls = PUBLIC_PAGE_META.map(
+          ({ path }) => `  <url><loc>${escapeMarkup(siteUrl + path)}</loc></url>`,
+        )
+        const sitemap = [
+          '<?xml version="1.0" encoding="UTF-8"?>',
+          '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+          ...urls,
+          '</urlset>',
+          '',
+        ]
+        this.emitFile({ type: 'asset', fileName: 'sitemap.xml', source: sitemap.join('\n') })
+      },
     },
   }
 }

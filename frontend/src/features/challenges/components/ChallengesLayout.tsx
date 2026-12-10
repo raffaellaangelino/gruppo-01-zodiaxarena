@@ -1,10 +1,11 @@
+import { useQuery } from '@tanstack/react-query'
 import { Outlet } from 'react-router'
 import { PATHS, newChallengePath } from '@/app/paths'
 import { PorticoBackdrop } from '@/components/layout/PorticoBackdrop'
 import { PageTabs } from '@/components/navigation/PageTabs'
 import { GoldLink } from '@/components/ui/GoldButton'
 import { CHALLENGES_COPY } from '@/features/challenges/messages'
-import { useChallenges } from '@/features/challenges/queries'
+import { challengesQuery } from '@/features/challenges/queries'
 import { usePlayerSummary } from '@/features/player/queries'
 import { PageHeader } from '@/components/layout/PageHeader'
 
@@ -13,10 +14,9 @@ import { PageHeader } from '@/components/layout/PageHeader'
  * "Da giocare", "Inviate" e "Storico", "Nuova sfida" a destra; sotto, la scheda aperta.
  */
 export function ChallengesLayout() {
-  const toPlay = useChallenges('TO_PLAY')
-  const pending = toPlay.filter((c) => c.status === 'PENDING').length
-  // Rotoli non ancora visti (da sfidante o da sfidato): si guardano nello Storico
-  const replays = usePlayerSummary().pending.replays
+  const toPlay = useQuery(challengesQuery('TO_PLAY')).data
+  const pending = toPlay?.filter((challenge) => challenge.status === 'PENDING').length
+  const { replays } = usePlayerSummary().pending
 
   return (
     <main className="mx-auto flex w-full max-w-[90rem] flex-col px-4 pt-(--shell-top) pb-(--shell-bottom) xl:h-dvh xl:px-8">

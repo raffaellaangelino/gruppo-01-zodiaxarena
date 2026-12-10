@@ -73,7 +73,7 @@ const progress = (p: Progress | null | undefined): Progress | null => p ?? null
  */
 export async function fetchHome(signal?: AbortSignal): Promise<HomeData> {
   if (shouldUseMocks()) return mockResponse(homeSummaryMock(), signal)
-  const dto = await request<HomeDto>('/home', { signal })
+  const dto = await request<HomeDto>('/home?includeDeck=false', { signal })
   const kinds = new Set<string>(['CHALLENGE_RECEIVED', 'REPLAY_UNSEEN', 'TRADE_RECEIVED'])
   return {
     rewardedChallenges: progress(dto.rewardedChallenges),

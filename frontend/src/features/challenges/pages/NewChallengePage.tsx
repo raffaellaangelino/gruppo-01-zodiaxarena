@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useSuspenseQueries } from '@tanstack/react-query'
 import { useId, useState, type FormEvent } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { PATHS } from '@/app/paths'
@@ -15,7 +15,7 @@ import { useCreateChallenge } from '@/features/challenges/hooks/useCreateChallen
 import { NEW_CHALLENGE_COPY } from '@/features/challenges/messages'
 import { recentOpponents } from '@/features/challenges/opponents'
 import { ChallengesToPlayPage } from '@/features/challenges/pages/ChallengesToPlayPage'
-import { useChallenges } from '@/features/challenges/queries'
+import { challengesQuery } from '@/features/challenges/queries'
 import { useMyDeck } from '@/features/decks/queries'
 import { friendsQuery } from '@/features/friends/queries'
 import { usePlayerSummary } from '@/features/player/queries'
@@ -33,8 +33,9 @@ export function NewChallengePage() {
   const navigate = useNavigate()
   const [params] = useSearchParams()
   const player = usePlayerSummary()
-  const toPlay = useChallenges('TO_PLAY')
-  const sent = useChallenges('SENT')
+  const [{ data: toPlay }, { data: sent }] = useSuspenseQueries({
+    queries: [challengesQuery('TO_PLAY'), challengesQuery('SENT')],
+  })
   const friends = useQuery(friendsQuery)
   const [query, setQuery] = useState('')
   const search = usePlayerSearch(query)

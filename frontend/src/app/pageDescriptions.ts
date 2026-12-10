@@ -1,3 +1,5 @@
+import { PATHS } from './paths.ts'
+
 /** Descrizioni delle pagine pubbliche, dai testi della landing e della Guida. */
 export const PAGE_DESCRIPTIONS = {
   landing:
@@ -10,3 +12,23 @@ export const PAGE_DESCRIPTIONS = {
   register:
     'Iscriviti a Zodiax Arena: scegli il tuo segno, ricevi gratis il Sole del tuo segno e inizia a sfidare gli altri Astromanti.',
 } as const
+
+export const PUBLIC_PAGE_META = [
+  {
+    path: PATHS.home,
+    title: 'Zodiax Arena · Gioca con il tuo segno',
+    description: PAGE_DESCRIPTIONS.landing,
+  },
+  { path: PATHS.rules, title: 'Regolamento · Zodiax Arena', description: PAGE_DESCRIPTIONS.rules },
+  {
+    path: PATHS.register,
+    title: 'Registrati · Zodiax Arena',
+    description: PAGE_DESCRIPTIONS.register,
+  },
+  { path: PATHS.login, title: 'Accedi · Zodiax Arena', description: PAGE_DESCRIPTIONS.login },
+  {
+    path: PATHS.privacy,
+    title: 'Informativa privacy · Zodiax Arena',
+    description: PAGE_DESCRIPTIONS.privacy,
+  },
+]

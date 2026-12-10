@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useToast } from '@/components/overlay/toast'
 import { challengesQuery } from '@/features/challenges/queries'
@@ -38,12 +38,31 @@ export function IncomingToasts() {
   const toast = useToast()
   const markRead = useMarkNotificationsRead()
   const notifications = useQuery(notificationsQuery)
-  // Tutte le sfide inviate: dicono se una partita pronta è per una sfida tua o accettata da te
-  const sent = useQuery(challengesQuery('SENT'))
-  // Ciò che aspetta ancora una risposta
-  const toPlay = useQuery(challengesQuery('TO_PLAY'))
-  const trades = useQuery(tradesQuery('RECEIVED'))
-  const requests = useQuery(friendRequestsQuery('RECEIVED'))
+  const items = useMemo(
+    () =>
+      (notifications.data ?? [])
+        .map(toGameNotification)
+        .filter((notification): notification is GameNotification => notification !== null),
+    [notifications.data],
+  )
+  // Consulta le liste solo quando una notifica non letta può dipendere dal loro stato.
+  const unreadTypes = new Set(
+    items.filter((notification) => !notification.read).map(({ type }) => type),
+  )
+  const needsSentChallenges = unreadTypes.has('MATCH_READY')
+  const sent = useQuery({ ...challengesQuery('SENT'), enabled: needsSentChallenges })
+  const toPlay = useQuery({
+    ...challengesQuery('TO_PLAY'),
+    enabled: unreadTypes.has('CHALLENGE_RECEIVED'),
+  })
+  const trades = useQuery({
+    ...tradesQuery('RECEIVED'),
+    enabled: unreadTypes.has('TRADE_RECEIVED'),
+  })
+  const requests = useQuery({
+    ...friendRequestsQuery('RECEIVED'),
+    enabled: unreadTypes.has('FRIEND_REQUEST_RECEIVED'),
+  })
   const known = useRef<Set<number> | null>(null)
   /** Quando il frontend ha visto ogni notifica la prima volta (orologio del browser). */
   const firstSeen = useRef(new Map<number, number>())
@@ -52,9 +71,6 @@ export function IncomingToasts() {
   useEffect(() => {
     if (!notifications.isSuccess) return
     const now = Date.now()
-    const items = notifications.data
-      .map(toGameNotification)
-      .filter((n): n is GameNotification => n !== null)
     for (const n of items) if (!firstSeen.current.has(n.id)) firstSeen.current.set(n.id, now)
 
     // Da segnare come lette senza chiedere nulla al giocatore
@@ -91,7 +107,7 @@ export function IncomingToasts() {
     }
 
     // Avvisi: solo le notifiche nuove, non lette e che chiedono attenzione
-    if (!sent.isSuccess) return
+    if (needsSentChallenges && !sent.isSuccess) return
     if (known.current === null) {
       known.current = new Set(items.map((n) => n.id))
       return
@@ -109,7 +125,8 @@ export function IncomingToasts() {
     }
   }, [
     notifications.isSuccess,
-    notifications.data,
+    items,
+    needsSentChallenges,
     sent.isSuccess,
     sent.data,
     toPlay.isSuccess,

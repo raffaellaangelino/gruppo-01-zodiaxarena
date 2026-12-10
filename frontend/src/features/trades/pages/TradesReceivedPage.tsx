@@ -1,15 +1,16 @@
+import { useSuspenseQueries } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { PATHS } from '@/app/paths'
 import { ScrollPanel } from '@/components/panels/ScrollPanel'
 import { LineTitle } from '@/components/ui/LineTitle'
-import { useCollection } from '@/features/collection/queries'
+import { collectionQuery } from '@/features/collection/queries'
 import { CardSlot } from '@/features/trades/components/CardSlot'
 import { ReceivedTradeTile } from '@/features/trades/components/ReceivedTradeTile'
 import { TradeProposalDialog } from '@/features/trades/components/TradeProposalDialog'
 import { TradeRow } from '@/features/trades/components/TradeRow'
 import { TRADES_COPY } from '@/features/trades/messages'
-import { useTrades } from '@/features/trades/queries'
+import { tradesQuery } from '@/features/trades/queries'
 import { tradableCopiesCount } from '@/features/trades/tradable'
 
 /** Quanti scambi chiusi mostrare in "Ultimi scambi" prima di "Tutti i conclusi". */
@@ -21,9 +22,11 @@ const LATEST = 3
  * con quante copie hai da scambiare.
  */
 export function TradesReceivedPage() {
-  const received = useTrades('RECEIVED').filter((t) => t.status === 'PENDING')
-  const closed = useTrades('CLOSED')
-  const copies = tradableCopiesCount(useCollection())
+  const [{ data: incoming }, { data: closed }, { data: collection }] = useSuspenseQueries({
+    queries: [tradesQuery('RECEIVED'), tradesQuery('CLOSED'), collectionQuery],
+  })
+  const received = incoming.filter((trade) => trade.status === 'PENDING')
+  const copies = tradableCopiesCount(collection)
   // Si arriva anche con una proposta da aprire subito ("Rispondi" nella Home): ?proposta=id
   const [params, setParams] = useSearchParams()
   const [open, setOpenState] = useState<number | null>(() => {

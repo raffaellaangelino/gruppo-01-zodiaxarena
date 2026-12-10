@@ -1,9 +1,10 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { Link } from 'react-router'
 import { PATHS } from '@/app/paths'
 import { PAGE_DESCRIPTIONS } from '@/app/pageDescriptions'
 import { PageMeta } from '@/app/seo'
-import ermes from '@/assets/landing/zl-716ace8d.png'
+import ermes from '@/assets/landing/ermes.webp'
+import arenaArt from '@/assets/landing/landing-arena.webp'
 import imgAde from '@/assets/landing/zl-30c692b6.webp'
 import heroCard1 from '@/assets/landing/zl-8797e94f.webp'
 import heroCard2 from '@/assets/landing/zl-01a45d53.webp'
@@ -40,7 +41,6 @@ import saturnCap from '@/assets/landing/zl-de96d4b2.webp'
 import ascLeoBig from '@/assets/landing/zl-7c7c57be.webp'
 import ascLeo from '@/assets/landing/zl-bac73fd5.webp'
 import { CARD_BACK } from '@/components/game/cardBack'
-import { CardInspector } from '@/components/game/CardInspector'
 import { GodStage } from '@/components/game/GodStage'
 import { Reveal } from '@/components/layout/Reveal'
 import { TilePanel } from '@/components/panels/TilePanel'
@@ -48,9 +48,14 @@ import { GoldLink } from '@/components/ui/GoldButton'
 import { Icon } from '@/components/ui/Icon'
 import { Medallion } from '@/components/ui/Medallion'
 import type { Element } from '@/domain/game'
+import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { PublicBar } from '@/features/landing/components/PublicBar'
 import { LegalFooter } from '@/features/legal/components/LegalFooter'
 import '@/features/landing/landing.css'
+
+const CardInspector = lazy(() =>
+  import('@/components/game/CardInspector').then((module) => ({ default: module.CardInspector })),
+)
 
 /** Le otto carte della griglia: miniatura e versione grande per l'ispettore. */
 const DECK = [
@@ -165,6 +170,7 @@ function GoldEdge() {
  */
 export function LandingPage() {
   const [inspect, setInspect] = useState(-1)
+  const compactHero = useMediaQuery('(width <= 54rem)')
 
   const scrollTo = (id: string) => {
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -275,10 +281,7 @@ export function LandingPage() {
           </div>
 
           <div className="relative z-3 flex max-w-140 flex-col gap-4.5 max-[54rem]:items-center max-[54rem]:text-center">
-            <h1
-              className="zl-rise text-text uppercase text-shadow-hero type-display-m xl:type-display"
-              style={{ animationDelay: '.25s' }}
-            >
+            <h1 className="text-text uppercase text-shadow-hero type-display-m xl:type-display">
               Gioca con il tuo segno
             </h1>
             <p
@@ -299,62 +302,58 @@ export function LandingPage() {
             </p>
           </div>
 
-          {/* Telefono: un piccolo mazzo a ventaglio */}
-          <div
-            aria-hidden="true"
-            className="zl-rise relative z-3 mt-6 hidden h-67 w-full max-[54rem]:block"
-            style={{ animationDelay: '.45s' }}
-          >
-            {[
-              [CARD_BACK, 'translate(6px,-2px) rotate(4deg)'],
-              [CARD_BACK, 'translate(3px,-6px) rotate(2deg)'],
-              [CARD_BACK, 'translate(0,-10px)'],
-              [mobileCard1, 'translate(-74px,-34px) rotate(-14deg)'],
-              [mobileCard2, 'translate(74px,-34px) rotate(14deg)'],
-            ].map(([src, t], i) => (
-              <img
-                key={i}
-                src={src}
-                alt=""
-                fetchPriority={i >= 3 ? 'high' : 'auto'}
-                className="absolute bottom-0 left-1/2 -ml-14.75 w-29.5 origin-bottom rounded-[7px] drop-shadow-[0_10px_14px_rgba(0,0,0,0.55)]"
-                style={{ transform: t }}
-              />
-            ))}
-            <img
-              src={mobileCard3}
-              alt=""
-              fetchPriority="high"
-              className="absolute bottom-0 left-1/2 -ml-16.5 w-33 rounded-[7px] drop-shadow-[0_10px_14px_rgba(0,0,0,0.55)]"
-              style={{ transform: 'translate(0,-58px)' }}
-            />
-          </div>
-
-          {/* Desktop: le carte che fluttuano accanto al trono */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute top-1/2 right-[5%] z-3 -mt-37.5 h-85 w-100 max-[54rem]:hidden"
-          >
-            {HERO_FAN.map(([src, left, top, rot, delay]) => (
-              <div
-                key={left}
-                className="zl-float absolute"
-                style={{ left, top, animationDelay: `${delay}s` }}
-              >
+          {compactHero ? (
+            <div aria-hidden="true" className="relative z-3 mt-6 h-67 w-full">
+              {[
+                [CARD_BACK, 'translate(6px,-2px) rotate(4deg)'],
+                [CARD_BACK, 'translate(3px,-6px) rotate(2deg)'],
+                [CARD_BACK, 'translate(0,-10px)'],
+                [mobileCard1, 'translate(-74px,-34px) rotate(-14deg)'],
+                [mobileCard2, 'translate(74px,-34px) rotate(14deg)'],
+              ].map(([src, t], i) => (
                 <img
+                  key={i}
                   src={src}
                   alt=""
-                  className="block w-33 drop-shadow-[0_12px_18px_rgba(0,0,0,0.6)]"
-                  style={{ transform: `rotate(${rot}deg)` }}
+                  decoding="async"
+                  fetchPriority={src === mobileCard1 ? 'high' : undefined}
+                  className="absolute bottom-0 left-1/2 -ml-14.75 w-29.5 origin-bottom rounded-[7px] drop-shadow-[0_10px_14px_rgba(0,0,0,0.55)]"
+                  style={{ transform: t }}
                 />
-              </div>
-            ))}
-          </div>
+              ))}
+              <img
+                src={mobileCard3}
+                alt=""
+                fetchPriority="high"
+                className="absolute bottom-0 left-1/2 -ml-16.5 w-33 rounded-[7px] drop-shadow-[0_10px_14px_rgba(0,0,0,0.55)]"
+                style={{ transform: 'translate(0,-58px)' }}
+              />
+            </div>
+          ) : (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute top-1/2 right-[5%] z-3 -mt-37.5 h-85 w-100"
+            >
+              {HERO_FAN.map(([src, left, top, rot, delay]) => (
+                <div
+                  key={left}
+                  className="zl-float absolute"
+                  style={{ left, top, animationDelay: `${delay}s` }}
+                >
+                  <img
+                    src={src}
+                    alt=""
+                    decoding="async"
+                    fetchPriority={src === heroCard1 ? 'high' : undefined}
+                    className="block w-33 drop-shadow-[0_12px_18px_rgba(0,0,0,0.6)]"
+                    style={{ transform: `rotate(${rot}deg)` }}
+                  />
+                </div>
+              ))}
+            </div>
+          )}
 
-          <div
-            className="zl-rise absolute inset-x-0 bottom-18.5 z-4 flex flex-col items-center gap-3 text-center max-[54rem]:relative max-[54rem]:bottom-auto max-[54rem]:mt-8 max-[54rem]:w-full"
-            style={{ animationDelay: '.8s' }}
-          >
+          <div className="absolute inset-x-0 bottom-18.5 z-4 flex flex-col items-center gap-3 text-center max-[54rem]:relative max-[54rem]:bottom-auto max-[54rem]:mt-8 max-[54rem]:w-full">
             <GoldLink
               hero
               size="l"
@@ -429,6 +428,8 @@ export function LandingPage() {
                   className={`zl-o${i + 1} absolute bottom-47.5 left-1/2 z-1 -ml-16.5 w-33`}
                 >
                   <img
+                    loading="lazy"
+                    decoding="async"
                     src={src}
                     alt=""
                     className="block w-33 drop-shadow-[0_12px_18px_rgba(0,0,0,0.6)]"
@@ -440,6 +441,8 @@ export function LandingPage() {
                 style={{ animationDuration: '6s' }}
               >
                 <img
+                  loading="lazy"
+                  decoding="async"
                   src={pack}
                   alt=""
                   className="block w-59 drop-shadow-[0_18px_28px_rgba(0,0,0,0.65)]"
@@ -479,6 +482,10 @@ export function LandingPage() {
                       className="block w-full cursor-zoom-in rounded-[9px] border-0 bg-transparent p-0 transition-transform duration-(--za-dur-base) ease-(--za-ease-out) hover:-translate-y-1.5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold-bright motion-reduce:transition-none"
                     >
                       <img
+                        loading="lazy"
+                        decoding="async"
+                        width={400}
+                        height={560}
                         src={card.thumb}
                         alt=""
                         className="block w-full rounded-[9px] shadow-[0_10px_20px_rgba(0,0,0,0.55)]"
@@ -518,7 +525,13 @@ export function LandingPage() {
           aria-label="Come si gioca"
           className="relative scroll-mt-(--shell-top) overflow-hidden px-4 pt-24 pb-26 max-sm:pt-14 max-sm:pb-16 xl:px-8"
         >
-          <div aria-hidden="true" className="zl-arena absolute inset-0" />
+          <img
+            src={arenaArt}
+            alt=""
+            loading="lazy"
+            decoding="async"
+            className="absolute inset-0 size-full object-cover"
+          />
           <div
             aria-hidden="true"
             className="absolute inset-0 bg-[linear-gradient(180deg,var(--za-bg)_0%,color-mix(in_srgb,var(--za-bg)_55%,transparent)_22%,rgba(7,6,15,0.55)_70%,var(--za-bg)_100%)]"
@@ -561,6 +574,8 @@ export function LandingPage() {
             <Reveal className="relative w-50 flex-none">
               <span className="sr-only">La carta di Ade, ancora da sbloccare</span>
               <img
+                loading="lazy"
+                decoding="async"
                 src={CARD_BACK}
                 alt=""
                 className="block w-50 rounded-[5%] shadow-[0_14px_30px_rgba(0,0,0,0.6)] brightness-40 saturate-50"
@@ -570,7 +585,13 @@ export function LandingPage() {
                 className="absolute inset-0 flex flex-col items-center justify-center gap-3"
               >
                 <Medallion size={64}>
-                  <img src={imgAde} alt="" className="size-12 rounded-full opacity-70 grayscale" />
+                  <img
+                    loading="lazy"
+                    decoding="async"
+                    src={imgAde}
+                    alt=""
+                    className="size-12 rounded-full opacity-70 grayscale"
+                  />
                 </Medallion>
                 <span className="flex items-center gap-1.5 type-eyebrow tracking-[0.16em] text-gold-bright uppercase">
                   <Icon name="bloccato" size={14} />
@@ -595,6 +616,8 @@ export function LandingPage() {
             <div className="zl-float" style={{ animationDuration: '6s' }}>
               <Medallion size={168} variant="large">
                 <img
+                  loading="lazy"
+                  decoding="async"
                   src={ermes}
                   alt="Ermes, il messaggero degli dèi"
                   className="size-full rounded-full"
@@ -637,12 +660,14 @@ export function LandingPage() {
       <LegalFooter current="home" />
 
       {inspect >= 0 && (
-        <CardInspector
-          cards={DECK.map(({ src, alt }) => ({ src, alt }))}
-          index={inspect}
-          onIndexChange={setInspect}
-          onClose={() => setInspect(-1)}
-        />
+        <Suspense fallback={null}>
+          <CardInspector
+            cards={DECK.map(({ src, alt }) => ({ src, alt }))}
+            index={inspect}
+            onIndexChange={setInspect}
+            onClose={() => setInspect(-1)}
+          />
+        </Suspense>
       )}
     </div>
   )

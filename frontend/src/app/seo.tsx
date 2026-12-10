@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { useLocation } from 'react-router'
+import { PAGE_DESCRIPTIONS, PUBLIC_PAGE_META } from '@/app/pageDescriptions'
 
 /**
  * Meta per i motori di ricerca. I valori di partenza stanno in `index.html`, letti anche da chi
@@ -17,9 +18,10 @@ function metaTag(key: 'name' | 'property', value: string): HTMLMetaElement {
   return tag
 }
 
-/** La descrizione di `index.html`: torna lei quando si lascia una pagina che ne ha una sua. */
-const DEFAULT_DESCRIPTION =
-  document.head.querySelector<HTMLMetaElement>('meta[name="description"]')?.content ?? ''
+const initialCanonical = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]')
+const canonicalOrigin = initialCanonical
+  ? new URL(initialCanonical.href).origin
+  : window.location.origin
 
 /**
  * Indirizzo canonico della pagina: origine e percorso, senza `?…` e `#…` (filtri, capitoli e
@@ -28,8 +30,16 @@ const DEFAULT_DESCRIPTION =
 export function CanonicalUrl() {
   const { pathname } = useLocation()
   useEffect(() => {
-    const href = window.location.origin + pathname
+    const path = (pathname.replace(/\/+$/, '') || '/').toLowerCase()
+    const page = PUBLIC_PAGE_META.find((entry) => entry.path === path)
     let link = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]')
+    if (!page) {
+      link?.remove()
+      document.head.querySelector('meta[property="og:url"]')?.remove()
+      return
+    }
+
+    const href = canonicalOrigin + page.path
     if (!link) {
       link = document.createElement('link')
       link.rel = 'canonical'
@@ -37,6 +47,8 @@ export function CanonicalUrl() {
     }
     link.href = href
     metaTag('property', 'og:url').content = href
+    metaTag('property', 'og:title').content = page.title
+    metaTag('name', 'twitter:title').content = page.title
   }, [pathname])
   return null
 }
@@ -55,8 +67,14 @@ export function PageMeta({ description, noindex = false }: PageMetaProps) {
     if (!description) return
     const tag = metaTag('name', 'description')
     tag.content = description
+    const social = metaTag('property', 'og:description')
+    const twitter = metaTag('name', 'twitter:description')
+    social.content = description
+    twitter.content = description
     return () => {
-      tag.content = DEFAULT_DESCRIPTION
+      tag.content = PAGE_DESCRIPTIONS.landing
+      social.content = PAGE_DESCRIPTIONS.landing
+      twitter.content = PAGE_DESCRIPTIONS.landing
     }
   }, [description])
 
